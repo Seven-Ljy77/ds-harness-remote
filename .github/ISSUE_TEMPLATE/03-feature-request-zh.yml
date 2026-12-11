@@ -16,9 +16,7 @@ body:
       description: 该功能主要改进哪个部分？
       options:
         - "Android App (apps/android)"
-        - "iOS App (apps/ios)"
-        - "HarmonyOS App (apps/harmony)"
-        - "移动端共享核心 (packages/app-core，Android / iOS 共用)"
+        - "移动端核心 (packages/app-core)"
         - "Web 客户端 / 浏览器扩展 (dsh.r2049.cn / apps/browser)"
         - "中继 / 信令服务端 (apps/server)"
         - "DSH 桌面插件 (packages/plugin)"

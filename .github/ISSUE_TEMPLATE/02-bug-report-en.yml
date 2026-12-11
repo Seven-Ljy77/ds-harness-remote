@@ -12,7 +12,7 @@ body:
         **Security & Privacy Notice (Important)**:
         - **Do not post security vulnerabilities or sensitive data here.**
         - Please redact credentials, auth tokens, pairing QR codes, session keys, agent prompts/conversations, and private local paths from logs and screenshots.
-        - This issue tracker covers the Android, iOS, and HarmonyOS apps, Web client & browser extension, self-hosted relay/signaling server, DSH desktop/TUI plugins, core connection protocols, and integration compatibility with companion plugins (such as dsh-go, ds-bot, deepseek-harness-intelligent-ui).
+        - This issue tracker covers the Android app, Web client & browser extension, self-hosted relay/signaling server, DSH desktop/TUI plugins, core connection protocols, and integration compatibility with companion plugins (such as dsh-go, ds-bot, deepseek-harness-intelligent-ui).
 
   - type: dropdown
     id: area
@@ -21,9 +21,7 @@ body:
       description: Which part or component is affected?
       options:
         - "Android App (apps/android)"
-        - "iOS App (apps/ios)"
-        - "HarmonyOS App (apps/harmony)"
-        - "Shared Mobile Core (packages/app-core, Android & iOS)"
+        - "Mobile Core (packages/app-core)"
         - "Web Client / Browser Extension (dsh.r2049.cn / apps/browser)"
         - "Server / Relay / Signaling (apps/server)"
         - "DSH Desktop Plugin (packages/plugin)"
@@ -41,8 +39,6 @@ body:
       label: Installation / Client method
       options:
         - "Android APK (GitHub Release / Pre-release)"
-        - "iOS App (TestFlight)"
-        - "HarmonyOS HAP (GitHub Release / Pre-release)"
         - "DSH Desktop Plugin (Marketplace)"
         - "DSH TUI Plugin (ds-harness-remote-tui)"
         - "Hosted Web Client (dsh.r2049.cn/app)"
@@ -68,8 +64,8 @@ body:
     id: os
     attributes:
       label: Operating system & environment
-      description: OS version and CPU architecture (include device model and Android / iOS / HarmonyOS version if applicable).
-      placeholder: "Example: iOS 18.x (iPhone), Android 14 (Pixel 8), HarmonyOS 7.0, Windows 11 x64, macOS 15.0 arm64, Ubuntu 24.04 x64"
+      description: OS version and CPU architecture (include device model and Android version if applicable).
+      placeholder: "Example: Android 14 (Pixel 8), Windows 11 x64, macOS 15.0 arm64, Ubuntu 24.04 x64"
     validations:
       required: true
 

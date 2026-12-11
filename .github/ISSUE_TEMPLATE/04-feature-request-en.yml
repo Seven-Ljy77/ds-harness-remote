@@ -16,9 +16,7 @@ body:
       description: Which part of the project would this feature improve?
       options:
         - "Android App (apps/android)"
-        - "iOS App (apps/ios)"
-        - "HarmonyOS App (apps/harmony)"
-        - "Shared Mobile Core (packages/app-core, Android & iOS)"
+        - "Mobile Core (packages/app-core)"
         - "Web Client / Browser Extension (dsh.r2049.cn / apps/browser)"
         - "Server / Relay / Signaling (apps/server)"
         - "DSH Desktop Plugin (packages/plugin)"

@@ -17,14 +17,6 @@ on:
       - "**.md"
       - "docs/**"
   workflow_dispatch:
-    inputs:
-      linux_runner:
-        description: Linux runner for quality, npm packaging, and Android
-        type: choice
-        default: github-hosted
-        options:
-          - github-hosted
-          - self-hosted
 
 permissions:
   contents: read
