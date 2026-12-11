@@ -20,8 +20,6 @@ const REQUIRED_ROOT_EXPORTS = new Map([
 ]);
 const REQUIRED_STATIC_TRACKED_FILES = [
   'dsh-plugin.json',
-  'apps/ios/ios/ci_scripts/ci_post_clone.sh',
-  'apps/ios/ios/DSHRemote.xcodeproj/project.pbxproj',
 ];
 const ALLOWED_DIST_FILES = new Set([
   'packages/plugin/dist/index.js',
@@ -33,12 +31,7 @@ const ARTIFACT_DIRECTORIES = [
   'apps/android/android',
   'apps/android/ios',
   'apps/android/.expo',
-  'apps/ios/.expo',
   'apps/android/web-build',
-  'apps/ios/web-build',
-  'apps/ios/ios/Pods',
-  'apps/ios/ios/build',
-  'apps/ios/ios/DerivedData',
   'apps/android/src/generated',
   'packages/app-core/src/generated',
   'apps/server/data',
@@ -165,7 +158,7 @@ function collectRootTargetFiles(pkg) {
   return [...targets].sort();
 }
 
-// --- Layer 1: Deterministic Manifest, Locale, Peer, iOS & Tracked-File Contracts ---
+// --- Layer 1: Deterministic Manifest, Locale, Peer & Tracked-File Contracts ---
 
 export function validateRootPackage(pkg) {
   if (!isObject(pkg)) return ['root: package.json must be an object'];
@@ -252,9 +245,9 @@ const isHostFramework = (name) => name === 'react'
   || /^expo(?:-|$)/.test(name)
   || /^@react-native(?:-[^/]+)?\//.test(name);
 
-export function validateAppCore(core, android, ios) {
+export function validateAppCore(core, android) {
   const errors = [];
-  for (const [label, pkg] of [['app-core', core], ['android', android], ['ios', ios]]) {
+  for (const [label, pkg] of [['app-core', core], ['android', android]]) {
     if (!isObject(pkg)) errors.push(`peers: ${label} package.json must be an object`);
     for (const field of ['dependencies', 'peerDependencies', 'peerDependenciesMeta']) {
       if (owns(pkg, field) && !isObject(pkg[field])) errors.push(`peers: ${label}.${field} must be an object`);
@@ -274,7 +267,7 @@ export function validateAppCore(core, android, ios) {
     }
     const optional = core.peerDependenciesMeta?.[name]?.optional === true;
     let providers = 0;
-    for (const [label, host] of [['android', android], ['ios', ios]]) {
+    for (const [label, host] of [['android', android]]) {
       if (owns(host.dependencies, name)) {
         providers++;
         if (host.dependencies[name] !== range) errors.push(`peers: ${label} dependencies.${name} must equal app-core peer range ${range}`);
@@ -283,44 +276,6 @@ export function validateAppCore(core, android, ios) {
       }
     }
     if (optional && providers === 0) errors.push(`peers: optional peer ${name} must be supplied by at least one host dependency`);
-  }
-  return errors;
-}
-
-function isSafeIOSGeneration(command) {
-  if (typeof command !== 'string' || /[\r\n]/.test(command)) return false;
-  const tokens = command.trim().split(/[ \t]+/);
-  if (tokens.shift() !== 'expo' || tokens.shift() !== 'prebuild') return false;
-  let platform = 0;
-  let noClean = 0;
-  while (tokens.length) {
-    const token = tokens.shift();
-    if (token === '--no-clean') noClean++;
-    else if (token === '--platform=ios') platform++;
-    else if ((token === '--platform' || token === '-p') && tokens.shift() === 'ios') platform++;
-    else return false;
-  }
-  return platform === 1 && noClean === 1;
-}
-
-export function validateIOS(app, pkg) {
-  const errors = [];
-  const plugins = app?.expo?.plugins;
-  if (!Array.isArray(plugins)) {
-    errors.push('ios: app.json expo.plugins must be an array');
-  } else {
-    const indexes = (name) => plugins.flatMap((entry, index) => {
-      const path = Array.isArray(entry) ? entry[0] : entry;
-      return path === `./plugins/${name}` || path === `./plugins/${name}.js` ? [index] : [];
-    });
-    const grace = indexes('with-background-connection-grace');
-    const scene = indexes('with-ios-scene-lifecycle');
-    if (grace.length !== 1 || scene.length !== 1 || grace[0] >= scene[0]) {
-      errors.push('ios: include each startup plugin exactly once, with-background-connection-grace before with-ios-scene-lifecycle');
-    }
-  }
-  if (!isSafeIOSGeneration(pkg?.scripts?.['generate:ios'])) {
-    errors.push('ios: generate:ios must be a single expo prebuild --platform ios --no-clean command (no --clean or shell chaining)');
   }
   return errors;
 }
@@ -335,15 +290,14 @@ export function validateTrackedFiles(trackedFiles, presentFiles, rootPackage) {
     else if (segments.includes('dist') && !ALLOWED_DIST_FILES.has(path)) reason = 'non-allowlisted dist output';
     else if (ARTIFACT_DIRECTORIES.some((directory) => under(path, directory))) reason = 'generated/local data directory';
     else if (FORBIDDEN_SCOPE_DIRECTORIES.some((directory) => under(path, directory))) reason = 'out-of-scope directory';
-    else if (path === 'apps/ios/ios/.xcode.env.local') reason = 'machine-local Xcode environment';
     else if (/(^|\/)\.env(?:\.|$)/.test(path) && path !== 'apps/server/.env.example') reason = 'local environment file';
-    else if (/^apps\/(?:android|ios)\/.*\.(?:p8|p12|key|jks|mobileprovision)$/.test(path)) reason = 'mobile signing material';
+    else if (/^apps\/android\/.*\.(?:p8|p12|key|jks|keystore)$/.test(path)) reason = 'mobile signing material';
     else if (/(^|\/)(?:id_rsa|id_dsa|id_ecdsa|id_ed25519)$/.test(path)) reason = 'SSH private key';
     if (reason) errors.push(`tracked: forbidden ${reason}: ${JSON.stringify(path)}`);
   }
   const required = [...new Set([...REQUIRED_STATIC_TRACKED_FILES, ...collectRootTargetFiles(rootPackage)])];
   for (const path of required) {
-    const label = path.startsWith('apps/ios/') ? 'required iOS source' : 'required root export/install file';
+    const label = 'required root export/install file';
     if (!tracked.has(path)) errors.push(`tracked: ${label} must be tracked: ${path}`);
     if (!presentFiles.has(path)) errors.push(`tracked: ${label} is missing on disk: ${path}`);
   }
@@ -794,8 +748,7 @@ export function validateRepositoryContracts(snapshot) {
     ...validateRootPackage(snapshot.rootPackage),
     ...validatePackageBoundaries(snapshot.pluginPackage, snapshot.tuiPackage, snapshot.serverPackage),
     ...validateLocales(snapshot.rootLocale, snapshot.pluginLocale),
-    ...validateAppCore(snapshot.appCorePackage, snapshot.androidPackage, snapshot.iosPackage),
-    ...validateIOS(snapshot.iosApp, snapshot.iosPackage),
+    ...validateAppCore(snapshot.appCorePackage, snapshot.androidPackage),
     ...validateTrackedFiles(snapshot.trackedFiles, snapshot.presentFiles, snapshot.rootPackage),
     ...(snapshot.sourceFiles ? validateStaticArchitecture(snapshot.sourceFiles) : []),
   ];
@@ -890,8 +843,6 @@ export function readRepository(root = defaultRoot, options = {}) {
     serverPackage: readJSON(root, 'apps/server/package.json'),
     appCorePackage: readJSON(root, 'packages/app-core/package.json'),
     androidPackage: readJSON(root, 'apps/android/package.json'),
-    iosPackage: readJSON(root, 'apps/ios/package.json'),
-    iosApp: readJSON(root, 'apps/ios/app.json'),
     rootLocale: readLocale(root, 'locale'),
     pluginLocale: readLocale(root, 'packages/plugin/locale'),
     trackedFiles,
@@ -935,8 +886,8 @@ function main(args) {
       process.exitCode = 1;
     } else {
       const scope = parsed.manifestsOnly
-        ? 'manifests, exports, locales, peers, iOS config, tracked files'
-        : 'manifests, exports, locales, peers, iOS config, tracked files, static architecture';
+        ? 'manifests, exports, locales, peers, tracked files'
+        : 'manifests, exports, locales, peers, tracked files, static architecture';
       console.log(`Repository contracts passed (${scope}).`);
     }
   } catch (error) {

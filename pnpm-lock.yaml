@@ -288,136 +288,6 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@24.19.2)(lightningcss@1.33.0)(terser@5.50.0)
 
-  apps/ios:
-    dependencies:
-      '@dsh-remote/app-core':
-        specifier: workspace:*
-        version: link:../../packages/app-core
-      '@dsh-remote/client-core':
-        specifier: workspace:*
-        version: link:../../packages/client-core
-      '@dsh-remote/crypto':
-        specifier: workspace:*
-        version: link:../../packages/crypto
-      '@dsh-remote/protocol':
-        specifier: workspace:*
-        version: link:../../packages/protocol
-      '@dsh-remote/webrtc':
-        specifier: workspace:*
-        version: link:../../packages/webrtc
-      '@react-native-community/netinfo':
-        specifier: 12.0.1
-        version: 12.0.1(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
-      '@xterm/addon-fit':
-        specifier: 0.11.0
-        version: 0.11.0
-      '@xterm/xterm':
-        specifier: 6.0.0
-        version: 6.0.0
-      expo:
-        specifier: ~57.0.13
-        version: 57.0.13(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(react-dom@18.3.1(react@19.2.3))(react-native-webview@13.16.1(patch_hash=2wboy24tkw7epzgscwqynfkx6m)(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3))(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@6.0.3)
-      expo-application:
-        specifier: ~57.0.2
-        version: 57.0.2(expo@57.0.13)
-      expo-blur:
-        specifier: ~57.0.3
-        version: 57.0.3(expo@57.0.13)(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
-      expo-build-properties:
-        specifier: ~57.0.11
-        version: 57.0.11(expo@57.0.13)
-      expo-clipboard:
-        specifier: ~57.0.1
-        version: 57.0.2(expo@57.0.13)(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
-      expo-crypto:
-        specifier: ~57.0.1
-        version: 57.0.1(expo@57.0.13)
-      expo-device:
-        specifier: ~57.0.1
-        version: 57.0.1(expo@57.0.13)
-      expo-document-picker:
-        specifier: ~57.0.1
-        version: 57.0.3(expo@57.0.13)
-      expo-file-system:
-        specifier: ~57.0.5
-        version: 57.0.5(expo@57.0.13)(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))
-      expo-haptics:
-        specifier: ~57.0.1
-        version: 57.0.1(expo@57.0.13)
-      expo-image-picker:
-        specifier: ~57.0.10
-        version: 57.0.12(expo@57.0.13)
-      expo-localization:
-        specifier: ~57.0.1
-        version: 57.0.1(patch_hash=m66bcln6yepylm2g5c7agyrxiy)(expo@57.0.13)(react@19.2.3)
-      expo-secure-store:
-        specifier: ~57.0.1
-        version: 57.0.1(expo@57.0.13)
-      expo-splash-screen:
-        specifier: ~57.0.6
-        version: 57.0.7(expo@57.0.13)(typescript@6.0.3)
-      expo-status-bar:
-        specifier: ~57.0.1
-        version: 57.0.1(expo@57.0.13)(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
-      expo-system-ui:
-        specifier: ~57.0.2
-        version: 57.0.2(expo@57.0.13)(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))
-      lucide-react-native:
-        specifier: ^1.31.0
-        version: 1.31.0(react-native-svg@15.15.4(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3))(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
-      markdown-it:
-        specifier: ^14.3.3
-        version: 14.3.3
-      mathjax-full:
-        specifier: 3.2.2
-        version: 3.2.2
-      mermaid:
-        specifier: 12.2.0
-        version: 12.2.0
-      pdfjs-dist:
-        specifier: 6.3.289
-        version: 6.3.289
-      qrcode-generator:
-        specifier: 2.0.4
-        version: 2.0.4
-      react:
-        specifier: 19.2.3
-        version: 19.2.3
-      react-native:
-        specifier: 0.86.2
-        version: 0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3)
-      react-native-safe-area-context:
-        specifier: ~5.7.0
-        version: 5.7.0(patch_hash=yz5qgmrgae6ogqrod7qzthn73a)(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
-      react-native-svg:
-        specifier: 15.15.4
-        version: 15.15.4(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
-      react-native-webrtc:
-        specifier: ^124.0.8
-        version: 124.0.8(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))
-      react-native-webview:
-        specifier: 13.16.1
-        version: 13.16.1(patch_hash=2wboy24tkw7epzgscwqynfkx6m)(react-native@0.86.2(patch_hash=di7ht2k2dkk5maole2edjc3ceu)(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
-      zustand:
-        specifier: ^5.0.15
-        version: 5.0.15(@types/react@19.2.18)(immer@10.2.0)(react@19.2.3)(use-sync-external-store@1.2.0(react@19.2.3))
-    devDependencies:
-      '@expo/config-plugins':
-        specifier: ~57.0.8
-        version: 57.0.8(typescript@6.0.3)
-      '@types/markdown-it':
-        specifier: ^14.1.2
-        version: 14.2.0
-      '@types/node':
-        specifier: ^22.10.7
-        version: 22.20.1
-      '@types/react':
-        specifier: ~19.2.2
-        version: 19.2.18
-      typescript:
-        specifier: ~6.0.3
-        version: 6.0.3
-
   apps/server:
     dependencies:
       '@dsh-remote/protocol':
@@ -4442,6 +4312,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}

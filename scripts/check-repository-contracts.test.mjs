@@ -8,11 +8,6 @@ import test from 'node:test';
 import { checkRepository, readRepository, repositoryGitEnvironment, validateRepositoryContracts } from './check-repository-contracts.mjs';
 
 const checker = fileURLToPath(new URL('./check-repository-contracts.mjs', import.meta.url));
-const hook = 'apps/ios/ios/ci_scripts/ci_post_clone.sh';
-const project = 'apps/ios/ios/DSHRemote.xcodeproj/project.pbxproj';
-const grace = './plugins/with-background-connection-grace';
-const scene = './plugins/with-ios-scene-lifecycle';
-const generate = 'expo prebuild --platform ios --no-clean';
 
 function snapshot() {
   const peers = { react: '19.2.3', 'react-native': '0.86.2', expo: '~57.0.13' };
@@ -24,7 +19,6 @@ function snapshot() {
     'package.json', 'index.js', 'dsh-plugin.json', 'cordis.patch.yml', 'icon.png',
     'packages/plugin/public.d.ts', 'packages/plugin/bin/ds-harness-remote.js',
     'packages/plugin/dist/index.js', 'packages/plugin/dist/client.github.js',
-    hook, project,
   ];
   return {
     rootPackage: {
@@ -47,8 +41,6 @@ function snapshot() {
     serverPackage: { dependencies: { '@dsh-remote/protocol': 'workspace:*', ws: '^8.21.3', zod: '^4.6.7' } },
     appCorePackage: { dependencies: { 'lucide-react-native': '^1.0.0' }, peerDependencies: peers },
     androidPackage: { dependencies: { ...peers } },
-    iosPackage: { dependencies: { ...peers }, scripts: { 'generate:ios': generate } },
-    iosApp: { expo: { plugins: [grace, 'expo-localization', [scene, {}]] } },
     rootLocale: locale(),
     pluginLocale: locale(),
     trackedFiles: [...required],
@@ -136,27 +128,13 @@ void test('app-core peers: blocks host framework ownership and enforces host ran
     ['rejects react-native in app-core dependencies', (s) => { s.appCorePackage.dependencies['react-native'] = '0.86.2'; }, /peers:.*must not own react-native/],
     ['rejects expo-* in app-core dependencies', (s) => { s.appCorePackage.dependencies['expo-file-system'] = '~57.0.0'; }, /peers:.*must not own expo-file-system/],
     ['allows pure JS lookalikes', (s) => { s.appCorePackage.dependencies['my-react-native-tools'] = '^1.0.0'; s.appCorePackage.dependencies['@types/react-native'] = '^0.80.0'; }],
-    ['rejects missing required peer on ios', (s) => { delete s.iosPackage.dependencies.react; }, /peers: ios.*supply required peer react/],
+    ['rejects missing required peer on android', (s) => { delete s.androidPackage.dependencies.react; }, /peers: android.*supply required peer react/],
     ['rejects range drift on android', (s) => { s.androidPackage.dependencies.react = '^19.2.3'; }, /peers: android.*must equal app-core peer range/],
-    ['devDependency does not satisfy peer', (s) => { delete s.iosPackage.dependencies.react; s.iosPackage.devDependencies = { react: '19.2.3' }; }, /peers: ios.*supply required peer react/],
+    ['devDependency does not satisfy peer', (s) => { delete s.androidPackage.dependencies.react; s.androidPackage.devDependencies = { react: '19.2.3' }; }, /peers: android.*supply required peer react/],
     ['optional peer requires at least one host', addOptional, /peers: optional peer.*at least one host/],
     ['optional peer passes with one matching host', (s) => { addOptional(s); s.androidPackage.dependencies['expo-intent-launcher'] = '~57.0.1'; }],
-    ['optional peer still rejects mismatched second host', (s) => { addOptional(s); s.androidPackage.dependencies['expo-intent-launcher'] = '~57.0.1'; s.iosPackage.dependencies['expo-intent-launcher'] = '~57.0.2'; }, /peers: ios.*must equal/],
+    ['optional peer still rejects mismatched host', (s) => { addOptional(s); s.androidPackage.dependencies['expo-intent-launcher'] = '~57.0.2'; }, /peers: android.*must equal/],
     ['metadata alone does not declare a peer', (s) => { s.appCorePackage.peerDependenciesMeta = { 'expo-intent-launcher': { optional: true } }; }],
-  ]);
-});
-
-void test('iOS config: enforces startup plugin ordering and safe generate:ios command', () => {
-  assertCases([
-    ['accepts tuple and .js plugin forms', (s) => { s.iosApp.expo.plugins = [[`${grace}.js`, {}], scene]; }],
-    ['rejects swapped plugins', (s) => { s.iosApp.expo.plugins = [scene, grace]; }, /ios:.*startup plugin/],
-    ['rejects duplicate grace plugin', (s) => { s.iosApp.expo.plugins = [grace, grace, scene]; }, /ios:.*startup plugin/],
-    ['rejects suffix impostor', (s) => { s.iosApp.expo.plugins = [`${grace}-backup`, scene]; }, /ios:.*startup plugin/],
-    ['accepts -p ios --no-clean', (s) => { s.iosPackage.scripts['generate:ios'] = 'expo prebuild -p ios --no-clean'; }],
-    ['accepts --platform=ios --no-clean', (s) => { s.iosPackage.scripts['generate:ios'] = 'expo prebuild --no-clean --platform=ios'; }],
-    ['rejects --clean', (s) => { s.iosPackage.scripts['generate:ios'] = `${generate} --clean`; }, /ios: generate:ios/],
-    ['rejects shell chaining', (s) => { s.iosPackage.scripts['generate:ios'] = `${generate} && true`; }, /ios: generate:ios/],
-    ['rejects missing --no-clean', (s) => { s.iosPackage.scripts['generate:ios'] = 'expo prebuild --platform ios'; }, /ios: generate:ios/],
   ]);
 });
 
@@ -165,19 +143,16 @@ void test('tracked files: rejects forbidden artifacts/secrets/out-of-scope dirs 
     'node_modules/pkg/index.js',
     'packages/plugin/dist/client.js',
     'packages/protocol/dist/index.js',
-    'apps/ios/ios/Pods/Manifest.lock',
-    'apps/ios/ios/.xcode.env.local',
     'packages/app-core/src/generated/terminal.ts',
     'apps/server/data/users.json',
     'apps/server/.env',
-    'apps/ios/AuthKey_TEST.p8',
+    'apps/android/release.jks',
     'secrets/id_ed25519',
     'apps/server-web/index.html',
     'examples/mock-host/index.ts',
     'apps/server/data/a\nfile.json',
   ];
   const allowed = [
-    'apps/ios/ios/Podfile.lock',
     'apps/server/.env.example',
     'fixtures/crypto/certificate.pem',
     'packages/plugin/dist-extra/index.js',
@@ -187,8 +162,8 @@ void test('tracked files: rejects forbidden artifacts/secrets/out-of-scope dirs 
   assertCases([
     ...forbidden.map((p) => [`rejects ${p}`, (s) => { s.trackedFiles.push(p); }, /tracked: forbidden/]),
     ['allows source and fixture lookalikes', (s) => { s.trackedFiles.push(...allowed); }],
-    ['rejects untracked iOS source', (s) => { s.trackedFiles = s.trackedFiles.filter((f) => f !== hook); }, /tracked: required iOS source must be tracked/],
-    ['rejects missing-on-disk iOS source', (s) => { s.presentFiles.delete(project); }, /tracked: required iOS source is missing on disk/],
+    ['rejects untracked required file', (s) => { s.trackedFiles = s.trackedFiles.filter((f) => f !== 'dsh-plugin.json'); }, /tracked: required root export\/install file must be tracked/],
+    ['rejects missing-on-disk required file', (s) => { s.presentFiles.delete('dsh-plugin.json'); }, /tracked: required root export\/install file is missing on disk/],
   ]);
 });
 
@@ -286,8 +261,6 @@ function fixture(t) {
     ['apps/server/package.json', s.serverPackage],
     ['packages/app-core/package.json', s.appCorePackage],
     ['apps/android/package.json', s.androidPackage],
-    ['apps/ios/package.json', s.iosPackage],
-    ['apps/ios/app.json', s.iosApp],
   ];
   const files = new Set();
   for (const path of s.trackedFiles) {

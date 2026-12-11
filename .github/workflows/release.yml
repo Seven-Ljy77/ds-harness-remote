@@ -125,8 +125,6 @@ jobs:
           const tui = await readJson('packages/tui/package.json')
           const androidPackage = await readJson('apps/android/package.json')
           const androidApp = await readJson('apps/android/app.json')
-          const iosPackage = await readJson('apps/ios/package.json')
-          const iosApp = await readJson('apps/ios/app.json')
           const appCore = await readJson('packages/app-core/package.json')
           const versions = new Set([
             root.version,
@@ -134,8 +132,6 @@ jobs:
             tui.version,
             androidPackage.version,
             androidApp.expo?.version,
-            iosPackage.version,
-            iosApp.expo?.version,
             appCore.version,
           ])
           if (tui.dependencies['ds-harness-remote'] !== `workspace:${plugin.version}`) {
@@ -146,13 +142,8 @@ jobs:
           if (versions.size !== 1) {
             throw new Error(`Release versions do not match: ${[...versions].join(', ')}`)
           }
-          const androidBuild = androidApp.expo?.android?.versionCode
-          const iosBuild = iosApp.expo?.ios?.buildNumber
-          if (androidBuild === undefined || iosBuild === undefined || String(androidBuild) !== String(iosBuild)) {
-            throw new Error('Android versionCode and iOS buildNumber must match for a release.')
-          }
-          if (androidApp.expo?.ios !== undefined) {
-            throw new Error('apps/android/app.json must not declare an ios section; apps/ios/app.json owns it.')
+          if (androidApp.expo?.android?.versionCode === undefined) {
+            throw new Error('apps/android/app.json must declare expo.android.versionCode for a release.')
           }
           if (process.env.GITHUB_REF_NAME !== expectedTag) {
             throw new Error(`Expected tag ${expectedTag}, received ${process.env.GITHUB_REF_NAME}`)
@@ -169,12 +160,6 @@ jobs:
 
       - name: Run tests
         run: pnpm -r test
-
-      - name: Check HarmonyOS client conformance
-        run: |
-          pnpm exec vitest run apps/harmony/tests
-          node apps/harmony/scripts/check-i18n.mjs
-          node apps/harmony/scripts/bump-version.mjs --check
 
       # Android prebuild recompiles shared packages. Serialize workspace builds
       # so Plugin bundling cannot read dist files while tsc rewrites them.
@@ -335,13 +320,6 @@ jobs:
           fail_on_unmatched_files: true
           body_path: .github/release-notes.md
           generate_release_notes: false
-
-  harmony-hap:
-    name: Build and attach unsigned HarmonyOS HAPs
-    needs: release
-    uses: ./.github/workflows/harmony-hap.yml
-    permissions:
-      contents: write
 
   android-apk:
     name: Build and attach Android APK

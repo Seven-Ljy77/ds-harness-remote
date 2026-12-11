@@ -10,7 +10,6 @@
     "**/vendor/**",
     "**/node_modules/**",
     "apps/android/android/**",
-    "apps/ios/ios/**",
     "patches/**",
     "artifacts/**",
     "fixtures/**"
