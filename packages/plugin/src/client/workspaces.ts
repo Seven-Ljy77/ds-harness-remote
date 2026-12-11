@@ -62,8 +62,7 @@ export function createRemoteWorkspaceAction(React: ClientReact, portal?: PortalR
   /**
    * Renders the Compact entry at the end of the host account row. The host
    * exposes no slot there, so the button is portalled into the account row
-   * (the native `triggerRow`, or DS-Bot's `.bt-settings-row` when it owns the
-   * settings seat). The Standard entry stays in place until that row exists,
+   * (the native `triggerRow`). The Standard entry stays in place until that row exists,
    * and remains usable when no compatible row can be found.
    */
   function RemoteAccountEntry(props: {

@@ -1,14 +1,6 @@
-import { compactBotRound } from './compact-bot-round.js'
-
 /** Read-only history projection. Never removes records or changes cursor/identity/state. */
 const LIMIT = 512
 const MARKER = '\n[Compact history: output omitted]'
-/**
- * Total characters one projection may spend on preserved group rounds. The
- * compact snapshot is a single secure frame (4 MiB ceiling) and the Android
- * follow stream has no transfer fallback, so growth has to stay far below it.
- */
-const ROUND_BUDGET = 128 * 1024
 const TOOL_EVENT_TYPES = new Set([
   'tool/call',
   'tool/result',
@@ -19,52 +11,33 @@ const TOOL_EVENT_TYPES = new Set([
 ])
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
 
-type Budget = { remaining: number }
-
-/** Keep a recognised group round inside the document budget, else fall back to a bounded prefix. */
-function preservedRound(text: string, budget: Budget): { text: string; preserved: boolean } | undefined {
-  const round = compactBotRound(text)
-  if (round === undefined) return undefined
-  if (budget.remaining >= LIMIT && round.length <= budget.remaining) {
-    budget.remaining -= round.length
-    return { text: round, preserved: true }
-  }
-  return { text: text.slice(0, LIMIT) + MARKER, preserved: false }
-}
-
-function summary(value: unknown, budget: Budget): string {
+function summary(value: unknown): string {
   const text = typeof value === 'string' ? value : JSON.stringify(value) ?? ''
   if (text.length <= LIMIT) return text
-  return preservedRound(text, budget)?.text ?? text.slice(0, LIMIT) + MARKER
+  return text.slice(0, LIMIT) + MARKER
 }
 
-function toolValue(value: unknown, budget: Budget): unknown {
-  if (Array.isArray(value)) return value.map(item => toolValue(item, budget))
+function toolValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(item => toolValue(item))
   if (!object(value)) return value
   const result: Record<string, unknown> = { ...value }
   for (const [key, child] of Object.entries(value)) {
     if (['input', 'arguments', 'output', 'result', 'rawInput', 'rawOutput', 'uiResultMeta', 'meta', 'argumentsDelta', 'code'].includes(key)) {
-      result[key] = typeof child === 'string' ? summary(child, budget) : { summary: summary(child, budget) }
+      result[key] = typeof child === 'string' ? summary(child) : { summary: summary(child) }
     } else if (key === 'content' && Array.isArray(child)) {
       let previews = 0
       const blocks = child.flatMap(block => {
         // Keep every tool correlation block, even when several share a message.
-        if (object(block) && (block.type === 'tool-call' || block.type === 'tool-result')) return [toolValue(block, budget)]
+        if (object(block) && (block.type === 'tool-call' || block.type === 'tool-result')) return [toolValue(block)]
         const preview = object(block) ? block.text ?? block : block
-        // A recognised group round is conversation content: keep it even when it
-        // would fall outside the two-preview budget. Earlier previews already go
-        // through summary(), which preserves the same shape.
-        const round = typeof preview === 'string' && preview.length > LIMIT && previews >= 2
-          ? preservedRound(preview, budget) : undefined
-        if (round?.preserved) return [{ type: 'text', text: round.text }]
         if (previews++ >= 2) return []
-        return [{ type: 'text', text: summary(preview, budget) }]
+        return [{ type: 'text', text: summary(preview) }]
       })
       // An omitted block must never turn a failed result into a success.
       if (child.some(block => object(block) && block.isError === true) && object(blocks[0])) blocks[0].isError = true
       result[key] = blocks
-    } else if (key === 'text' && typeof child === 'string') result[key] = summary(child, budget)
-    else result[key] = toolValue(child, budget)
+    } else if (key === 'text' && typeof child === 'string') result[key] = summary(child)
+    else result[key] = toolValue(child)
   }
   return result
 }
@@ -99,36 +72,34 @@ function streamUsage(stream: unknown): Record<string, unknown> | undefined {
   return undefined
 }
 
-function messageValue(value: unknown, budget: Budget, isInjectedUser = false): unknown {
-  if (Array.isArray(value)) return value.map(item => messageValue(item, budget, isInjectedUser))
+function messageValue(value: unknown, isInjectedUser = false): unknown {
+  if (Array.isArray(value)) return value.map(item => messageValue(item, isInjectedUser))
   if (!object(value)) return value
-  if (value.type === 'tool-call' || value.type === 'tool-result') return toolValue(value, budget)
+  if (value.type === 'tool-call' || value.type === 'tool-result') return toolValue(value)
   if (value.type === 'text' && typeof value.text === 'string' && value.text.length > LIMIT) {
-    if (isInjectedUser) return { ...value, text: summary(value.text, budget) }
-    const round = preservedRound(value.text, budget)
-    if (round !== undefined) return { ...value, text: round.text }
+    if (isInjectedUser) return { ...value, text: summary(value.text) }
   }
   const out: Record<string, unknown> = {}
   for (const [key, child] of Object.entries(value)) {
     if (key === 'stream') continue
     if (key === 'source') out[key] = compactMessageSource(child, isInjectedUser)
-    else out[key] = messageValue(child, budget, isInjectedUser)
+    else out[key] = messageValue(child, isInjectedUser)
   }
   // An explicit top-level usage keeps priority, exactly like the client fallback.
   if (value.usage === undefined || value.usage === null) {
     const usage = streamUsage(value.stream)
-    if (usage !== undefined) out.usage = messageValue(usage, budget, isInjectedUser)
+    if (usage !== undefined) out.usage = messageValue(usage, isInjectedUser)
   }
   return out
 }
 
-const PRESERVED_USER_SOURCE_KINDS = new Set(['user', 'user-question-reply', 'bot', 'schedule'])
+const PRESERVED_USER_SOURCE_KINDS = new Set(['user', 'user-question-reply', 'schedule'])
 
 /**
  * Only non-human context injections carry an explicit `source.kind` other than
- * preserved conversational user/bot/schedule/question-reply records (e.g.
+ * preserved conversational user/schedule/question-reply records (e.g.
  * `'agent-instructions'`, `'skill-catalog'`, `'runtime-context'`).
- * Human prompts and structured DS-Bot replies are never truncated.
+ * Human prompts are never truncated.
  */
 function isInjectedUserEvent(event: Record<string, unknown>): boolean {
   const data = object(event.data) ? event.data : undefined
@@ -143,32 +114,32 @@ function requestHeaderEvent(event: Record<string, unknown>): Record<string, unkn
   return { ...event, data: { ...event.data, header: restHeader } }
 }
 
-function project(value: unknown, budget: Budget): unknown {
-  if (Array.isArray(value)) return value.map(item => project(item, budget))
+function project(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(item => project(item))
   if (!object(value)) return value
   // Only history containers and native events are projected. Other RPCs never use this helper.
   if (object(value.event)) {
     const eventType = String(value.event.type)
     if (TOOL_EVENT_TYPES.has(eventType)) {
       const { view, ...rest } = value
-      const event = toolValue(value.event, budget) as Record<string, unknown>
+      const event = toolValue(value.event) as Record<string, unknown>
       const data = object(event.data) ? event.data : {}
       const title = object(view) && object(view.view) ? view.view.title : undefined
       return { ...rest, event: { ...event, data: { ...data, ...(typeof title === 'string' && !data.name && !data.toolName ? { toolName: title } : {}) } } }
     }
     if (eventType === 'request/header') return { ...value, event: requestHeaderEvent(value.event) }
-    if (eventType === 'assistant/message') return { ...value, event: messageValue(value.event, budget, false) }
-    if (eventType === 'user/message') return { ...value, event: messageValue(value.event, budget, isInjectedUserEvent(value.event)) }
+    if (eventType === 'assistant/message') return { ...value, event: messageValue(value.event, false) }
+    if (eventType === 'user/message') return { ...value, event: messageValue(value.event, isInjectedUserEvent(value.event)) }
   }
   if (typeof value.type === 'string') {
-    if (TOOL_EVENT_TYPES.has(value.type)) return toolValue(value, budget)
+    if (TOOL_EVENT_TYPES.has(value.type)) return toolValue(value)
     if (value.type === 'request/header') return requestHeaderEvent(value)
-    if (value.type === 'assistant/message') return messageValue(value, budget, false)
-    if (value.type === 'user/message') return messageValue(value, budget, isInjectedUserEvent(value))
+    if (value.type === 'assistant/message') return messageValue(value, false)
+    if (value.type === 'user/message') return messageValue(value, isInjectedUserEvent(value))
   }
-  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, project(child, budget)]))
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, project(child)]))
 }
 
 export function compactHistory<T>(value: T): T {
-  return project(value, { remaining: ROUND_BUDGET }) as T
+  return project(value) as T
 }

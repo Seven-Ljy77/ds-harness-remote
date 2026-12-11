@@ -4,7 +4,6 @@ import { AlertCircle, ArrowLeft } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Alert } from '../ui/alert'
 import { strings } from '../locales/i18n'
-import { useBotTeamStore } from '../state/bot-store'
 import { useAppStore } from '../state/store'
 import type { RemoteSession } from '../types'
 import { resolveTopInset } from '../ui/responsive'
@@ -54,7 +53,6 @@ export function AutomationTasksModal({
   const language = useAppStore(state => state.language)
   const sessionModels = useAppStore(state => state.sessionModels)
   const createSession = useAppStore(state => state.createSession)
-  const botTeamState = useBotTeamStore(state => state.state)
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
@@ -72,8 +70,8 @@ export function AutomationTasksModal({
   const isNonNativeBackend = Boolean(currentBackend && currentBackend !== 'harness')
 
   const availableSessions = useMemo(
-    () => mergeAvailableSessions(sessions, workspaces, botTeamState),
-    [sessions, workspaces, botTeamState],
+    () => mergeAvailableSessions(sessions, workspaces),
+    [sessions, workspaces],
   )
 
   const localizedWeekdays = useMemo(() => getLocalizedWeekdays(language), [language])
@@ -248,7 +246,6 @@ export function AutomationTasksModal({
             form={form}
             availableSessions={availableSessions}
             localizedWeekdays={localizedWeekdays}
-            botTeamState={botTeamState}
             styles={styles}
             colors={colors}
           />
@@ -266,7 +263,6 @@ export function AutomationTasksModal({
             onDelete={handleDelete}
             deleting={deleting}
             language={language}
-            botTeamState={botTeamState}
             styles={styles}
             colors={colors}
           />

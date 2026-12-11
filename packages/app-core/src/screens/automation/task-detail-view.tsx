@@ -8,7 +8,6 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import { strings } from '../../locales/i18n'
-import type { BotState } from '../../services/bot-catalog'
 import type { RemoteSession, ScheduleCatalogEntry } from '../../types'
 import type { ThemeColors } from '../../ui/theme-context'
 import { resolveSessionDisplayTitle } from '../session-title'
@@ -28,7 +27,6 @@ export interface TaskDetailViewProps {
   onDelete: () => void
   deleting: boolean
   language: string
-  botTeamState: BotState | undefined
   styles: AutomationStyles
   colors: ThemeColors
 }
@@ -46,14 +44,12 @@ export function TaskDetailView({
   onDelete,
   deleting,
   language,
-  botTeamState,
   styles,
   colors,
 }: TaskDetailViewProps) {
   const linkedSessionName = sessionLabel(
     task.sessionId,
     linkedSession ? (resolveSessionDisplayTitle(linkedSession) ?? linkedSession.title) : undefined,
-    botTeamState,
   )
   const nextRun = formatNextRun(task.scheduledAt, language)
   const lastDelivery = task.lastDelivery !== undefined

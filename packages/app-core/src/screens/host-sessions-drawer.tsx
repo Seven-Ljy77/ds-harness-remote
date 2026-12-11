@@ -48,12 +48,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppStore } from '../state/store'
 import { selectCustomAcpBackends, selectKnownMember } from '../state/store-state'
 import { dispatchSessionCatalogCommand } from '../state/session-catalog-commands'
-import { isKnownBotSessionId, useBotTeamStore } from '../state/bot-store'
 import type { AgentBackend, RemoteSession, WorkspaceView } from '../types'
 import { strings } from '../locales/i18n'
 import { ErrorBanner, GlassBackdrop, GroupCard, GroupRow, IconButton, SectionTitle } from '../ui/components'
 import { DEFAULT_BRAND_HEADER_HEIGHT, resolveDrawerHeaderMenuAnchor } from '../ui/home-menu-geometry'
-import { ModeSwitchButton } from '../ui/mode-switch-button'
 import { floatingShadow, radius, spacing, type } from '../ui/theme'
 import { continuousRadius, elevationStyle, tabularNumsStyle } from '../ui/platform-style'
 import { useTheme, type ThemeColors } from '../ui/theme-context'
@@ -76,7 +74,7 @@ import { isAcpManagedBackend } from '../lib/workspace-key'
 import { harnessDisplayName, type SessionHandoffOrigin } from '../lib/handoff-preview'
 import { HandoffOriginBadge } from './chat/handoff-badge'
 import { browseStatus } from '../lib/backend-groups'
-import { browseScope, saveHostMode, useBrowseMemory } from '../services/browse-memory'
+import { browseScope, useBrowseMemory } from '../services/browse-memory'
 import {
   loadHostSessionsDrawerGroups,
   loadHostSessionsDrawerPreferences,
@@ -90,8 +88,6 @@ import {
 import { clampDrawerTranslate, shouldConfirmSwipeLeftClose, shouldStartSwipeLeftToClose } from '../lib/gesture-swipe-rules'
 import { createStoreGate, shouldAllowDrawerClose, useStoreGateSelector, type StoreGate } from '../lib/gated-store'
 import { buildTreeSections, applyManualOrder, reorderSessionIds } from '../lib/workspace-tree'
-import { isDrawerHostHidden } from './bot/popover-menu'
-import { BotModalsGate, BotSidebarSection, useBotTeamLoad } from './bot-sidebar-section'
 import { HomeActionsMenu, openMembershipPlan } from './setup-screens'
 import { createModalActionQueue } from './chat/modal-action-queue'
 import { usePickerListMaxHeight } from './chat/modal'
@@ -188,9 +184,6 @@ export interface HostSessionsDrawerProps {
   onOpenAttentionInbox?: () => void
   onOpenSettings?: () => void
   onOpenAbout?: () => void
-  botMode?: boolean
-  onBotModeChange?: (botMode: boolean) => void
-  onSelectBot?: (botId: string) => void
   inline?: boolean
   open?: boolean
   errorBannerVisible?: boolean
@@ -214,12 +207,10 @@ export interface HostSessionsDrawerProps {
 
 type DrawerStyles = ReturnType<typeof createStyles>
 
-const BotTeamLoadBridge = memo(function BotTeamLoadBridge({ enabled }: { enabled: boolean }) {
-  useBotTeamLoad(enabled)
-  return null
-})
-
-export { isDrawerHostHidden }
+/** The overlay drawer host stays mounted but hidden while fully closed. */
+export function isDrawerHostHidden(inline: boolean, open: boolean, closing: boolean): boolean {
+  return !inline && !open && !closing
+}
 
 interface SessionListRowProps {
   item: RemoteSession
@@ -528,7 +519,6 @@ interface HostSessionsDrawerBodyProps {
   insetsLeft: number
   insetsRight: number
   topInset: number
-  botMode?: boolean
   onClose: () => void
   onOpenDeviceInfo?: () => void
   onHandoffSession?: HostSessionsDrawerProps['onHandoffSession']
@@ -539,14 +529,11 @@ interface HostSessionsDrawerBodyProps {
   onOpenAttentionInbox?: () => void
   onOpenSettings?: () => void
   onOpenAbout?: () => void
-  onBotModeChange?: (botMode: boolean) => void
-  onSelectBot?: (botId: string) => void
   smoothClose: (withHaptic?: boolean, force?: boolean, unlockOnComplete?: boolean) => void
   releaseFreeze: () => void
   resetRef: MutableRefObject<(() => void) | undefined>
   backOverlayRef: MutableRefObject<(() => boolean) | undefined>
   dragActiveRef: MutableRefObject<boolean>
-  onBotTabActiveChange: (active: boolean) => void
 }
 
 const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
@@ -560,7 +547,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
   insetsLeft,
   insetsRight,
   topInset,
-  botMode,
   onClose,
   onOpenDeviceInfo,
   onSelect,
@@ -571,14 +557,11 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
   onOpenAttentionInbox,
   onOpenSettings,
   onOpenAbout,
-  onBotModeChange,
-  onSelectBot,
   smoothClose,
   releaseFreeze,
   resetRef,
   backOverlayRef,
   dragActiveRef,
-  onBotTabActiveChange,
 }: HostSessionsDrawerBodyProps) {
   const language = useStoreGateSelector(useAppStore, state => state.language, gate)
   const deviceId = useStoreGateSelector(useAppStore, state => state.selectedDevice?.deviceId, gate)
@@ -646,35 +629,7 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
 
   const hostScope = useStoreGateSelector(useAppStore, browseScope, gate)
   const handoffOrigins = useStoreGateSelector(useBrowseMemory, state => state.handoffOrigins[hostScope], gate)
-  const persistedBotMode = useStoreGateSelector(useBrowseMemory, state => state.hostModes[hostScope] === 'bot', gate)
-  const activeBotMode = botMode ?? persistedBotMode
-  const [drawerMode, setDrawerMode] = useState<'agent' | 'bot'>(activeBotMode ? 'bot' : 'agent')
   const reduceMotion = useReduceMotion()
-
-  useEffect(() => {
-    setDrawerMode(activeBotMode ? 'bot' : 'agent')
-  }, [activeBotMode, hostScope])
-
-  useEffect(() => {
-    onBotTabActiveChange(drawerMode === 'bot')
-  }, [drawerMode, onBotTabActiveChange])
-
-  // The header toggle only browses the other roster. In single-pane phone
-  // overlay mode the underlying conversation stays untouched until an item is
-  // chosen; wide inline layouts commit the shell mode right away.
-  const handleSwitchMode = (nextMode: 'agent' | 'bot') => {
-    setDrawerMode(nextMode)
-    if (inline) {
-      saveHostMode(hostScope, nextMode)
-      onBotModeChange?.(nextMode === 'bot')
-    }
-  }
-
-  const activateAgentMode = () => {
-    setDrawerMode('agent')
-    saveHostMode(hostScope, 'agent')
-    onBotModeChange?.(false)
-  }
 
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false)
   const [createWorkspaceEverOpened, setCreateWorkspaceEverOpened] = useState(false)
@@ -682,7 +637,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
   const [workspaceActionsEverOpened, setWorkspaceActionsEverOpened] = useState(false)
   const [renameWorkspaceTarget, setRenameWorkspaceTarget] = useState<WorkspaceView | undefined>(undefined)
   const [renameWorkspaceEverOpened, setRenameWorkspaceEverOpened] = useState(false)
-  const [botSearchQuery, setBotSearchQuery] = useState('')
 
   const [menuSession, setMenuSession] = useState<RemoteSession | null>(null)
   const menuActions = useRef(createModalActionQueue(Platform.OS === 'ios')).current
@@ -1009,11 +963,7 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
     }
     setRefreshing(true)
     try {
-      if (drawerMode === 'bot') {
-        await useBotTeamStore.getState().refresh(true)
-      } else {
-        await dispatchSessionCatalogCommand({ type: 'refresh-catalog', backend })
-      }
+      await dispatchSessionCatalogCommand({ type: 'refresh-catalog', backend })
     } finally {
       setRefreshing(false)
     }
@@ -1030,7 +980,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
     const created = await createSession(workspace.workspaceId, targetBackend)
     if (created) {
       confirmShareForCreatedSession()
-      activateAgentMode()
       if (!inline) closeDrawer()
     }
   }
@@ -1046,7 +995,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
         .filter(s => (s.backend ?? 'harness') === favBackend && matchedWs.sessionIds.includes(s.sessionId) && !archivedIds.includes(s.sessionId))
         .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
       if (wsSessions[0]) {
-        activateAgentMode()
         if (!inline) gate.setActive(false)
         try {
           await onSelect(wsSessions[0])
@@ -1060,7 +1008,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
     const created = await createSession(workspaceId, favBackend)
     if (created) {
       confirmShareForCreatedSession()
-      activateAgentMode()
       if (!inline) closeDrawer()
     }
   }
@@ -1115,13 +1062,10 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
     })
   }
 
-  const botTeamState = useStoreGateSelector(useBotTeamStore, state => state.state, gate)
-
   const filteredSessions = useMemo(() => {
     const known = selected && !sessions.some(session => session.sessionId === selected.sessionId)
       ? [selected, ...sessions] : sessions
     let list = known.filter(session => (session.backend ?? 'harness') === backend
-      && !isKnownBotSessionId(session.sessionId, botTeamState, hostScope)
       && isVisibleSession(session, selected?.sessionId, searchQuery))
     if (filterMode === 'hideArchived') {
       list = list.filter(s => !archivedSet.has(s.sessionId))
@@ -1141,7 +1085,7 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
       list.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
     }
     return list
-  }, [sessions, selected, backend, archivedSet, filterMode, searchQuery, orderBy, botTeamState, hostScope, handoffOrigins])
+  }, [sessions, selected, backend, archivedSet, filterMode, searchQuery, orderBy, handoffOrigins])
 
   const sections = useMemo<DrawerSection[]>(() => {
     const isRowPinned = (s: RemoteSession) => {
@@ -1270,7 +1214,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
     showSearch,
     searchQuery,
     searchMounted,
-    botSearchQuery,
     createWorkspaceOpen,
     workspaceActionTarget,
     renameWorkspaceTarget,
@@ -1288,7 +1231,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
     showSearch,
     searchQuery,
     searchMounted,
-    botSearchQuery,
     createWorkspaceOpen,
     workspaceActionTarget,
     renameWorkspaceTarget,
@@ -1331,7 +1273,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
     } else if (state.showSearch) {
       searchMotion.setValue(0)
     }
-    if (state.botSearchQuery !== '') setBotSearchQuery('')
     if (state.createWorkspaceOpen) setCreateWorkspaceOpen(false)
     if (state.workspaceActionTarget !== undefined) setWorkspaceActionTarget(undefined)
     if (state.renameWorkspaceTarget !== undefined) setRenameWorkspaceTarget(undefined)
@@ -1346,10 +1287,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
     if (state.showSearch) {
       setShowSearch(false)
       if (state.searchQuery !== '') setSearchQuery('')
-      return true
-    }
-    if (state.botSearchQuery !== '') {
-      setBotSearchQuery('')
       return true
     }
     return false
@@ -1392,7 +1329,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
 
   const listCtxRef = useRef({
     dragState,
-    botMode,
     onSelect,
     searchQuery,
     sections,
@@ -1413,7 +1349,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
   })
   listCtxRef.current = {
     dragState,
-    botMode,
     onSelect,
     searchQuery,
     sections,
@@ -1436,7 +1371,7 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
   const handleRowPress = useCallback((item: RemoteSession, isSelected: boolean) => {
     const ctx = listCtxRef.current
     if (justDraggedRef.current || ctx.dragState !== null) return
-    if (isSelected && !ctx.botMode) {
+    if (isSelected) {
       if (inline) {
         closeDrawer()
       } else {
@@ -1953,15 +1888,10 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
         }}
       >
         <View style={[styles.brandTitleSlot, !membershipLinkHidden && styles.brandTitleSlotStacked]}>
-          <Text style={[styles.brandTitle, !membershipLinkHidden && styles.brandTitleCompact]} numberOfLines={1}>{drawerMode === 'bot' ? 'DS Bot' : brandName}</Text>
+          <Text style={[styles.brandTitle, !membershipLinkHidden && styles.brandTitleCompact]} numberOfLines={1}>{brandName}</Text>
           {!membershipLinkHidden && membershipActions}
         </View>
         <View style={styles.brandActions}>
-          <ModeSwitchButton
-            round
-            target={drawerMode === 'bot' ? 'agent' : 'bot'}
-            onPress={() => { Keyboard.dismiss(); handleSwitchMode(drawerMode === 'bot' ? 'agent' : 'bot') }}
-          />
           {!inline && onOpenSettings !== undefined && (
             <IconButton
               dense
@@ -1991,31 +1921,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
         />
       )}
 
-      {drawerMode === 'bot' ? (
-        <BotSidebarSection
-          refreshing={isListRefreshing}
-          onRefresh={handleRefreshStable}
-          searchQuery={botSearchQuery}
-          onSearchChange={setBotSearchQuery}
-          onSelectBot={id => {
-            saveHostMode(hostScope, 'bot')
-            onBotModeChange?.(true)
-            if (!inline) gate.setActive(false)
-            try {
-              useBotTeamStore.getState().setSelectedId(id)
-              onSelectBot?.(id)
-              if (inline) {
-                closeDrawer()
-              } else {
-                clearTransientOverlays()
-                smoothClose(false, true, true)
-              }
-            } finally {
-              if (!inline) releaseFreeze()
-            }
-          }}
-        />
-      ) : (
       <>
         {/* Workspaces 标题栏与平台筛选、工具栏 */}
         <View ref={toolbarRef} style={styles.workspacesToolbarArea} collapsable={false}>
@@ -2110,7 +2015,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
           renderItem={renderItem}
         />
       </>
-      )}
 
       {/* 底部常驻栏：左侧当前远程主机状态与切换入口，右侧收件箱入口与设置按钮 */}
       <View style={[styles.hostFooterBar, hasBottomInset && styles.hostFooterBarWithInset, inline && styles.inlineFooterBar]} onLayout={updateMenuAnchor}>
@@ -2414,7 +2318,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
             void createSession(workspace.workspaceId, nextBackend).then(ok => {
               if (ok && useAppStore.getState().selectedDevice?.deviceId === expectedDeviceId) {
                 confirmShareForCreatedSession()
-                activateAgentMode()
                 closeDrawer()
               }
             })
@@ -2531,9 +2434,6 @@ export const HostSessionsDrawer = memo(function HostSessionsDrawer({
   onOpenAttentionInbox,
   onOpenSettings,
   onOpenAbout,
-  botMode,
-  onBotModeChange,
-  onSelectBot,
   inline = false,
   open = true,
   errorBannerVisible = true,
@@ -2562,7 +2462,6 @@ export const HostSessionsDrawer = memo(function HostSessionsDrawer({
   const bodyResetRef = useRef<(() => void) | undefined>(undefined)
   const bodyBackRef = useRef<(() => boolean) | undefined>(undefined)
   const dragActiveRef = useRef(false)
-  const [botTabActive, setBotTabActive] = useState(Boolean(botMode))
 
   const layout = useResponsiveLayout()
   const { scheme } = useTheme()
@@ -2612,7 +2511,7 @@ export const HostSessionsDrawer = memo(function HostSessionsDrawer({
       releaseFreezeRafRef.current = null
     }
   }, [])
-  // Safety net for pre-freeze actions (`onSelect`, `onSelectBot`, workspace
+  // Safety net for pre-freeze actions (`onSelect`, workspace
   // auto-open): if the action fails or stays open without closing the drawer,
   // re-activate the store gate on the next frame so the open drawer never
   // remains permanently frozen.
@@ -2868,7 +2767,6 @@ export const HostSessionsDrawer = memo(function HostSessionsDrawer({
       insetsLeft={insets.left}
       insetsRight={insets.right}
       topInset={topInset}
-      botMode={botMode}
       onClose={stableOnClose}
       onOpenDeviceInfo={onOpenDeviceInfo}
       onHandoffSession={onHandoffSession}
@@ -2879,14 +2777,11 @@ export const HostSessionsDrawer = memo(function HostSessionsDrawer({
       onOpenAttentionInbox={onOpenAttentionInbox}
       onOpenSettings={onOpenSettings}
       onOpenAbout={onOpenAbout}
-      onBotModeChange={onBotModeChange}
-      onSelectBot={onSelectBot}
       smoothClose={smoothClose}
       releaseFreeze={releaseFreeze}
       resetRef={bodyResetRef}
       backOverlayRef={bodyBackRef}
       dragActiveRef={dragActiveRef}
-      onBotTabActiveChange={setBotTabActive}
     />
   )
 
@@ -2894,8 +2789,6 @@ export const HostSessionsDrawer = memo(function HostSessionsDrawer({
     return (
       <View style={[styles.drawer, styles.inlineDrawer, { paddingTop: topInset, paddingBottom: insets.bottom }]}>
         {body}
-        <BotTeamLoadBridge enabled={visible && botTabActive} />
-        <BotModalsGate visible={visible} />
       </View>
     )
   }
@@ -2956,8 +2849,6 @@ export const HostSessionsDrawer = memo(function HostSessionsDrawer({
           </View>
         </Animated.View>
       </View>
-      <BotTeamLoadBridge enabled={visible && botTabActive} />
-      <BotModalsGate visible={visible} />
     </View>
   )
 })

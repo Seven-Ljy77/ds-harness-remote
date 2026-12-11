@@ -45,8 +45,6 @@ Files 的目录、只读预览、分页和保存动作复用会话 scope。图�
 
 Terminal 使用本地 xterm WebView，明确区分输入权、退出、离线及 Host 禁用状态。关闭面板释放订阅，结束终端才终止进程；重连恢复有界屏幕，不重放输入。
 
-Bot 团队、群聊、管理、问答和卡片使用共享 Button、IconButton、Sheet、表单与主题。管理和审批先经过当前认证通道，再由 DS-Bot 固定 handler 校验；原生 UI 只覆盖已接入功能。卡片使用受限原生图表/公式，不执行模型 HTML 或脚本。
-
 ## Desktop 与维护
 
 Remote 只设置自身贡献的样式，不覆盖 Harness 全局 CSS 或其他插件布局。侧栏折叠/展开、长 Host 名称、键盘焦点和 Windows 拖拽区必须兼容。

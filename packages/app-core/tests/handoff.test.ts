@@ -822,7 +822,6 @@ describe('session-actions handoff integration', () => {
       entries: {},
       catalogs: {},
       deletedWorkspaces: {},
-      hostModes: {},
       handoffOrigins: {},
       resume: false,
       notifications: true,

@@ -73,11 +73,8 @@ export function parseAttentionDeepLink(url: string): ParsedAttentionDeepLink | n
     const sessionId = sanitizeParam(parsed.searchParams.get('session'))
     if (sessionId === undefined) return null
     const rawMode = parsed.searchParams.get('mode')
-    let mode: AttentionMode = 'agent'
-    if (rawMode !== null && rawMode.length > 0) {
-      if (rawMode !== 'agent' && rawMode !== 'bot') return null
-      mode = rawMode
-    }
+    const mode: AttentionMode = 'agent'
+    if (rawMode !== null && rawMode.length > 0 && rawMode !== mode) return null
     return {
       kind: 'conversation',
       hostId,
@@ -106,7 +103,7 @@ export function buildConversationDeepLinkUrl(
   const params = [
     `host=${encodeURIComponent(hostId)}`,
     `session=${encodeURIComponent(sessionId)}`,
-    `mode=${mode === 'bot' ? 'bot' : 'agent'}`,
+    `mode=${mode}`,
   ]
   return `dshremote://conversation?${params.join('&')}`
 }

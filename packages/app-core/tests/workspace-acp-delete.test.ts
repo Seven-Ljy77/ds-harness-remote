@@ -386,7 +386,6 @@ describe('Issue #447 ACP workspace management and persistence', () => {
     const legacyPayload = {
       entries: {},
       catalogs: {},
-      hostModes: {},
       resume: false,
       notifications: true,
       autoConnectHost: true,

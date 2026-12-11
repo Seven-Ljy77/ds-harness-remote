@@ -462,7 +462,6 @@ describe('openSession reference reuse against authoritative history', () => {
     useBrowseMemory.setState({
       entries: {},
       catalogs: {},
-      hostModes: {},
       resume: false,
       notifications: true,
       autoConnectHost: true,

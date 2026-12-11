@@ -23,7 +23,7 @@
 - [ ] Windows Host 双实例、异常退出锁恢复、身份迁移与权限错误；锁支持范围仍限[接入指南](plugin-integration.md)。
 - [ ] 完善账号过期、`DEVICE_OWNERSHIP_REQUIRED` 和 legacy owner 的显式恢复体验。
 - [ ] 跨平台验证 native picker 的只读目录兜底、symlink、权限错误与大目录截断。
-- [ ] Attention Inbox 在 0-client 后台态下观察 Harness 瞬时 `$events` 审批与 DS-Bot 事件（需官方网关提供不注册 `interactions: 'answer'` 的被动订阅能力，当前仅 CodeX、ACP 与 Harness `session/control` 问答支持 0-client 后台观察）。
+- [ ] Attention Inbox 在 0-client 后台态下观察 Harness 瞬时 `$events` 审批事件（需官方网关提供不注册 `interactions: 'answer'` 的被动订阅能力，当前仅 CodeX、ACP 与 Harness `session/control` 问答支持 0-client 后台观察）。
 
 ## 网络与恢复
 
@@ -45,12 +45,6 @@
 - [ ] PDF/Office 大文件、字体/转换超时、分页缩放、内存与取消；PDF 文本选择和 TalkBack。
 - [ ] 自动化任务的修改/删除/历史分页、跨 Client 刷新；新会话防抖与文件选择器的目标平台回归。
 - [ ] 修复 Metro 对 `@noble/hashes/crypto.js` 的 package exports fallback 警告。
-
-## DS-Bot
-
-- [ ] 删除、换段、卡片提交、旁问完成/取消、达到接力上限后继续、主机切换及旧 Host 拒绝。
-- [ ] 图表/滑块、真实问答/审批、电脑控制和管理操作的手机矩阵；固定转发白名单不表示 Android UI 全部覆盖。
-- [ ] 各语言遗漏、大屏与无障碍专项检查。
 
 ## CodeX 与 ACP
 

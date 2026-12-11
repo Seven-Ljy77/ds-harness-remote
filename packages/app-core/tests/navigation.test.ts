@@ -9,44 +9,38 @@ describe('top-level navigation state decisions', () => {
       expected: boolean
     }> = [
       {
-        label: 'bot mode active',
-        input: { botMode: true, routeName: 'chat', connectionPhase: 'connected', resolvingKnownSession: false },
-        expected: true,
-      },
-      {
         label: 'connecting route active',
-        input: { botMode: false, routeName: 'connecting', connectionPhase: 'connected', resolvingKnownSession: false },
+        input: { routeName: 'connecting', connectionPhase: 'connected', resolvingKnownSession: false },
         expected: true,
       },
       {
         label: 'host transport connecting with cached catalog',
-        input: { botMode: false, routeName: 'chat', connectionPhase: 'connecting', resolvingKnownSession: false },
+        input: { routeName: 'chat', connectionPhase: 'connecting', resolvingKnownSession: false },
         expected: true,
       },
       {
         label: 'host transport reconnecting',
-        input: { botMode: false, routeName: 'chat', connectionPhase: 'reconnecting', resolvingKnownSession: false },
+        input: { routeName: 'chat', connectionPhase: 'reconnecting', resolvingKnownSession: false },
         expected: true,
       },
       {
         label: 'resolving deep-link or resume session',
-        input: { botMode: false, routeName: 'chat', connectionPhase: 'connected', resolvingKnownSession: true },
+        input: { routeName: 'chat', connectionPhase: 'connected', resolvingKnownSession: true },
         expected: true,
       },
       {
         label: 'settled connected chat',
-        input: { botMode: false, routeName: 'chat', connectionPhase: 'connected', resolvingKnownSession: false },
+        input: { routeName: 'chat', connectionPhase: 'connected', resolvingKnownSession: false },
         expected: false,
       },
       {
         label: 'settled offline trusted host',
-        input: { botMode: false, routeName: 'chat', connectionPhase: 'offline', resolvingKnownSession: false },
+        input: { routeName: 'chat', connectionPhase: 'offline', resolvingKnownSession: false },
         expected: false,
       },
       {
         label: 'inbound share waiting for session pick',
         input: {
-          botMode: false,
           routeName: 'chat',
           connectionPhase: 'connected',
           resolvingKnownSession: false,

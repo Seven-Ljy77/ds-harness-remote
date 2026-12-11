@@ -77,7 +77,7 @@ export const hostAttentionSignalPayloadSchema: z.ZodType<HostAttentionSignalPayl
 // Encrypted-tunnel-only Attention Inbox contracts (NEVER sent on Control WS)
 // ────────────────────────────────────────────────────────────────────────────
 
-export const attentionBackends = ['harness', 'codex', 'acp', 'ds-bot'] as const
+export const attentionBackends = ['harness', 'codex', 'acp'] as const
 export type AttentionBackend = typeof attentionBackends[number]
 
 export const attentionStatuses = [
@@ -89,7 +89,7 @@ export const attentionStatuses = [
 ] as const
 export type AttentionStatus = typeof attentionStatuses[number]
 
-export const attentionModes = ['agent', 'bot'] as const
+export const attentionModes = ['agent'] as const
 export type AttentionMode = typeof attentionModes[number]
 
 export interface AttentionItem {

@@ -1,7 +1,6 @@
 import { sanitizeHandoffDisplayTitle } from '../../lib/handoff-preview'
 import { strings } from '../../locales/i18n'
 import type { Messages } from '../../locales/types'
-import type { BotState } from '../../services/bot-catalog'
 import type {
   RemoteSession,
   ScheduleCatalogEntry,
@@ -139,40 +138,11 @@ export function presetToKind(preset: SchedulePreset): TimingKind {
 export function mergeAvailableSessions(
   sessions: readonly RemoteSession[],
   workspaces: readonly WorkspaceView[],
-  botTeamState: BotState | undefined,
-  now = Date.now(),
 ): RemoteSession[] {
-  const base = sessions.filter(s => {
+  return sessions.filter(s => {
     const b = s.backend ?? workspaces.find(w => w.sessionIds.includes(s.sessionId))?.backend
     return b === undefined || b === 'harness'
   })
-  const seen = new Set(base.map(item => item.sessionId))
-  const botExtras: RemoteSession[] = []
-  for (const b of botTeamState?.bots ?? []) {
-    if (b.sessionId && !seen.has(b.sessionId)) {
-      seen.add(b.sessionId)
-      botExtras.push({
-        sessionId: b.sessionId,
-        title: `DS-Bot · ${b.name}`,
-        running: false,
-        blank: false,
-        updatedAt: now,
-      })
-    }
-  }
-  for (const r of botTeamState?.rooms ?? []) {
-    if (r.sessionId && !seen.has(r.sessionId)) {
-      seen.add(r.sessionId)
-      botExtras.push({
-        sessionId: r.sessionId,
-        title: `DS-Bot · ${r.name}`,
-        running: false,
-        blank: false,
-        updatedAt: now,
-      })
-    }
-  }
-  return [...botExtras, ...base]
 }
 
 export function filterAndSortTasks(
@@ -199,19 +169,8 @@ export function filterAndSortTasks(
 export function sessionLabel(
   sessionId: string,
   title: string | null | undefined,
-  botTeamState: BotState | undefined,
   handoffTitle = strings.handoff.title,
 ): string {
-  if (botTeamState) {
-    const bot = botTeamState.bots.find(
-      b => b.sessionId === sessionId || (b.parts ?? []).includes(sessionId) || b.id === sessionId,
-    )
-    if (bot) return `DS-Bot · ${bot.name}`
-    const room = botTeamState.rooms.find(
-      r => r.sessionId === sessionId || (r.ownParts ?? []).includes(sessionId) || r.id === sessionId,
-    )
-    if (room) return `DS-Bot · ${room.name}`
-  }
   const cleanTitle = sanitizeHandoffDisplayTitle(title ?? undefined, handoffTitle)
   return cleanTitle !== undefined && cleanTitle !== sessionId
     ? cleanTitle

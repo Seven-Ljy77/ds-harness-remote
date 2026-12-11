@@ -6473,7 +6473,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
 
   // packages/plugin/src/client/account-entry.ts
   init_page_globals();
-  var NATIVE_ROW_SELECTOR = '[class*="settingsArea"] [class*="triggerRow"]', DS_BOT_ROW_SELECTOR = '[class*="settingsArea"] .bt-settings-row', accountRowSelectors = [NATIVE_ROW_SELECTOR, DS_BOT_ROW_SELECTOR], accountRowRetry = { intervalMs: 50, attempts: 40 }, MISSING_ANCHOR_WARNING = 'ds-harness-remote: Compact sidebar entry found no account row ([class*="settingsArea"] [class*="triggerRow"] or [class*="settingsArea"] .bt-settings-row). This host/DS-Bot combination exposes no Compact slot; the Standard entry stays in the sidebar footer.', warned = /* @__PURE__ */ new Set();
+  var NATIVE_ROW_SELECTOR = '[class*="settingsArea"] [class*="triggerRow"]', accountRowSelectors = [NATIVE_ROW_SELECTOR], accountRowRetry = { intervalMs: 50, attempts: 40 }, MISSING_ANCHOR_WARNING = 'ds-harness-remote: Compact sidebar entry found no account row ([class*="settingsArea"] [class*="triggerRow"]). This host exposes no Compact slot; the Standard entry stays in the sidebar footer.', warned = /* @__PURE__ */ new Set();
   function reportMissingAnchor() {
     warned.has(MISSING_ANCHOR_WARNING) || (warned.add(MISSING_ANCHOR_WARNING), console.warn(MISSING_ANCHOR_WARNING));
   }
@@ -8337,248 +8337,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     return RemoteWorkspaceAction;
   }
 
-  // packages/plugin/src/plugin-route-client.ts
-  init_page_globals();
-  var PluginRouteFailure = class extends Error2 {
-    constructor(code, message, details = {}) {
-      super(message);
-      this.code = code;
-      this.details = details;
-    }
-  }, KNOWN_ERROR_NAMES = /* @__PURE__ */ new Set([
-    "TimeoutError",
-    "TypeError",
-    "RangeError",
-    "SyntaxError",
-    "ReferenceError",
-    "URIError",
-    "EvalError",
-    "Error",
-    "AbortError",
-    "DOMException"
-  ]);
-  function sanitizeErrorName(error) {
-    if (typeof error == "object" && error !== null && "name" in error) {
-      let name = error.name;
-      if (typeof name == "string" && KNOWN_ERROR_NAMES.has(name)) return name;
-    }
-    return "Error";
-  }
-  function isTimeoutError(error) {
-    for (let current = error, depth = 0; current != null && depth < 4; depth++) {
-      if (typeof current != "object") return !1;
-      let candidate = current;
-      if (candidate.name === "TimeoutError" || candidate.code === "UND_ERR_CONNECT_TIMEOUT" || candidate.code === "ETIMEDOUT") return !0;
-      current = candidate.cause;
-    }
-    return !1;
-  }
-  function isAbortFailure(error, signal) {
-    return signal?.aborted === !0 ? !0 : typeof error == "object" && error !== null && error.name === "AbortError";
-  }
-  function createPluginRouteFetch(original, baseUrl, options = {}) {
-    let routeUrl = new URL("api/bot", baseUrl), nextRpcId = 0, control = async (method, payload, signal) => {
-      let rpcId = `plugin-route-${++nextRpcId}`, response;
-      try {
-        response = await original(new URL(`${CONTROL_RPC_PREFIX.slice(1)}/${method}`, baseUrl), {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ type: "client-request", rpcId, method, payload }),
-          signal
-        });
-      } catch (error) {
-        throw isAbortFailure(error, signal) || isTimeoutError(error) ? error : new PluginRouteFailure("remote-plugin/control-unavailable", "The local Remote control request failed. Reload the Remote plugin.", {
-          stage: "transport",
-          method,
-          errorName: sanitizeErrorName(error)
-        });
-      }
-      if (!response.ok)
-        throw new PluginRouteFailure("remote-plugin/control-unavailable", `The local Remote control request failed (HTTP ${response.status}). Reload the Remote plugin.`, {
-          stage: "transport",
-          method,
-          httpStatus: response.status
-        });
-      let envelope = await response.json();
-      if (!isRecord(envelope) || envelope.type !== "server-response" || envelope.rpcId !== rpcId || !isRecord(envelope.result))
-        throw new PluginRouteFailure("remote-plugin/control-invalid", "The local Remote control response is invalid. Reload the Remote plugin.");
-      if (envelope.result.ok !== !0) {
-        let error = isRecord(envelope.result.error) ? envelope.result.error : void 0, code = (isRecord(error?.details) ? error.details : void 0)?.remoteCode ?? error?.code;
-        throw code === "FEATURE_NOT_SUPPORTED" || code === "METHOD_NOT_FOUND" ? new PluginRouteFailure("remote-plugin/host-unsupported", "The selected Host does not support plugin route forwarding. Update and reload Remote on the Host, then reconnect.") : code === "REMOTE_NOT_CONNECTED" || code === "TRANSPORT_CLOSED" ? new PluginRouteFailure("remote-plugin/disconnected", "The Remote Host is disconnected. Reconnect to load DS Bot.") : code === "INVALID_MESSAGE" ? new PluginRouteFailure("remote-plugin/operation-not-allowed", "This DS Bot operation is not allowed over Remote. Use the Host locally.") : new PluginRouteFailure("remote-plugin/control-rejected", "The Remote plugin route request was rejected by the control channel.");
-      }
-      return envelope.result.value;
-    };
-    return async (input, init) => {
-      let requestUrl = new URL(input instanceof Request ? input.url : String(input), baseUrl);
-      if ((init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase() !== "POST" || requestUrl.href !== routeUrl.href) return original(input, init);
-      let lifetime = (init?.signal !== void 0 ? init.signal ?? void 0 : input instanceof Request ? input.signal : void 0) ?? AbortSignal.timeout(45e3);
-      try {
-        if (lifetime.throwIfAborted(), options.isLanWeb && await options.isLanWeb(lifetime)) return original(input, init);
-        let status, probeTimeout = AbortSignal.timeout(1e4), probeSignal = AbortSignal.any([lifetime, probeTimeout]);
-        try {
-          status = await control("status", {}, probeSignal);
-        } catch (error) {
-          throw error instanceof PluginRouteFailure ? error : (lifetime.throwIfAborted(), probeTimeout.aborted ? new PluginRouteFailure("remote-plugin/control-timeout", "The local Remote control probe timed out. Reload the Remote plugin.", {
-            stage: "status",
-            timeoutMs: 1e4,
-            errorName: sanitizeErrorName(error)
-          }) : isTimeoutError(error) ? new PluginRouteFailure("remote-plugin/control-timeout", "The local Remote control request timed out. Reload the Remote plugin.", {
-            stage: "transport",
-            method: "status",
-            errorName: sanitizeErrorName(error)
-          }) : error);
-        }
-        if (lifetime.throwIfAborted(), !isRecord(status)) throw new PluginRouteFailure("remote-plugin/authority-unavailable", "The Remote plugin route authority is unavailable.");
-        if (status.mode === "local") return original(input, init);
-        if (status.mode !== "remote") throw new PluginRouteFailure("remote-plugin/authority-unavailable", "The Remote plugin route authority is unavailable.");
-        if (status.connected !== !0) throw new PluginRouteFailure("remote-plugin/disconnected", "The Remote Host is disconnected. Reconnect to load DS Bot.");
-        if (!isRecord(status.remoteFeatures) || status.remoteFeatures.pluginRoute !== !0) throw new PluginRouteFailure("remote-plugin/host-unsupported", "The selected Host does not support plugin route forwarding. Update and reload Remote on the Host, then reconnect.");
-        if (status.backend !== void 0 && status.backend !== "harness") throw new PluginRouteFailure("remote-plugin/backend-unsupported", "DS Bot requires the Remote Harness catalog. Select a Harness workspace on this Host.");
-        let body = await (input instanceof Request ? new Request(input, init) : new Request(requestUrl, init)).clone().json().catch((error) => {
-          throw new PluginRouteFailure("remote-plugin/route-request-invalid", "The plugin route body must be a JSON object.", {
-            stage: "request-body",
-            errorName: sanitizeErrorName(error)
-          });
-        });
-        if (!isRecord(body))
-          throw new PluginRouteFailure("remote-plugin/route-request-invalid", "The plugin route body must be a JSON object.", { stage: "request-body" });
-        let result = await control("plugin.route", { route: "api/bot", body }, lifetime);
-        if (!isRecord(result) || !Number.isInteger(result.status) || result.status < 200 || result.status > 599)
-          throw new PluginRouteFailure("remote-plugin/route-response-invalid", "The plugin route response is invalid.", { stage: "response-structure" });
-        let statusCode = result.status;
-        if (statusCode === 404 && body.endpoint === "state")
-          return new Response(JSON.stringify({ ok: !0, value: { bots: [], rooms: [], agents: [] } }), {
-            status: 200,
-            headers: { "content-type": "application/json" }
-          });
-        if (statusCode === 404) throw new PluginRouteFailure("remote-plugin/bot-not-loaded", "The Host has no DS Bot route. Enable ds-bot in the same DSH instance/profile as the connected Host.");
-        if (statusCode === 503) throw new PluginRouteFailure("remote-plugin/host-carrier-unavailable", "The Host plugin route carrier is unavailable. Update and reload Remote on the Host.");
-        if (statusCode >= 200 && statusCode < 300 && options.beforeResponse !== void 0)
-          try {
-            await waitWithSignal(options.beforeResponse(status, body, result.json, lifetime), lifetime);
-          } catch {
-            throw lifetime.throwIfAborted(), new PluginRouteFailure("remote-plugin/catalog-unavailable", "The Remote Harness Session catalog is not ready. Reconnect before loading DS Bot.");
-          }
-        return lifetime.throwIfAborted(), new Response([204, 205, 304].includes(statusCode) ? null : JSON.stringify(result.json ?? null), {
-          status: statusCode,
-          headers: { "content-type": "application/json" }
-        });
-      } catch (error) {
-        lifetime.throwIfAborted();
-        let failure = error instanceof PluginRouteFailure ? error : isTimeoutError(error) ? new PluginRouteFailure("remote-plugin/control-timeout", "The Remote plugin route request timed out. Reload the Remote plugin.", {
-          stage: "route",
-          errorName: sanitizeErrorName(error)
-        }) : new PluginRouteFailure("remote-plugin/unavailable", "The Remote plugin route is unavailable.", {
-          errorName: sanitizeErrorName(error)
-        });
-        return new Response(JSON.stringify({
-          ok: !1,
-          error: {
-            code: failure.code,
-            message: failure.message,
-            details: failure.details
-          }
-        }), { status: 200, headers: { "content-type": "application/json" } });
-      }
-    };
-  }
-  function createPluginRouteCatalogGuard(readSessions) {
-    return async (_status, body, json, signal) => {
-      if (!isRecord(json) || json.ok !== !0 || !isRecord(json.value)) return;
-      let required = botSessionIds(body.endpoint, json.value);
-      if (required.size === 0) return;
-      let sessions = await readSessions(), containsSessions = () => {
-        let snapshot = sessions.list.getSnapshot();
-        if (snapshot.phase !== "ready") return !1;
-        if (snapshot.ids.length >= 2048) return !0;
-        let known = new Set(snapshot.ids);
-        return [...required].every((id) => known.has(id));
-      };
-      for (let attempt = 0; attempt < 2; attempt++) {
-        if (signal.throwIfAborted(), containsSessions()) return;
-        if (sessions.refresh === void 0) break;
-        await sessions.refresh();
-      }
-      if (signal.throwIfAborted(), !containsSessions()) throw new Error2("The Remote Session catalog does not contain the published Sessions.");
-    };
-  }
-  function botSessionIds(endpoint, value) {
-    let ids = /* @__PURE__ */ new Set(), add = (id) => {
-      if (id != null) {
-        if (typeof id != "string" || id.length === 0) throw new Error2("Invalid Bot Session identity.");
-        ids.add(id);
-      }
-    }, addArray = (input) => {
-      if (input !== void 0) {
-        if (!Array.isArray(input)) throw new Error2("Invalid Bot Session identities.");
-        input.forEach(add);
-      }
-    }, bot = (input) => {
-      if (!isRecord(input)) throw new Error2("Invalid Bot catalog entry.");
-      add(input.id), add(input.sessionId), addArray(input.parts), Array.isArray(input.segments) && input.segments.forEach((segment) => {
-        if (!isRecord(segment)) throw new Error2("Invalid Bot Session segment.");
-        add(segment.sessionId);
-      });
-    }, room = (input) => {
-      if (!isRecord(input)) throw new Error2("Invalid Bot room entry.");
-      add(input.id), add(input.sessionId), addArray(input.ownParts), addArray(input.parts), isRecord(input.sessions) && Object.values(input.sessions).forEach(add);
-    }, agent = (input) => {
-      if (!isRecord(input)) throw new Error2("Invalid Bot agent entry.");
-      addArray(input.sessions);
-    }, roster = () => {
-      for (let [key, visit] of [["bots", bot], ["rooms", room], ["agents", agent]])
-        if (value[key] !== void 0) {
-          if (!Array.isArray(value[key])) throw new Error2("Invalid Bot roster.");
-          value[key].forEach(visit);
-        }
-    };
-    switch (endpoint) {
-      case "state":
-      case "delete-bot":
-      case "delete-room":
-      case "set-main":
-      case "remove-agent":
-      case "goal-draft":
-      case "goal-control":
-      case "task-note":
-      case "task-cancel":
-        roster();
-        break;
-      case "create-bot":
-      case "duplicate-bot":
-      case "update-bot":
-        bot(value);
-        break;
-      case "create-room":
-        room(value);
-        break;
-      case "update-room":
-        room(value.room);
-        break;
-      case "add-agent":
-        agent(value);
-        break;
-      case "agent-session":
-      case "agent-adopt":
-        add(value.sessionId);
-        break;
-      case "set-flags":
-        Array.isArray(value.sessions) ? agent(value) : Array.isArray(value.members) ? room(value) : bot(value);
-        break;
-    }
-    return ids;
-  }
-  function waitWithSignal(pending, signal) {
-    return new Promise((resolve, reject) => {
-      let onAbort = () => reject(signal.reason);
-      signal.addEventListener("abort", onAbort, { once: !0 }), signal.aborted && onAbort(), pending.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
-    });
-  }
-  function isRecord(value) {
-    return typeof value == "object" && value !== null && !Array.isArray(value);
-  }
-
   // packages/plugin/src/status-stream.ts
   init_page_globals();
   function parseStatus(data) {
@@ -8750,21 +8508,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     } catch {
       return !1;
     }
-  })(), originalPluginFetch = page.fetch, lanOrigin = page.location?.protocol === "http:" && /^(?:[\d.]+|\[[0-9a-f:]+\])$/i.test(page.location.hostname), verifiedLanOrigin = !1, readyPluginSessions, pluginSessions = new Promise((resolve) => {
-    readyPluginSessions = resolve;
-  }), pluginRouteFetch = !isHostcTunnel && typeof originalPluginFetch == "function" && typeof pageDocument < "u" ? createPluginRouteFetch(originalPluginFetch.bind(page), pageDocument.baseURI, {
-    beforeResponse: createPluginRouteCatalogGuard(() => pluginSessions),
-    isLanWeb: lanOrigin ? async (signal) => {
-      if (verifiedLanOrigin) return !0;
-      let response = await originalPluginFetch(new URL("/__remote/lan-status", page.location.origin), {
-        credentials: "same-origin",
-        signal
-      }).catch(() => {
-      });
-      return verifiedLanOrigin = response?.status === 204 && response.headers.get("x-dsh-web-lan") === "1", verifiedLanOrigin;
-    } : void 0
-  }) : void 0;
-  pluginRouteFetch !== void 0 && (page.fetch = pluginRouteFetch);
+  })(), originalPluginFetch = page.fetch;
   function controlRouteUnavailableStatus() {
     return {
       mode: "local",
@@ -8966,11 +8710,9 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       }
       function apply(ctx) {
         if (page.__DS_HARNESS_REMOTE_CLIENT_ACTIVE__) return;
-        page.__DS_HARNESS_REMOTE_CLIENT_ACTIVE__ = !0, readyPluginSessions(ctx.sessions), ctx.effect(() => () => {
+        page.__DS_HARNESS_REMOTE_CLIENT_ACTIVE__ = !0, ctx.effect(() => () => {
           page.__DS_HARNESS_REMOTE_CLIENT_ACTIVE__ = !1;
-        }, "ds-harness-remote: client singleton"), ctx.effect(() => () => {
-          pluginRouteFetch !== void 0 && page.fetch === pluginRouteFetch && (page.fetch = originalPluginFetch);
-        }, "ds-harness-remote: plugin route fetch");
+        }, "ds-harness-remote: client singleton");
         let t = ctx.locale.bind(localeNamespace), remoteOpenListeners = /* @__PURE__ */ new Set(), openRemote = () => {
           for (let listener of remoteOpenListeners) listener();
         }, subscribeOpen = (listener) => (remoteOpenListeners.add(listener), () => {

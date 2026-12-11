@@ -1987,7 +1987,7 @@ describe('ClientModeRuntime Host account control', () => {
     await runtime.start()
     const signal = new AbortController().signal
 
-    await expect(runtime.handleControl('plugin.route', { route: 'api/bot', body: {} }, signal)).resolves.toMatchObject({
+    await expect(runtime.handleControl('plugin.route', { route: 'api/session/uploadFileBinary', body: {} }, signal)).resolves.toMatchObject({
       ok: false,
       error: { code: 'internal', details: { remoteCode: 'REMOTE_NOT_CONNECTED' } },
     })
@@ -1995,7 +1995,7 @@ describe('ClientModeRuntime Host account control', () => {
       ok: false,
       error: { code: 'internal', details: { remoteCode: 'INVALID_MESSAGE' } },
     })
-    await expect(runtime.handleControl('plugin.route', { route: 'api/bot', body: 'not-an-object' }, signal)).resolves.toMatchObject({
+    await expect(runtime.handleControl('plugin.route', { route: 'plugin/git-worktree/worktree', body: 'not-an-object' }, signal)).resolves.toMatchObject({
       ok: false,
       error: { code: 'internal', details: { remoteCode: 'INVALID_MESSAGE' } },
     })

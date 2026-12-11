@@ -1,4 +1,4 @@
-import { hydrateBrowseMemory, useBrowseMemory, browseKey, browsePreference, browseScope, saveHostMode } from './src/services/browse-memory'
+import { hydrateBrowseMemory, useBrowseMemory, browseKey, browsePreference, browseScope } from './src/services/browse-memory'
 import { startBrowseTracking } from './src/services/browse-tracking'
 import {
   advanceInboundSharePickToSession,
@@ -33,11 +33,10 @@ import { useStartupUpdateCheck } from './src/services/app-update'
 import { openMembershipPlan } from './src/services/membership'
 import { stopConnectionRecovery, useAppStore } from './src/state/store'
 import { useAttentionStore } from './src/state/attention-store'
-import { useBotTeamStore } from './src/state/bot-store'
 import { ForegroundConnectionRecovery } from './src/services/connection-recovery'
 import { AttentionDeepLinkBuffer, type ParsedAttentionDeepLink } from './src/lib/attention-deeplink'
 import { resolveStartupAutoConnect } from './src/lib/auto-connect'
-import type { AttentionItem, AttentionMode } from '@dsh-remote/protocol'
+import type { AttentionItem } from '@dsh-remote/protocol'
 import {
   isRouteActiveScreen,
   isSheetConnectionRoute,
@@ -145,8 +144,6 @@ function AppNavigator() {
   const connectionPhase = useAppStore(state => state.connection.phase)
   const connectionError = useAppStore(state => state.connection.error)
   const { splitNav } = useResponsiveLayout()
-  const hostScope = browseScope({ config, selectedDevice })
-  const botMode = useBrowseMemory(state => state.hostModes[hostScope] === 'bot')
   const autoConnectHost = useBrowseMemory(state => state.autoConnectHost)
   const error = useAppStore(state => state.error)
   const bootstrap = useAppStore(state => state.bootstrap)
@@ -377,9 +374,6 @@ function AppNavigator() {
     const connected = state.connection.phase === 'connected' && state.selectedDevice !== undefined
     setAttentionInboxOpen(false)
     setHomeMenuOpen(false)
-    if (useBrowseMemory.getState().hostModes[browseScope(state)] === 'bot') {
-      saveHostMode(browseScope(state), 'agent')
-    }
     if (connected) {
       beginInboundSharePick('pick-session')
       setHostSwitcherOpen(false)
@@ -392,7 +386,7 @@ function AppNavigator() {
   }), [])
 
   const externalOpenRevision = useRef(0)
-  const openKnownSession = async (id: string, mode: AttentionMode = 'agent') => {
+  const openKnownSession = async (id: string) => {
     const revision = ++externalOpenRevision.current
     setResolvingKnownSession(true)
     try {
@@ -401,24 +395,6 @@ function AppNavigator() {
         && browseScope(useAppStore.getState()) === expectedScope
         && useAppStore.getState().connection.phase === 'connected'
 
-      if (mode === 'bot') {
-        saveHostMode(expectedScope, 'bot')
-        if (useBotTeamStore.getState().state === undefined) {
-          await useBotTeamStore.getState().refresh(true)
-          if (!isCurrent()) return
-        }
-        const botState = useBotTeamStore.getState().state
-        const matchedBot = botState?.bots.find(item => item.sessionId === id || item.parts?.includes(id))
-        const matchedRoom = botState?.rooms.find(
-          item => item.sessionId === id || item.parts?.includes(id) || item.ownParts?.includes(id),
-        )
-        const botConversationId = matchedBot?.id ?? matchedRoom?.id ?? id
-        useBotTeamStore.getState().setSelectedId(botConversationId)
-        setAttentionInboxOpen(false)
-        setHostSwitcherOpen(false)
-        reset({ name: 'chat', botConversationId, externalOpenRevision: revision })
-        return
-      }
 
       const backend = sessionBackendFromId(id)
       const beforeRefresh = useAppStore.getState()
@@ -436,9 +412,7 @@ function AppNavigator() {
         return
       }
       const alreadyVisible = state.selectedSession?.sessionId === id
-        && useBrowseMemory.getState().hostModes[expectedScope] !== 'bot'
       if (alreadyVisible) {
-        saveHostMode(expectedScope, 'agent')
         setAttentionInboxOpen(false)
         setHostSwitcherOpen(false)
         setResolvingKnownSession(false)
@@ -447,7 +421,6 @@ function AppNavigator() {
       const ok = await openSession(target)
       if (!isCurrent()) return
       if (!alreadyVisible && ok && useAppStore.getState().selectedSession?.sessionId === id) {
-        saveHostMode(expectedScope, 'agent')
         setAttentionInboxOpen(false)
         setHostSwitcherOpen(false)
         reset({ name: 'chat', externalOpenRevision: revision })
@@ -478,7 +451,7 @@ function AppNavigator() {
           if (resolved.itemId !== undefined) {
             void useAttentionStore.getState().ackUnread([resolved.itemId])
           }
-          await openKnownSession(resolved.sessionId, resolved.mode)
+          await openKnownSession(resolved.sessionId)
           return
         }
       }
@@ -498,7 +471,7 @@ function AppNavigator() {
     if (item.status === 'completed_unread' || item.status === 'failed_unread') {
       void useAttentionStore.getState().ackUnread([item.id])
     }
-    void openKnownSession(item.sessionId, item.mode)
+    void openKnownSession(item.sessionId)
   }
 
   const handleSwitchAttentionHost = (device: (typeof devices)[number], targetItem?: AttentionItem) => {
@@ -510,7 +483,7 @@ function AppNavigator() {
         if (targetItem.status === 'completed_unread' || targetItem.status === 'failed_unread') {
           void useAttentionStore.getState().ackUnread([targetItem.id])
         }
-        void openKnownSession(targetItem.sessionId, targetItem.mode)
+        void openKnownSession(targetItem.sessionId)
       } else {
         setAttentionInboxOpen(true)
       }
@@ -550,7 +523,7 @@ function AppNavigator() {
       const alreadyConnected = selectedDevice?.deviceId === device.deviceId
         && useAppStore.getState().connection.phase === 'connected'
       if (target.kind === 'conversation') {
-        if (alreadyConnected) void openKnownSession(target.sessionId, target.mode)
+        if (alreadyConnected) void openKnownSession(target.sessionId)
         else push({ name: 'connecting', deviceId: device.deviceId, sessionId: target.sessionId, sessionMode: target.mode })
       } else {
         if (alreadyConnected) void openAttentionTarget({ token: target.token })
@@ -573,7 +546,6 @@ function AppNavigator() {
       resumeConversation: memory.resume,
       lastBrowse: memory.last,
       lastConnectedDeviceId: useAppStore.getState().lastConnectedDeviceId,
-      hostModes: memory.hostModes,
       scopeForDevice: candidate => browseScope({ config, selectedDevice: candidate }),
     })
     if (target.kind === 'connect') {
@@ -772,11 +744,7 @@ function AppNavigator() {
       backgrounded.current = false
       // Keep healthy carriers, but verify an encrypted round trip before
       // trusting a socket that merely remained locally "open" while asleep.
-      void useAppStore.getState().resumeConnection().then(() => {
-        if (useAppStore.getState().connection.phase === 'connected' && useBotTeamStore.getState().state !== undefined) {
-          void useBotTeamStore.getState().refreshLive({ forceFull: true })
-        }
-      })
+      void useAppStore.getState().resumeConnection()
     })
     return () => subscription.remove()
   }, [reconnect])
@@ -815,7 +783,6 @@ function AppNavigator() {
     deviceErrorMatchesConnection,
   })
   const suppressAutoSelect = shouldSuppressAutoSessionSelect({
-    botMode,
     routeName: route.name,
     connectionPhase,
     resolvingKnownSession: resolvingKnownSession || pendingDeepLink !== undefined,
@@ -863,7 +830,7 @@ function AppNavigator() {
               if (entry.openAttentionInbox || entry.attentionToken !== undefined) {
                 void openAttentionTarget({ token: entry.attentionToken })
               } else if (entry.sessionId !== undefined) {
-                void openKnownSession(entry.sessionId, entry.sessionMode ?? 'agent')
+                void openKnownSession(entry.sessionId)
               } else if (entry.focusWorkspaceKey === undefined) {
                 goHomeChat()
               } else {
@@ -891,26 +858,9 @@ function AppNavigator() {
           <ChatScreen
             active={active}
             suppressAutoSelect={suppressAutoSelect}
-            botMode={botMode}
             externalOpenRevision={entry.externalOpenRevision}
             inboundSharePickRevision={inboundSharePickRevision}
             inboundSharePickPhase={inboundSharePickPhase}
-            botConversationId={entry.botConversationId}
-            onBotModeChange={next => {
-              saveHostMode(hostScope, next ? 'bot' : 'agent')
-              setNavState(current => ({
-                ...current,
-                stack: current.stack.map(item => item.route.name === 'chat'
-                  ? { ...item, route: { ...item.route, botConversationId: undefined } }
-                  : item),
-              }))
-            }}
-            onSelectBot={botConversationId => setNavState(current => ({
-              ...current,
-              stack: current.stack.map(item => item.route.name === 'chat'
-                ? { ...item, route: { ...item.route, botConversationId } }
-                : item),
-            }))}
             onBack={pop}
             onOpenHostSwitcher={() => setHostSwitcherOpen(true)}
             onOpenAttentionInbox={() => setAttentionInboxOpen(true)}
@@ -994,7 +944,7 @@ function AppNavigator() {
             return
           }
           if (route.name === 'connecting' && route.sessionId !== undefined) {
-            void openKnownSession(route.sessionId, route.sessionMode ?? 'agent')
+            void openKnownSession(route.sessionId)
             return
           }
           setHostSwitcherOpen(false)

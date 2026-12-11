@@ -39,11 +39,8 @@ describe('resolveStartupAutoConnect', () => {
 
   it('resumes the remembered conversation first and falls back when it is stale', async () => {
     await matrix([
-      { name: 'resume: agent mode restores the session id', input: base({ devices: [hostA, hostB], resumeConversation: true, lastBrowse: browseA, hostModes: { 'scope:host-a': 'agent' } }), expected: { kind: 'connect', device: hostA, sessionId: 'session-1' } },
-      { name: 'resume: no host mode also restores the session id', input: base({ devices: [hostA, hostB], resumeConversation: true, lastBrowse: browseA }), expected: { kind: 'connect', device: hostA, sessionId: 'session-1' } },
-      { name: 'resume: bot mode omits the session id', input: base({ devices: [hostA, hostB], resumeConversation: true, lastBrowse: browseA, hostModes: { 'scope:host-a': 'bot' } }), expected: { kind: 'connect', device: hostA } },
-      { name: 'resume: bot mode wins over a remembered host', input: base({ devices: [hostA, hostB], resumeConversation: true, lastBrowse: browseA, hostModes: { 'scope:host-a': 'bot' }, lastConnectedDeviceId: 'host-b' }), expected: { kind: 'connect', device: hostA } },
-      { name: 'resume: scope mismatch falls back to the remembered host', input: base({ devices: [hostA, hostB], resumeConversation: true, lastBrowse: { ...browseA, scope: 'stale' }, lastConnectedDeviceId: 'host-b', hostModes: { 'scope:host-a': 'agent' } }), expected: { kind: 'connect', device: hostB } },
+      { name: 'resume: restores the remembered session id', input: base({ devices: [hostA, hostB], resumeConversation: true, lastBrowse: browseA }), expected: { kind: 'connect', device: hostA, sessionId: 'session-1' } },
+      { name: 'resume: scope mismatch falls back to the remembered host', input: base({ devices: [hostA, hostB], resumeConversation: true, lastBrowse: { ...browseA, scope: 'stale' }, lastConnectedDeviceId: 'host-b' }), expected: { kind: 'connect', device: hostB } },
       { name: 'resume: scope mismatch falls back to the single online host', input: base({ devices: [hostA], resumeConversation: true, lastBrowse: { ...browseA, scope: 'stale' } }), expected: { kind: 'connect', device: hostA } },
       { name: 'resume: matching host offline does not connect', input: base({ devices: [offlineA], resumeConversation: true, lastBrowse: browseA }), expected: { kind: 'none' } },
       { name: 'resume: matching host untrusted does not connect', input: base({ devices: [untrustedA], resumeConversation: true, lastBrowse: browseA }), expected: { kind: 'none' } },

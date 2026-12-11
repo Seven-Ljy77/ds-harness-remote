@@ -14,7 +14,6 @@ import {
   ChevronDown,
 } from 'lucide-react-native'
 import { strings } from '../../locales/i18n'
-import type { BotState } from '../../services/bot-catalog'
 import type { RemoteSession } from '../../types'
 import type { ThemeColors } from '../../ui/theme-context'
 import { CRON_PLACEHOLDER } from '../automation-schedule-logic'
@@ -27,7 +26,6 @@ export interface TaskFormViewProps {
   form: AutomationFormController
   availableSessions: readonly RemoteSession[]
   localizedWeekdays: readonly LocalizedWeekday[]
-  botTeamState: BotState | undefined
   styles: AutomationStyles
   colors: ThemeColors
 }
@@ -36,7 +34,6 @@ export function TaskFormView({
   form,
   availableSessions,
   localizedWeekdays,
-  botTeamState,
   styles,
   colors,
 }: TaskFormViewProps) {
@@ -153,7 +150,6 @@ export function TaskFormView({
                       {sessionLabel(
                         session.sessionId,
                         resolveSessionDisplayTitle(session) ?? session.title,
-                        botTeamState,
                       )}
                     </Text>
                   </Pressable>

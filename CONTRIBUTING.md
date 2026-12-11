@@ -177,4 +177,4 @@ The workflows below describe what automation executes in this repository; final 
 ## Maintainer releases and license
 
 - **Releases**: Official version bumps, npm publishing, GitHub Releases, container images, and Android APKs are handled by maintainers on the upstream repository via `v*` tags and [`.github/workflows/release.yml`](.github/workflows/release.yml). Regular contribution PRs should not bump package versions or run `npm publish` from the repository root.
-- **License**: This repository is licensed under the [MIT License](LICENSE) (`Copyright (c) 2026 DSH Remote contributors`). Specific vendored components retain their upstream licenses (for example, [`packages/app-core/src/vendor/ds-bot/`](packages/app-core/src/vendor/ds-bot/README.md) is Apache-2.0).
+- **License**: This repository is licensed under the [MIT License](LICENSE) (`Copyright (c) 2026 DSH Remote contributors`).

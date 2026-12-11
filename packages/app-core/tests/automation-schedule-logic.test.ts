@@ -4,7 +4,6 @@ import {
   DEFAULT_CRON_EXPRESSION,
   MONTHLY_CRON,
   monthlyCron,
-  nextDailyAt,
   nextPresetRuns,
   parseMonthlyCron,
 } from '../src/screens/automation-schedule-logic'
@@ -96,37 +95,5 @@ describe('nextPresetRuns', () => {
     expect(minutely.map(d => d.getMinutes())).toEqual([1, 2, 3])
     const once = nextPresetRuns({ preset: 'once', time: '', weekdays: [], delayMinutes: 30, now })
     expect(once[0]?.getTime()! - now.getTime()).toBe(30 * 60_000)
-  })
-})
-
-describe('nextDailyAt', () => {
-  it('keeps a midnight time on the next day', () => {
-    const now = new Date(2026, 10, 27, 22, 0, 0, 0)
-    const next = nextDailyAt('00:30', now)
-    expect(`${next.getMonth() + 1}-${next.getDate()}`).toBe('11-28')
-    expect(next.getHours()).toBe(0)
-    expect(next.getMinutes()).toBe(30)
-  })
-
-  it('uses today when the time is still ahead', () => {
-    const now = new Date(2026, 10, 27, 6, 0, 0, 0)
-    const next = nextDailyAt('08:15', now)
-    expect(next.getDate()).toBe(27)
-    expect(`${next.getHours()}:${next.getMinutes()}`).toBe('8:15')
-  })
-
-  it('advances exactly one day when the time equals now', () => {
-    const now = new Date(2026, 10, 27, 9, 30, 0, 0)
-    const next = nextDailyAt('09:30', now)
-    expect(next.getDate()).toBe(28)
-  })
-
-  it('reproduces the DS-Bot single-run midnight fix (no 09:00 fallback)', () => {
-    // Old bug: parseInt('00') || 9 coerced 00:30 to 09:30.
-    const now = new Date(2026, 10, 27, 12, 0, 0, 0)
-    const next = nextDailyAt('00:30', now)
-    expect(next.getHours()).toBe(0)
-    expect(next.getMinutes()).toBe(30)
-    expect(next.getTime()).toBeGreaterThan(now.getTime())
   })
 })

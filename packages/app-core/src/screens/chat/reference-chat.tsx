@@ -1,120 +1,92 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import * as Haptics from 'expo-haptics'
-import { CalendarDays, ImagePlus, MessageCircle, MessageSquare, Paperclip, Search, X } from 'lucide-react-native'
+import { MessageSquare, Search, X } from 'lucide-react-native'
+import { isSubagentSession } from '../../lib/session-kind'
 import { strings } from '../../locales/i18n'
-import type { BotState } from '../../services/bot-catalog'
+import type { RemoteSession, WorkspaceView } from '../../types'
 import { useAppStore } from '../../state/store'
-import { useBotTeamStore } from '../../state/bot-store'
-import { GroupCard, GroupRow, IconButton } from '../../ui/components'
+import { GroupCard, IconButton } from '../../ui/components'
+import { filterByQuery, maskPersonalPath, sessionMentionText } from '../../ui/mention-helpers'
 import { OfficialMenuIcons } from '../../ui/official-menu-icons'
 import { useResponsiveLayout } from '../../ui/responsive'
 import { radius, spacing, type } from '../../ui/theme'
 import { useTheme, type ThemeColors } from '../../ui/theme-context'
 import { useThemedStyles } from '../../ui/use-themed-styles'
-import { ModalSurface } from '../chat/modal'
-import { relativeTime } from '../chat/presentation'
-import { buildReferenceChatGroups, type ReferenceChatCandidate } from './at-menu'
-import { BotAvatar } from './avatar'
+import { resolveSessionDisplayTitle } from '../session-title'
+import { ModalSurface } from './modal'
+import { relativeTime } from './presentation'
 
-export function BotPlusMenuModal({
-  visible,
-  onClose,
-  onReferenceChat,
-  onPickImages,
-  onPickFiles,
-  onOpenSideChat,
-  onOpenSchedules,
+const OTHER_CHATS_MAX = 20
+
+export interface ReferenceChatCandidate {
+  id: string
+  sessionId: string
+  /** Display name in the picker row (the session title). */
+  title: string
+  /** Label embedded inside `@[label](dsh-session:...)`. */
+  mentionLabel: string
+  /** Preformatted `@[label](dsh-session:<base64url>) ` token with trailing space. */
+  mentionText: string
+  description?: string
+  updatedAt?: number
+}
+
+/** Recent Harness conversations that can be attached as context (no subagents or imported origins). */
+export function buildReferenceChatCandidates({
+  sessions,
+  workspaces = [],
+  currentSessionId,
+  archivedSessionIds = [],
+  query = '',
 }: {
-  visible: boolean
-  onClose: () => void
-  onReferenceChat: () => void
-  onPickImages?: () => void
-  onPickFiles?: () => void
-  onOpenSideChat?: () => void
-  onOpenSchedules?: () => void
-}) {
-  const styles = useThemedStyles(createStyles)
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <ModalSurface onClose={onClose}>
-        <View style={styles.header}>
-          <Text style={styles.title}>{strings.chat.moreActions}</Text>
-          <IconButton label={strings.common.close} icon={X} onPress={onClose} />
-        </View>
-        <View style={styles.sheetBody}>
-          <GroupCard>
-            <GroupRow
-              first
-              icon={MessageSquare}
-              label={strings.chat.referenceChat}
-              detail={strings.chat.referenceChatDetail}
-              onPress={() => {
-                onClose()
-                onReferenceChat()
-              }}
-            />
-            {onPickImages !== undefined && (
-              <GroupRow
-                icon={ImagePlus}
-                label={strings.chat.addImages}
-                onPress={() => {
-                  onClose()
-                  onPickImages()
-                }}
-              />
-            )}
-            {onPickFiles !== undefined && (
-              <GroupRow
-                icon={Paperclip}
-                label={strings.bots.addFiles}
-                onPress={() => {
-                  onClose()
-                  onPickFiles()
-                }}
-              />
-            )}
-            {onOpenSideChat !== undefined && (
-              <GroupRow
-                icon={MessageCircle}
-                label={strings.bots.sideChat}
-                detail={strings.bots.btwNote}
-                onPress={() => {
-                  onClose()
-                  onOpenSideChat()
-                }}
-              />
-            )}
-            {onOpenSchedules !== undefined && (
-              <GroupRow
-                icon={CalendarDays}
-                label={strings.bots.schedules}
-                detail={strings.bots.manage}
-                onPress={() => {
-                  onClose()
-                  onOpenSchedules()
-                }}
-              />
-            )}
-          </GroupCard>
-        </View>
-      </ModalSurface>
-    </Modal>
+  sessions: readonly RemoteSession[]
+  workspaces?: readonly WorkspaceView[]
+  currentSessionId?: string
+  archivedSessionIds?: readonly string[]
+  query?: string
+}): ReferenceChatCandidate[] {
+  const archivedSet = new Set(archivedSessionIds)
+  const eligibleSessions = sessions.filter(
+    row =>
+      (row.backend ?? 'harness') === 'harness'
+      && row.sessionId !== currentSessionId
+      && !archivedSet.has(row.sessionId)
+      && row.origin === undefined
+      && !isSubagentSession(row),
   )
+  const nonBlank = eligibleSessions.filter(row => row.blank !== true)
+  const pool = nonBlank.length > 0 ? nonBlank : eligibleSessions
+
+  const rawConversations: ReferenceChatCandidate[] = [...pool]
+    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+    .slice(0, OTHER_CHATS_MAX)
+    .map(row => {
+      const title = resolveSessionDisplayTitle(row) ?? row.sessionId
+      const owner = workspaces.find(w => w.sessionIds.includes(row.sessionId))
+      const description = owner ? `${owner.title} · ${maskPersonalPath(owner.path)}` : undefined
+      return {
+        id: `session:${row.sessionId}`,
+        sessionId: row.sessionId,
+        title,
+        mentionLabel: title,
+        mentionText: sessionMentionText(row.sessionId, title),
+        ...(description ? { description } : {}),
+        updatedAt: row.updatedAt,
+      }
+    })
+
+  return filterByQuery(rawConversations, query, item => [item.title, item.description ?? ''])
 }
 
 export function ReferenceChatModal({
   visible,
   currentSessionId,
-  currentBotId,
-  botState: propBotState,
   onClose,
   onPick,
 }: {
   visible: boolean
   currentSessionId?: string
-  currentBotId?: string
-  botState?: BotState
   onClose: () => void
   onPick: (mentionText: string, candidate: ReferenceChatCandidate) => void
 }) {
@@ -124,37 +96,19 @@ export function ReferenceChatModal({
   const sessions = useAppStore(state => state.sessions)
   const workspaces = useAppStore(state => state.workspaces)
   const archivedSessionIds = useAppStore(state => state.archivedSessionIds)
-  const storeBotState = useBotTeamStore(state => state.state)
-  const refreshBotState = useBotTeamStore(state => state.refresh)
-  const effectiveBotState = propBotState ?? storeBotState
 
   const [query, setQuery] = useState('')
 
   useEffect(() => {
-    if (!visible) {
-      setQuery('')
-      return
-    }
-    if (effectiveBotState === undefined) {
-      void refreshBotState(false)
-    }
-  }, [visible, effectiveBotState, refreshBotState])
+    if (!visible) setQuery('')
+  }, [visible])
 
-  const groups = useMemo(
-    () =>
-      buildReferenceChatGroups({
-        state: effectiveBotState,
-        sessions,
-        workspaces,
-        currentSessionId,
-        currentBotId,
-        archivedSessionIds,
-        query,
-      }),
-    [effectiveBotState, sessions, workspaces, currentSessionId, currentBotId, archivedSessionIds, query],
+  const conversations = useMemo(
+    () => buildReferenceChatCandidates({ sessions, workspaces, currentSessionId, archivedSessionIds, query }),
+    [sessions, workspaces, currentSessionId, archivedSessionIds, query],
   )
 
-  const isEmpty = groups.bots.length === 0 && groups.conversations.length === 0
+  const isEmpty = conversations.length === 0
 
   const handleSelect = (item: ReferenceChatCandidate) => {
     void Haptics.selectionAsync().catch(() => undefined)
@@ -178,7 +132,7 @@ export function ReferenceChatModal({
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder={strings.bots.search}
+            placeholder={strings.comfort.search}
             placeholderTextColor={colors.muted}
             style={styles.searchInput}
           />
@@ -208,55 +162,11 @@ export function ReferenceChatModal({
             </GroupCard>
           )}
 
-          {groups.bots.length > 0 && (
-            <View style={styles.sectionBlock}>
-              <Text style={styles.sectionHeading}>{strings.bots.title}</Text>
-              <GroupCard>
-                {groups.bots.map((item, index) => (
-                  <Pressable
-                    key={item.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={item.mentionLabel}
-                    onPress={() => handleSelect(item)}
-                    style={({ pressed }) => [
-                      styles.candidateRow,
-                      index > 0 && styles.rowDivider,
-                      pressed && styles.rowPressed,
-                    ]}
-                  >
-                    {item.bot ? (
-                      <BotAvatar bot={item.bot} size={34} />
-                    ) : (
-                      <View style={styles.sessionIconWrap}>
-                        <OfficialMenuIcons.referenceSession size={16} color={colors.primary} />
-                      </View>
-                    )}
-                    <View style={styles.candidateBody}>
-                      <View style={styles.candidateTitleRow}>
-                        <Text numberOfLines={1} style={styles.candidateTitle}>
-                          {item.mentionLabel}
-                        </Text>
-                        {item.updatedAt !== undefined && (
-                          <Text style={styles.candidateTime}>{relativeTime(item.updatedAt)}</Text>
-                        )}
-                      </View>
-                      {item.description !== undefined && (
-                        <Text numberOfLines={1} style={styles.candidateDesc}>
-                          {item.description}
-                        </Text>
-                      )}
-                    </View>
-                  </Pressable>
-                ))}
-              </GroupCard>
-            </View>
-          )}
-
-          {groups.conversations.length > 0 && (
+          {conversations.length > 0 && (
             <View style={styles.sectionBlock}>
               <Text style={styles.sectionHeading}>{strings.mention.sessionSection}</Text>
               <GroupCard>
-                {groups.conversations.map((item, index) => (
+                {conversations.map((item, index) => (
                   <Pressable
                     key={item.id}
                     accessibilityRole="button"
@@ -318,11 +228,7 @@ export function ReferencedChatPills({
       >
         {items.map(item => (
           <View key={item.sessionId} style={styles.referencePill}>
-            {item.bot ? (
-              <BotAvatar bot={item.bot} size={18} />
-            ) : (
-              <MessageSquare size={14} color={colors.primary} />
-            )}
+            <MessageSquare size={14} color={colors.primary} />
             <Text numberOfLines={1} style={styles.referencePillText}>
               {strings.chat.referencedChat(item.mentionLabel)}
             </Text>
@@ -362,9 +268,6 @@ function createStyles(colors: ThemeColors) {
       ...type.caption,
       color: colors.muted,
       marginTop: 2,
-    },
-    sheetBody: {
-      paddingBottom: spacing.md,
     },
     searchBar: {
       flexDirection: 'row',

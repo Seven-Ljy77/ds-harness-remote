@@ -42,7 +42,6 @@ import type { LocalTypertGateway, TypertRpcResult } from './typert-gateway-contr
 import { MOVED_UNARY_ENDPOINTS } from './typert-unary-compat.js'
 import { isMessageFilePath, MessageFileAttachments, type MessageFileAttachment } from './message-file-attachment.js'
 import { CodexWorkspaceBridge } from './codex-workspace-bridge.js'
-import { BOT_REMOTE_OPERATION_SET, sanitizeBotRequestBody, sanitizeBotResponseJson } from './plugin-route-bridge.js'
 import { createTransferSchemas, PeerTransferStore } from './virtual-peer-transfer.js'
 import { extractSessionIdFromGatewayPayload } from './session-history-cache.js'
 import {
@@ -167,8 +166,6 @@ export const HARNESS_REMOTE_ALLOWLIST = [
   'directoryPicker/createDirectory',
   'desktopFiles/applications',
   'desktopFiles/canOpen',
-  'dsBot/call',
-  'dsBot/feed',
   'fileReferences/list',
   'goals/clear',
   'goals/complete',
@@ -369,7 +366,6 @@ export interface HarnessForwardedEventsObserver {
   onStreamOpened?(): void
   onFrame(frame: unknown): void
   onEventResult?(eventId: string, outcomeKind?: string): void
-  onDsBotCall?(body: { endpoint: string; payload?: Record<string, unknown> | null }, botResult: unknown): void
   onStreamClosed?(): void
 }
 
@@ -428,33 +424,6 @@ export class HarnessRemoteBridge {
     this.assertAllowed(params.endpoint)
     if (TERMINAL_STREAMS.has(params.endpoint)) throw new RpcError('METHOD_NOT_ALLOWED', 'Use a stream for this terminal endpoint.')
     if (params.endpoint === 'speech/follow') throw new RpcError('METHOD_NOT_ALLOWED', 'Use a stream for this speech endpoint.')
-    if (params.endpoint === 'dsBot/feed') throw new RpcError('METHOD_NOT_ALLOWED', 'Use a stream for this DS Bot feed endpoint.')
-    let validatedDsBotBody: { endpoint: string; payload: Record<string, unknown> | null } | undefined
-    if (params.endpoint === 'dsBot/call') {
-      const root = record(params.payload)
-      const wrappedArgs = isRecord(root.args) ? root.args : undefined
-      const botArgs = wrappedArgs ?? root
-      const endpoint = typeof botArgs.endpoint === 'string' ? botArgs.endpoint : ''
-      if (endpoint === 'dsh-update-install') {
-        throw new RpcError('INVALID_MESSAGE', 'Host upgrades are not permitted over the remote channel.')
-      }
-      if (!BOT_REMOTE_OPERATION_SET.has(endpoint)) {
-        throw new RpcError('INVALID_MESSAGE', 'The DS-Bot operation is invalid for the remote channel.')
-      }
-      if (botArgs.payload !== undefined && botArgs.payload !== null && !isRecord(botArgs.payload)) {
-        throw new RpcError('INVALID_MESSAGE', 'The DS-Bot payload is invalid for the remote channel.')
-      }
-      const sanitizedBody = sanitizeBotRequestBody({
-        endpoint,
-        payload: isRecord(botArgs.payload) ? botArgs.payload : null,
-      })
-      const nextBotArgs = { endpoint: sanitizedBody.endpoint, payload: sanitizedBody.payload ?? null }
-      validatedDsBotBody = nextBotArgs
-      params = {
-        ...params,
-        payload: wrappedArgs !== undefined ? { args: nextBotArgs } : nextBotArgs,
-      }
-    }
     if (['settings/update', 'settings/replace', 'settings/mutate'].includes(params.endpoint)) {
       const args = parseStrictArgsEnvelope(params.payload, 'Invalid settings mutation request.')
       if (Object.hasOwn(args, 'request') || Object.hasOwn(args, '_request')) {
@@ -560,7 +529,7 @@ export class HarnessRemoteBridge {
         ? (params.archivedFilter ?? 'all')
         : undefined
       let sessionListLookup: SessionListLookupResult | undefined
-      let nativeResult = params.endpoint === 'commands/execute'
+      const nativeResult = params.endpoint === 'commands/execute'
         ? await dispatchCommandForHost(this.gateway, params.payload, signal, this.harnessVersion)
         : this.terminalCarrier !== undefined && (params.endpoint === 'terminal/write' || params.endpoint === 'terminal/resize')
           ? await this.terminalCarrier.call(params.endpoint, nativePayload, signal)
@@ -569,12 +538,6 @@ export class HarnessRemoteBridge {
             : await this.dispatchWithEndpointFallback(params.endpoint, nativePayload, signal)
       if (promptSessionId !== undefined && !nativeResult.ok) {
         this.turnDiff?.onTurnEnded(promptSessionId, 'failed')
-      }
-      if (validatedDsBotBody !== undefined && nativeResult.ok) {
-        nativeResult = {
-          ...nativeResult,
-          value: sanitizeBotResponseJson(validatedDsBotBody.endpoint, nativeResult.value),
-        }
       }
       if (params.endpoint === 'session/page' && nativeResult.ok) {
         const sessionId = journalSessionId(nativePayload)
@@ -590,13 +553,6 @@ export class HarnessRemoteBridge {
           } catch {
             // Read-only event observation must never disrupt RPC settlement.
           }
-        }
-      }
-      if (validatedDsBotBody !== undefined && nativeResult.ok && isRecord(nativeResult.value) && this.forwardedEventsObserver?.onDsBotCall !== undefined) {
-        try {
-          this.forwardedEventsObserver.onDsBotCall(validatedDsBotBody, nativeResult.value)
-        } catch {
-          // Read-only event observation must never disrupt RPC settlement.
         }
       }
       const result = params.endpoint === 'directoryPicker/list' && needsDirectoryFallback(nativeResult)
@@ -866,9 +822,6 @@ export class HarnessRemoteBridge {
     if (TERMINAL_CALLS.has(params.endpoint)) throw new RpcError('METHOD_NOT_ALLOWED', 'This terminal endpoint is not a stream.')
     if (params.endpoint.startsWith('speech/') && params.endpoint !== 'speech/follow') {
       throw new RpcError('METHOD_NOT_ALLOWED', 'This speech endpoint is not a stream.')
-    }
-    if (params.endpoint === 'dsBot/call') {
-      throw new RpcError('METHOD_NOT_ALLOWED', 'This DS Bot endpoint is not a stream.')
     }
     if (TERMINAL_STREAMS.has(params.endpoint)) this.terminal.check(params.endpoint, params.payload)
     if (this.streams.has(params.streamId)) throw new RpcError('REQUEST_CONFLICT', 'The Harness Remote stream is already open.')

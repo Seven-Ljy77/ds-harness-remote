@@ -86,7 +86,7 @@ Visit [https://dsh.r2049.cn](https://dsh.r2049.cn/), sign in, and obtain an inst
 
 ### Native Android client
 
-Keep conversations connected across multiple workspaces at once, and use **Bot mode**, powered by [Fei2411/DS-Bot](https://github.com/Fei2411/DS-Bot).
+Keep conversations connected across multiple workspaces at once.
 
 Download the latest APK from [GitHub Releases](https://github.com/liguobao/ds-harness-remote/releases/latest), and sign in to the same account to see your Hosts.
 
@@ -125,7 +125,7 @@ To prevent this computer from controlling other Hosts, open the Host list at [ht
 
 ### Android
 
-Switch across online Hosts, ACP backends, and DS-Bot rooms in one drawer; send text or image prompts, preview delivered files, inspect native Git diffs, and open remote terminals in light or dark mode.
+Switch across online Hosts and ACP backends in one drawer; send text or image prompts, preview delivered files, inspect native Git diffs, and open remote terminals in light or dark mode.
 
 <p align="center">
   <img src="docs/images/mobile-showcase-en.png" alt="Android client showcasing multi-host ACP drawer, native chat with file delivery, and native Git diff review" width="100%">
@@ -264,10 +264,6 @@ Tailscale, CF Turn, and UU Remote are also excellent solutions; choose whichever
 ### Intelligent UI
 
 [Intelligent UI](https://github.com/dreamfarer-space/deepseek-harness-intelligent-ui) lets models answer with cards, tables, charts, and forms. The Android client renders them natively and lists the plugin under **Plugins → Remote ready**, where you can enable or disable it and edit live settings.
-
-### [Fei2411/DS-Bot](https://github.com/Fei2411/DS-Bot)
-
-DS Bot is a bot plugin for DeepSeek Harness (dsh) that turns dsh into a bot. You can chat and work with the bots you create.
 
 ## Documentation
 

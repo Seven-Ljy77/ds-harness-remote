@@ -31,7 +31,7 @@ describe('worktree plugin route', () => {
     await mkdir(join(canonicalRoot, '.dsh', 'gitworktree'), { recursive: true })
     execFileSync('git', ['-C', canonicalRoot, 'worktree', 'add', '-b', 'new-branch', tree])
     const dispatch = vi.fn(async () => ({ status: 200, json: { path: tree, created: true, privateValue: 'hidden' } }))
-    const bridge = new PluginRouteBridge(dispatch, undefined, undefined, undefined,
+    const bridge = new PluginRouteBridge(dispatch, undefined,
       (body, signal) => guardWorktreeRoute(gateway(root), body, signal))
     const input = { route: 'plugin/git-worktree/worktree', body: {
       workspaceId: 'source', repoPath: root, branch: 'main', cutout: true, name: 'new-branch',
@@ -55,7 +55,7 @@ describe('worktree plugin route', () => {
     execFileSync('git', ['init', '-q', root])
     await symlink(outside, join(root, '.dsh'))
     const dispatch = vi.fn(async () => ({ status: 200, json: { path: outside, created: true } }))
-    const bridge = new PluginRouteBridge(dispatch, undefined, undefined, undefined,
+    const bridge = new PluginRouteBridge(dispatch, undefined,
       (body, signal) => guardWorktreeRoute(gateway(root), body, signal))
     await expect(bridge.call({ route: 'plugin/git-worktree/worktree', body: {
       workspaceId: 'source', repoPath: root, branch: 'main',
@@ -88,7 +88,7 @@ describe('worktree plugin route', () => {
     await mkdir(join(canonicalRoot, '.dsh', 'gitworktree'), { recursive: true })
     execFileSync('git', ['-C', canonicalRoot, 'worktree', 'add', '-b', 'alias-branch', tree])
     const dispatch = vi.fn(async () => ({ status: 200, json: { path: tree, created: true } }))
-    const bridge = new PluginRouteBridge(dispatch, undefined, undefined, undefined,
+    const bridge = new PluginRouteBridge(dispatch, undefined,
       (body, signal) => guardWorktreeRoute(gateway(aliasPath), body, signal))
     await expect(bridge.call({ route: 'plugin/git-worktree/worktree', body: {
       workspaceId: 'source', repoPath: aliasPath, branch: 'main',
@@ -103,7 +103,7 @@ describe('worktree plugin route', () => {
     roots.push(root, outside)
     execFileSync('git', ['init', '-q', root])
     const bridge = new PluginRouteBridge(async () => ({ status: 200, json: { path: outside, created: true } }),
-      undefined, undefined, undefined, (body, signal) => guardWorktreeRoute(gateway(root), body, signal))
+      undefined, (body, signal) => guardWorktreeRoute(gateway(root), body, signal))
     await expect(bridge.call({ route: 'plugin/git-worktree/worktree', body: {
       workspaceId: 'source', repoPath: root, branch: 'main',
     } })).rejects.toMatchObject({ code: 'WORKTREE_PATH_REJECTED' })

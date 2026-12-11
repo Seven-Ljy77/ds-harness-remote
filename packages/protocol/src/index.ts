@@ -755,7 +755,7 @@ export interface TransportStats {
 
 /** Local plugin web route call tunneled inside the authenticated business channel. */
 export type PluginRouteCallParams =
-  | { route: 'api/bot' | 'api/session/uploadFileBinary'; body: { endpoint: string; payload?: Record<string, unknown> | null } }
+  | { route: 'api/session/uploadFileBinary'; body: { endpoint: string; payload?: Record<string, unknown> | null } }
   | { route: 'plugin/git-worktree/worktree'; body: {
     workspaceId: string; repoPath: string; branch: string; cutout?: boolean; name?: string
   } }

@@ -52,9 +52,6 @@ export { getUserBubblePalettes, type UserBubblePalettes } from '../../ui/theme'
 import { useTheme, type ThemeColors } from '../../ui/theme-context'
 import { useThemedStyles } from '../../ui/use-themed-styles'
 import { highlightCode, syntaxPaletteForTheme } from '../../ui/syntax-highlight'
-import { parseBotReplyPayload } from '../bot/replies'
-import { BotReplies } from '../bot/reply-view'
-import type { BotObject } from '../../services/bot-catalog'
 import type { ProcessActivity, ProcessSegment } from '../chat-process'
 import { aggregateTurnUsage, processSummary, processDetail, processSegments, sameUsage, shouldShowTurnResponseActions, toolActivity, toolDisplayName } from '../chat-process'
 import { MessageActions } from '../message-actions'
@@ -304,32 +301,11 @@ export const ChatProcessGroup = memo(function ChatProcessGroup({ items, turn, ar
   )
   const fallbackTurnUsage = useMemo(() => aggregateTurnUsage(items), [items])
   const resolvedTurnUsage = turnUsage ?? fallbackTurnUsage
-  const segments = useMemo(() => processSegments(items).flatMap((segment):
-    (ProcessSegment | { kind: 'botReplies'; key: string; rows: BotObject[]; groupRelay: boolean })[] => {
-    if (segment.kind === 'response') return [segment]
-    const result: (ProcessSegment | { kind: 'botReplies'; key: string; rows: BotObject[]; groupRelay: boolean })[] = []
-    let pending: ChatItem[] = []
-    for (const item of segment.items) {
-      const payload = item.kind === 'tool' && item.state === 'finished'
-        ? parseBotReplyPayload(item.resultDetail?.text) : undefined
-      if (!payload?.rows.length) { pending.push(item); continue }
-      const groupRelay = item.kind === 'tool' && (item.toolKey ?? item.toolName) === 'group_relay'
-      // A whole group relay is conversation content, not a visible tool step.
-      // A partially recovered or Host-truncated round keeps its expandable tool
-      // diagnostics: the visible replies are only a prefix of that round.
-      if (!groupRelay || !payload.complete || payload.truncated) pending.push(item)
-      if (pending.length) result.push({ kind: 'activity', key: `activity:${pending[0]!.id}`, items: pending })
-      pending = []
-      result.push({ kind: 'botReplies', key: `bot-replies:${item.id}`, rows: payload.rows, groupRelay })
-    }
-    if (pending.length) result.push({ kind: 'activity', key: `activity:${pending[0]!.id}`, items: pending })
-    return result
-  }), [items])
+  const segments = useMemo(() => processSegments(items), [items])
   const unavailableUi = useMemo(
     () => (hiddenResponseItemId !== undefined ? [] : collectUnavailableUi(items, availableUiIds)),
     [hiddenResponseItemId, items, availableUiIds],
   )
-  const hasGroupRelayReplies = segments.some(segment => segment.kind === 'botReplies' && segment.groupRelay)
   const hasToolSummary = segments.some(segment => segment.kind === 'activity'
     && segment.items.some(item => item.kind === 'tool'))
   const label = end?.reason === 'stopped' ? zhCN.chatProcess.stopped
@@ -364,7 +340,7 @@ export const ChatProcessGroup = memo(function ChatProcessGroup({ items, turn, ar
     return map
   }, [searchHighlight, segments, hiddenResponseItemId, lastResponseIndex])
   return <View style={styles.processGroup}>
-    {end !== undefined && !(end.reason === 'completed' && (hasGroupRelayReplies || hasToolSummary)) && <View style={styles.turnProcessHeader}>
+    {end !== undefined && !(end.reason === 'completed' && hasToolSummary) && <View style={styles.turnProcessHeader}>
       <Text style={styles.turnProcessLabel}>{label}{end.reason !== 'completed' && end.detail !== undefined ? ` · ${end.detail}` : ''}</Text>
     </View>}
     {segments.map((segment, index) => {
@@ -393,7 +369,6 @@ export const ChatProcessGroup = memo(function ChatProcessGroup({ items, turn, ar
           />
         )
       }
-      if (segment.kind === 'botReplies') return <BotReplies key={segment.key} rows={segment.rows} />
       return (
         <ChatActivityGroup
           key={segment.key}

@@ -37,7 +37,6 @@ import {
   selectCrossHostAttentionCounts,
   useAttentionStore,
 } from '../src/state/attention-store'
-import type { BotState } from '../src/services/bot-catalog'
 import { strings } from '../src/locales/i18n'
 import type { RemoteDevice } from '../src/types'
 
@@ -134,13 +133,13 @@ describe('attention deep link parser and cold-start buffer', () => {
     expect(parseAttentionDeepLink('not a url')).toBeNull()
   })
 
-  it('parses dshremote://conversation with mode=bot, mode=agent, and default mode', () => {
-    expect(parseAttentionDeepLink(buildConversationDeepLinkUrl('host-1', 'bot-sess', 'bot'))).toEqual({
+  it('parses dshremote://conversation with mode=agent and default mode, rejecting unknown modes', () => {
+    expect(parseAttentionDeepLink(buildConversationDeepLinkUrl('host-1', 'agent-sess'))).toEqual({
       kind: 'conversation',
       hostId: 'host-1',
-      sessionId: 'bot-sess',
-      mode: 'bot',
-      rawUrl: 'dshremote://conversation?host=host-1&session=bot-sess&mode=bot',
+      sessionId: 'agent-sess',
+      mode: 'agent',
+      rawUrl: 'dshremote://conversation?host=host-1&session=agent-sess&mode=agent',
     })
     expect(parseAttentionDeepLink('dshremote://conversation?host=host-1&session=s1&mode=agent')).toMatchObject({
       kind: 'conversation',
@@ -155,6 +154,7 @@ describe('attention deep link parser and cold-start buffer', () => {
       mode: 'agent',
     })
     expect(parseAttentionDeepLink('dshremote://conversation?host=host-1&session=s1&mode=admin')).toBeNull()
+    expect(parseAttentionDeepLink('dshremote://conversation?host=host-1&session=s1&mode=bot')).toBeNull()
   })
 
   it('buffers and deduplicates duplicate cold-start links', () => {
@@ -302,9 +302,9 @@ describe('attentionStore', () => {
       if (method === 'attention.resolveToken') {
         return {
           kind: 'session',
-          backend: 'ds-bot',
-          mode: 'bot',
-          sessionId: 'bot-s1',
+          backend: 'harness',
+          mode: 'agent',
+          sessionId: 'resolved-s1',
           itemId: 'item-approval',
         }
       }
@@ -345,7 +345,7 @@ describe('attentionStore', () => {
 
     // resolveToken resolves valid token
     const resolved = await useAttentionStore.getState().resolveToken(VALID_TOKEN)
-    expect(resolved).toMatchObject({ kind: 'session', mode: 'bot', sessionId: 'bot-s1' })
+    expect(resolved).toMatchObject({ kind: 'session', mode: 'agent', sessionId: 'resolved-s1' })
     expect(await useAttentionStore.getState().resolveToken('bad')).toEqual({ kind: 'inbox' })
 
     // Attach generation 2 -> stale callbacks from generation 1 MUST be ignored
@@ -377,7 +377,7 @@ describe('attentionStore', () => {
     expect(useAttentionStore.getState().items).toEqual([])
   })
 
-  it('falls back gracefully on legacy Hosts and includes DS-Bot approvals, questions, and work', async () => {
+  it('falls back gracefully on legacy Hosts and derives session approvals and outcomes', async () => {
     const fake = createFakeAttentionTransport()
     fake.setHandler(async () => {
       throw Object.assign(new Error('Method not found'), { code: 'METHOD_NOT_FOUND' })
@@ -392,52 +392,6 @@ describe('attentionStore', () => {
     expect(useAttentionStore.getState().supported).toBe(false)
     expect(await useAttentionStore.getState().resolveToken(VALID_TOKEN)).toEqual({ kind: 'inbox' })
 
-    const botState: BotState = {
-      bots: [{
-        id: 'bot-1',
-        sessionId: 'bot-sess-1',
-        name: 'Research Bot',
-        role: 'Analyst',
-        instructions: '',
-        model: 'ds',
-        effort: 'medium',
-        main: true,
-      }],
-      rooms: [{
-        id: 'room-1',
-        sessionId: 'room-sess-1',
-        name: 'Core Room',
-        members: ['bot-1'],
-        notice: '',
-        admin: 'bot-1',
-      }],
-      agents: [],
-      exchangeTurns: {},
-      btwCards: {},
-      btwSupported: false,
-      sideChats: {},
-      activity: {},
-      work: {
-        bots: {},
-        rooms: { 'room-1': { running: true, updatedAt: 500 } },
-        waiting: {},
-        turns: {},
-        steered: {},
-      },
-      questions: {
-        'bot-sess-1': { id: 'q-bot-1', question: 'Confirm deploy target?', updatedAt: 700 },
-      },
-      views: {},
-      closedCards: {},
-      imVia: {},
-      connectorRequests: {},
-      mailRequests: {},
-      approvals: [
-        { id: 'apr-bot-1', botId: 'bot-1', sessionId: 'bot-sess-2', answerable: true, toolName: 'bash', updatedAt: 600 },
-      ],
-      models: [],
-    }
-
     const derived = deriveLegacyAttentionItems({
       sessions: [
         { sessionId: 's-codex', backend: 'codex', title: 'Fix tests', running: false, blank: false, updatedAt: 400 },
@@ -451,42 +405,35 @@ describe('attentionStore', () => {
       messages: {
         's-codex': [{ id: 'a1', kind: 'approval', sessionId: 's-codex', createdAt: 400, approvalId: 'a1', toolName: 'shell' }],
       },
-      botState,
       now: 1000,
     })
 
     const groups = selectAttentionGroups(derived)
     expect(groups.attention.map(i => i.status)).toEqual([
-      'waiting_question',
-      'waiting_approval',
       'waiting_approval',
       'failed_unread',
     ])
-    expect(groups.attention[0]).toMatchObject({ backend: 'ds-bot', mode: 'bot', sessionTitle: 'Research Bot' })
+    expect(groups.attention[0]).toMatchObject({ backend: 'codex', mode: 'agent', sessionTitle: 'Fix tests' })
     expect(groups.finished.map(i => i.sessionId)).toEqual(['s-done'])
-    expect(groups.running.map(i => ({ backend: i.backend, sessionId: i.sessionId }))).toEqual([
-      { backend: 'ds-bot', sessionId: 'room-sess-1' },
-    ])
+    expect(groups.running).toEqual([])
 
     const counts = selectAttentionCounts(derived)
     expect(counts).toEqual({
-      pendingApprovals: 2,
-      pendingQuestions: 1,
-      runningSessions: 1,
+      pendingApprovals: 1,
+      pendingQuestions: 0,
+      runningSessions: 0,
       completedUnread: 1,
       failedUnread: 1,
-      totalUrgent: 3,
-      totalActive: 6,
+      totalUrgent: 1,
+      totalActive: 3,
     })
   })
 })
 
 describe('legacy attention display titles', () => {
-  it('never surfaces a bare session id for DS-Bot, ACP (<backend>:<nativeId> / acp:<backend>:<nativeId>), or truncated long ids', async () => {
+  it('never surfaces a bare session id for ACP (<backend>:<nativeId> / acp:<backend>:<nativeId>) or truncated long ids', async () => {
     const longId = `session-${'a'.repeat(200)}`
     const cases: Array<{ sessionId: string; backend: string; title: string; expectedTitle: string }> = [
-      { sessionId: 'session-bb1328c8', backend: 'ds-bot', title: '', expectedTitle: 'DS-Bot' },
-      { sessionId: 'session-bb1328c8', backend: 'ds-bot', title: 'session-bb1328c8', expectedTitle: 'DS-Bot' },
       { sessionId: 'claude:0195a3', backend: 'claude', title: '0195a3', expectedTitle: strings.comfort.liveTaskDefaultTitle },
       { sessionId: 'claude:0195a3', backend: 'claude', title: 'claude:0195a3', expectedTitle: strings.comfort.liveTaskDefaultTitle },
       { sessionId: 'acp:claude:0195a3', backend: 'claude', title: '0195a3', expectedTitle: strings.comfort.liveTaskDefaultTitle },
@@ -496,7 +443,6 @@ describe('legacy attention display titles', () => {
     for (const c of cases) {
       const derived = deriveLegacyAttentionItems({
         sessions: [{ sessionId: c.sessionId, backend: c.backend as never, title: c.title, running: true, blank: false, updatedAt: 100 }],
-        botState: undefined,
         now: 1000,
       })
       expect(derived.find(item => item.status === 'running')?.sessionTitle).toBe(c.expectedTitle)
@@ -527,54 +473,10 @@ describe('legacy attention display titles', () => {
     expect(useAttentionStore.getState().items[0]?.sessionTitle).toBe(strings.comfort.liveTaskDefaultTitle)
   })
 
-  it('falls back to DS-Bot when bot/room names are empty, whitespace, or bare session ids (including questions & part sessions)', () => {
-    for (const badName of ['', '   ', 'bot-sess-1']) {
-      const botState = {
-        bots: [{ id: 'bot-1', sessionId: 'bot-sess-1', parts: ['bot-part-1'], name: badName, preview: '预览', role: 'Analyst', instructions: '', model: 'ds', effort: 'medium', main: true }],
-        rooms: [{ id: 'room-1', sessionId: 'room-sess-1', name: badName === 'bot-sess-1' ? 'room-sess-1' : badName, members: ['bot-1'], notice: '', admin: 'bot-1' }],
-        agents: [],
-        exchangeTurns: {}, btwCards: {}, btwSupported: false, sideChats: {}, activity: {},
-        work: {
-          bots: { 'bot-1': { running: true, updatedAt: 500 } },
-          rooms: { 'room-1': { running: true, updatedAt: 400 } },
-          waiting: {}, turns: {}, steered: {},
-        },
-        questions: {
-          'bot-part-1': { id: 'q-part-1', sessionId: 'bot-part-1', question: 'Continue?', updatedAt: 700 },
-        },
-        approvals: [{ id: 'apr-1', botId: 'bot-1', sessionId: 'bot-sess-2', answerable: true, toolName: 'bash', updatedAt: 600 }],
-        views: {}, closedCards: {}, imVia: {}, connectorRequests: {}, mailRequests: {},
-      } as unknown as BotState
-      const derived = deriveLegacyAttentionItems({ botState, now: 1000 })
-      expect(derived.find(i => i.id === 'legacy:bot:approval:apr-1')?.sessionTitle).toBe('DS-Bot')
-      expect(derived.find(i => i.id === 'legacy:bot:question:q-part-1')?.sessionTitle).toBe('DS-Bot')
-      expect(derived.find(i => i.id === 'legacy:bot:running:bot-sess-1')?.sessionTitle).toBe('DS-Bot')
-      expect(derived.find(i => i.id === 'legacy:bot:running:room-sess-1')?.sessionTitle).toBe('DS-Bot')
-    }
-  })
-
-  it('uses the bot preview as the summary of a running DS-Bot bot entry', () => {
-    const botState = {
-      bots: [{ id: 'bot-1', sessionId: 'bot-sess-1', name: 'Research Bot', preview: '最后一次回复摘要', role: 'Analyst', instructions: '', model: 'ds', effort: 'medium', main: true }],
-      rooms: [],
-      agents: [],
-      exchangeTurns: {}, btwCards: {}, btwSupported: false, sideChats: {}, activity: {},
-      work: { bots: { 'bot-1': { running: true, updatedAt: 500 } }, rooms: {}, waiting: {}, turns: {}, steered: {} },
-      questions: {}, views: {}, closedCards: {}, imVia: {}, connectorRequests: {}, mailRequests: {},
-    } as unknown as BotState
-    const derived = deriveLegacyAttentionItems({
-      sessions: [{ sessionId: 'bot-sess-1', backend: 'ds-bot', title: '', running: true, blank: false, updatedAt: 100 }],
-      botState,
-      now: 1000,
-    })
-    const running = derived.find(item => item.sessionId === 'bot-sess-1' && item.status === 'running')
-    expect(running?.sessionTitle).toBe('Research Bot')
-    expect(running?.summary).toBe('最后一次回复摘要')
-  })
 })
 
 describe('live-surface unified bridge', () => {
-  it('normalizes bare session ids, ACP native ids, DS-Bot titles, handoff markers, and overlong titles across live tasks and alerts', async () => {
+  it('normalizes bare session ids, ACP native ids, handoff markers, and overlong titles across live tasks and alerts', async () => {
     const overlong = 'T'.repeat(MAX_ATTENTION_TITLE_CHARS + 20)
     const cases: Array<{ item: AttentionItem; expectedTitle: string }> = [
       {
@@ -584,14 +486,6 @@ describe('live-surface unified bridge', () => {
       {
         item: makeItem({ id: 'run-acp', backend: 'acp', acpAdapter: 'claude', sessionId: 'claude:0195a3', sessionTitle: '0195a3', status: 'running' }),
         expectedTitle: strings.comfort.liveTaskDefaultTitle,
-      },
-      {
-        item: makeItem({ id: 'run-bot', backend: 'ds-bot', mode: 'bot', sessionId: 'bot-sess-1', sessionTitle: 'bot-sess-1', status: 'running' }),
-        expectedTitle: 'DS-Bot',
-      },
-      {
-        item: makeItem({ id: 'run-bot-empty', backend: 'ds-bot', mode: 'bot', sessionId: 'bot-sess-2', sessionTitle: '   ', status: 'running' }),
-        expectedTitle: 'DS-Bot',
       },
       {
         item: makeItem({ id: 'run-handoff', sessionId: 's-ho', sessionTitle: '<!-- dsh-handoff:v1 {"sourceBackend":"codex","targetBackend":"claude"} -->', status: 'running' }),
@@ -684,9 +578,9 @@ describe('live-surface unified bridge', () => {
     const running = makeItem({
       id: 'item-r1',
       sessionId: 's2',
-      backend: 'ds-bot',
-      mode: 'bot',
-      sessionTitle: 'Research Bot',
+      backend: 'harness',
+      mode: 'agent',
+      sessionTitle: 'Research Task',
       status: 'running',
       updatedAt: 1500,
     })
@@ -763,9 +657,9 @@ describe('live-surface unified bridge', () => {
     expect(foreground.clearAttentionAlerts).toHaveBeenCalledWith('host-1')
     expect(foreground.updateLiveTaskV2).toHaveBeenLastCalledWith(
       'host-1',
-      'dshremote://conversation?host=host-1&session=s2&mode=bot',
-      'B',
-      'Research Bot',
+      'dshremote://conversation?host=host-1&session=s2&mode=agent',
+      'D',
+      'Research Task',
       expect.any(String),
       false,
       1500,
@@ -781,13 +675,13 @@ describe('live-surface unified bridge', () => {
       appState: 'active',
       notificationsEnabled: true,
       activeSessionId: 's2',
-      activeMode: 'bot',
+      activeMode: 'agent',
       items: [makeItem({
         id: 'item-done-s2',
         sessionId: 's2',
-        backend: 'ds-bot',
-        mode: 'bot',
-        sessionTitle: 'Research Bot',
+        backend: 'harness',
+        mode: 'agent',
+        sessionTitle: 'Research Task',
         status: 'completed_unread',
         updatedAt: 3000,
       })],
@@ -912,7 +806,6 @@ describe('attention platform differentiation and cross-host switching state', ()
       { item: makeItem({ id: '6', sessionId: 's6', backend: 'acp', acpAdapter: 'claude', status: 'running' }), expectedKey: 'claude', expectedLabel: 'Claude', expectedBadge: 'C' },
       { item: makeItem({ id: '7', sessionId: 's7', backend: 'acp', acpAdapter: 'opencode', status: 'running' }), expectedKey: 'opencode', expectedLabel: 'OpenCode', expectedBadge: 'O' },
       { item: makeItem({ id: '8', sessionId: 's8', backend: 'acp', acpAdapter: 'pi', status: 'running' }), expectedKey: 'pi', expectedLabel: 'Pi', expectedBadge: 'P' },
-      { item: makeItem({ id: '9', sessionId: 's9', backend: 'ds-bot', mode: 'bot', status: 'running' }), expectedKey: 'ds-bot', expectedLabel: 'DS-Bot', expectedBadge: 'B' },
       { item: makeItem({ id: '10', sessionId: 's10', backend: 'acp', acpAdapter: 'my-custom-agent', status: 'running' }), expectedKey: 'acp:my-custom-agent', expectedLabel: 'My Custom Agent', expectedBadge: 'M' },
     ]
 
@@ -934,12 +827,11 @@ describe('attention platform differentiation and cross-host switching state', ()
       'Claude',
       'OpenCode',
       'Pi',
-      'DS-Bot',
       'My Custom Agent',
     ])
     expect(filterAttentionItemsByBackend(samples.map(s => s.item), 'hermes').map(i => i.id)).toEqual(['4'])
     expect(filterAttentionItemsByBackend(samples.map(s => s.item), 'kimi').map(i => i.id)).toEqual(['11'])
-    expect(filterAttentionItemsByBackend(samples.map(s => s.item), 'all')).toHaveLength(11)
+    expect(filterAttentionItemsByBackend(samples.map(s => s.item), 'all')).toHaveLength(10)
 
     const foreground: LiveSurfaceForegroundBridge = {
       notifyTask: vi.fn(),
@@ -1157,270 +1049,7 @@ describe('attention platform differentiation and cross-host switching state', ()
   })
 })
 
-function makeEmptyBotState(overrides: Partial<BotState> = {}): BotState {
-  return {
-    bots: [],
-    rooms: [],
-    agents: [],
-    exchangeTurns: {},
-    btwCards: {},
-    btwSupported: false,
-    sideChats: {},
-    activity: {},
-    work: { bots: {}, rooms: {}, waiting: {}, turns: {}, steered: {} },
-    questions: {},
-    views: {},
-    closedCards: {},
-    imVia: {},
-    connectorRequests: {},
-    mailRequests: {},
-    approvals: [],
-    models: [],
-    ...overrides,
-  }
-}
-
 describe('legacy attention derivation pipeline', () => {
-  it('filters resolved or non-answerable DS-Bot approvals and resolves session/summary fallbacks', () => {
-    const botState = makeEmptyBotState({
-      bots: [{
-        id: 'bot-1',
-        sessionId: 'bot-sess-1',
-        name: 'Ops Bot',
-        role: 'Ops',
-        instructions: '',
-        model: 'ds',
-        effort: 'medium',
-        main: true,
-      }],
-      rooms: [{
-        id: 'room-1',
-        sessionId: 'room-sess-1',
-        name: 'Release Room',
-        members: ['bot-1'],
-        notice: '',
-        admin: 'bot-1',
-      }],
-      approvals: [
-        { id: 'skip-resolved-flag', botId: 'bot-1', resolved: true, updatedAt: 100 },
-        { id: 'skip-unanswerable', botId: 'bot-1', answerable: false, updatedAt: 100 },
-        { id: 'skip-resolved', botId: 'bot-1', status: 'resolved', updatedAt: 100 },
-        { id: 'skip-approved', botId: 'bot-1', status: 'approved', updatedAt: 100 },
-        { id: 'skip-rejected', botId: 'bot-1', status: 'rejected', updatedAt: 100 },
-        { id: 'skip-cancelled', botId: 'bot-1', status: 'cancelled', updatedAt: 100 },
-        { id: 'skip-no-session', botId: 'missing-bot', updatedAt: 100 },
-        { id: 'apr-room', roomId: 'room-1', botId: 'bot-1', reason: 'Deploy prod', updatedAt: 300 },
-        { botId: 'bot-1', tool: 'shell_exec', updatedAt: 200 },
-      ],
-    })
-
-    const derived = deriveLegacyAttentionItems({ botState, now: 1000 })
-    expect(derived).toEqual([
-      {
-        id: 'legacy:bot:approval:apr-room',
-        backend: 'ds-bot',
-        mode: 'bot',
-        sessionId: 'room-sess-1',
-        sessionTitle: 'Release Room',
-        status: 'waiting_approval',
-        summary: 'Deploy prod',
-        updatedAt: 300,
-      },
-      {
-        id: 'legacy:bot:approval:bot-sess-1',
-        backend: 'ds-bot',
-        mode: 'bot',
-        sessionId: 'bot-sess-1',
-        sessionTitle: 'Ops Bot',
-        status: 'waiting_approval',
-        summary: 'shell exec',
-        updatedAt: 200,
-      },
-    ])
-  })
-
-  it('preserves first-match-wins indexing and rooms.ownParts isolation between questions and titles/previews', () => {
-    const botState = makeEmptyBotState({
-      bots: [
-        {
-          id: 'dup-bot',
-          sessionId: 'bot-sess-first',
-          parts: ['shared-part'],
-          name: 'First Bot',
-          preview: 'First preview',
-          role: 'Analyst',
-          instructions: '',
-          model: 'ds',
-          effort: 'medium',
-          main: true,
-        },
-        {
-          id: 'dup-bot',
-          sessionId: 'bot-sess-second',
-          parts: ['shared-part'],
-          name: 'Second Bot',
-          preview: 'Second preview',
-          role: 'Analyst',
-          instructions: '',
-          model: 'ds',
-          effort: 'medium',
-          main: false,
-        },
-      ],
-      rooms: [
-        {
-          id: 'room-1',
-          sessionId: 'room-sess-1',
-          parts: ['room-part-1'],
-          ownParts: ['room-own-part-1'],
-          name: 'Primary Room',
-          preview: 'Room preview text',
-          members: ['dup-bot'],
-          notice: '',
-          admin: 'dup-bot',
-        },
-      ],
-      questions: {
-        empty: {},
-        answered: { id: 'q-ans', answered: true, question: 'Ignore answered' },
-        dismissed: { id: 'q-dis', dismissed: true, question: 'Ignore dismissed' },
-        resolved: { id: 'q-res', resolved: true, question: 'Ignore resolved' },
-        'shared-part': { id: 'q-shared', prompt: 'Pick option?', updatedAt: 500 },
-        'room-own-part-1': { id: 'q-own', text: 'Own part question', updatedAt: 400 },
-      },
-    })
-
-    const derived = deriveLegacyAttentionItems({
-      botState,
-      sessions: [
-        { sessionId: 'room-own-part-1', backend: 'ds-bot', title: '', running: true, blank: false, updatedAt: 300 },
-      ],
-      now: 1000,
-    })
-
-    // shared-part resolves to first bot via first-match-wins
-    expect(derived.find(i => i.id === 'legacy:bot:question:q-shared')).toMatchObject({
-      sessionId: 'bot-sess-first',
-      sessionTitle: 'First Bot',
-      summary: 'Pick option?',
-    })
-    // rooms.ownParts does NOT remap question key to room.sessionId (stays 'room-own-part-1'),
-    // while botSessionTitle still resolves the room name via rooms.ownParts
-    expect(derived.find(i => i.id === 'legacy:bot:question:q-own')).toMatchObject({
-      sessionId: 'room-own-part-1',
-      sessionTitle: 'Primary Room',
-      summary: 'Own part question',
-    })
-    // Because q-own covered 'room-own-part-1' and botSessionIds includes ownParts,
-    // the agent session pass skips duplicating 'room-own-part-1' as running
-    expect(derived.filter(i => i.sessionId === 'room-own-part-1')).toHaveLength(1)
-
-    // Without a covering question, an ownParts session resolves both title and preview from the room
-    const ownPartRunning = deriveLegacyAttentionItems({
-      botState: makeEmptyBotState({ rooms: botState.rooms }),
-      sessions: [
-        { sessionId: 'room-own-part-1', backend: 'ds-bot', title: '', running: true, blank: false, updatedAt: 300 },
-      ],
-      now: 1000,
-    })
-    expect(ownPartRunning).toMatchObject([{
-      id: 'legacy:running:room-own-part-1',
-      sessionTitle: 'Primary Room',
-      summary: 'Room preview text',
-      status: 'running',
-    }])
-  })
-
-  it('deduplicates DS-Bot work across approvals, questions, work.bots, work.rooms, and sessions in precedence order', () => {
-    const botState = makeEmptyBotState({
-      bots: [
-        {
-          id: 'bot-covered',
-          sessionId: 'sess-covered',
-          name: 'Covered Bot',
-          preview: 'Covered preview',
-          role: 'Dev',
-          instructions: '',
-          model: 'ds',
-          effort: 'medium',
-          main: true,
-        },
-        {
-          id: 'bot-shared',
-          sessionId: 'sess-shared',
-          name: 'Bot Winner',
-          preview: 'Bot wins over room',
-          role: 'Dev',
-          instructions: '',
-          model: 'ds',
-          effort: 'medium',
-          main: false,
-        },
-        {
-          id: 'bot-idle',
-          sessionId: 'sess-idle',
-          name: 'Idle Bot',
-          role: 'Dev',
-          instructions: '',
-          model: 'ds',
-          effort: 'medium',
-          main: false,
-        },
-      ],
-      rooms: [
-        {
-          id: 'room-shared',
-          sessionId: 'sess-shared',
-          name: 'Room Loser',
-          preview: 'Room should be skipped',
-          members: ['bot-shared'],
-          notice: '',
-          admin: 'bot-shared',
-        },
-        {
-          id: 'room-active',
-          sessionId: 'sess-room-active',
-          name: 'Active Room',
-          preview: 'Room running',
-          members: ['bot-shared'],
-          notice: '',
-          admin: 'bot-shared',
-        },
-      ],
-      approvals: [
-        { id: 'apr-cov', botId: 'bot-covered', updatedAt: 600 },
-      ],
-      work: {
-        bots: {
-          'bot-covered': { running: true, updatedAt: 700 },
-          'bot-shared': { status: 'working', updatedAt: 500 },
-          'bot-idle': { status: 'idle', running: false, active: false },
-        },
-        rooms: {
-          'room-shared': { running: true, updatedAt: 800 },
-          'room-active': true,
-        },
-        waiting: {},
-        turns: {},
-        steered: {},
-      },
-    })
-
-    const derived = deriveLegacyAttentionItems({
-      botState,
-      sessions: [
-        { sessionId: 'sess-shared', backend: 'ds-bot', title: 'Should be skipped', running: true, blank: false, updatedAt: 900 },
-      ],
-      now: 1000,
-    })
-
-    expect(derived.map(i => ({ id: i.id, status: i.status, title: i.sessionTitle, summary: i.summary }))).toEqual([
-      { id: 'legacy:bot:approval:apr-cov', status: 'waiting_approval', title: 'Covered Bot', summary: undefined },
-      { id: 'legacy:bot:running:sess-room-active', status: 'running', title: 'Active Room', summary: 'Room running' },
-      { id: 'legacy:bot:running:sess-shared', status: 'running', title: 'Bot Winner', summary: 'Bot wins over room' },
-    ])
-  })
-
   it('enforces agent status precedence, ackedIds suppression, and completedSessionIds', () => {
     const derived = deriveLegacyAttentionItems({
       sessions: [

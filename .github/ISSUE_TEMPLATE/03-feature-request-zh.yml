@@ -21,7 +21,7 @@ body:
         - "中继 / 信令服务端 (apps/server)"
         - "DSH 桌面插件 (packages/plugin)"
         - "DSH TUI 插件 (packages/tui)"
-        - "联动插件与生态扩展 (dsh-go / ds-bot / intelligent ui 等)"
+        - "联动插件与生态扩展 (dsh-go / intelligent ui 等)"
         - "通信与核心协议 (client-core / webrtc / crypto / protocol)"
         - "文档与开发者体验 (docs / dx)"
         - "整体架构与其它"

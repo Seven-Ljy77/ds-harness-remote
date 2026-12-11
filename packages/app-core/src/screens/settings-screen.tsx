@@ -3,9 +3,8 @@ import * as Application from 'expo-application'
 import * as Clipboard from 'expo-clipboard'
 import * as IntentLauncher from 'expo-intent-launcher'
 import { ActivityIndicator, BackHandler, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { ArrowUp, BatteryCharging, Bell, BellRing, Bot, Cable, Check, ChevronDown, ChevronUp, Clock, Copy, Download, ExternalLink, Fingerprint, FolderPen, Globe, Hash, History, Info, KeyRound, Languages, Layers, ListCollapse, LogOut, Network, Palette, PanelTop, RotateCcw, Route, Server, ShieldAlert, ShieldCheck, Smartphone, Terminal, UserRound, X, Zap, type LucideIcon } from 'lucide-react-native'
+import { ArrowUp, BatteryCharging, Bell, BellRing, Cable, Check, ChevronDown, ChevronUp, Clock, Copy, Download, ExternalLink, Fingerprint, FolderPen, Globe, Hash, History, Info, KeyRound, Languages, Layers, ListCollapse, LogOut, Network, Palette, PanelTop, RotateCcw, Route, Server, ShieldAlert, ShieldCheck, Smartphone, Terminal, UserRound, X, Zap, type LucideIcon } from 'lucide-react-native'
 import { AboutScreen } from './about-screen'
-import { DsBotSettingsModal } from './bot/ds-bot-settings-screen'
 import { ChatAppearanceScreen } from './chat-appearance-screen'
 import { DeviceConnectionInfo } from './device-screens'
 import { DiagnosticsScreen } from './diagnostics-screen'
@@ -16,7 +15,6 @@ import { foregroundService } from '../services/foreground-service'
 import { openMembershipPlan, openSettingsUrl } from '../services/membership'
 import type { AccountMembership } from '../services/api'
 import type { BusySendMode, QuickPromptActionMode } from '../services/storage'
-import { useBotTeamStore } from '../state/bot-store'
 import { useAppStore } from '../state/store'
 import { transportPreferenceOptions, type DefaultPermissionPreset, type DeviceIdentity, type LoginMethod } from '../types'
 import { Alert } from '../ui/alert'
@@ -74,7 +72,7 @@ function AccountMembershipRows({ active, baseUrl, identity }: { active: boolean;
   </>
 }
 
-type SettingsSection = 'general' | 'chat' | 'bots' | 'permissions' | 'connection' | 'logs' | 'account' | 'about'
+type SettingsSection = 'general' | 'chat' | 'permissions' | 'connection' | 'logs' | 'account' | 'about'
 type SettingsDetailSubpage = 'language' | 'activityDock' | 'quickPromptAction' | 'busySend'
 
 export function SettingsScreen({
@@ -162,9 +160,6 @@ export function SettingsScreen({
   const defaultPermission = useAppStore(state => state.defaultPermissionPreset)
   const setDefaultPermission = useAppStore(state => state.setDefaultPermissionPreset)
   const [permissionSaving, setPermissionSaving] = useState(false)
-  const [dsBotSettingsOpen, setDsBotSettingsOpen] = useState(false)
-  const botTeamState = useBotTeamStore(state => state.state)
-  const mainBotName = botTeamState?.bots.find(b => b.main)?.name ?? botTeamState?.bots[0]?.name ?? 'Chief'
   const reset = useAppStore(state => state.resetLocalData)
   const signOut = useAppStore(state => state.signOut)
   const { colors } = useTheme()
@@ -183,7 +178,6 @@ export function SettingsScreen({
     setActivityDockPickerOpen(false)
     setQuickPromptActionPickerOpen(false)
     setBusySendPickerOpen(false)
-    setDsBotSettingsOpen(false)
     setAppearanceOpen(false)
     setDiagnosticsOpen(false)
     setAboutOpen(false)
@@ -612,7 +606,6 @@ export function SettingsScreen({
   const sections: Record<SettingsSection, { label: string; icon: LucideIcon }> = {
     general: { label: `${zhCN.settings.general} · ${zhCN.settings.appearance}`, icon: Palette },
     chat: { label: `${zhCN.settings.chat} · ${zhCN.comfort.continueWork}`, icon: Layers },
-    bots: { label: zhCN.bots.dsBotSettings, icon: Bot },
     permissions: { label: zhCN.settings.defaultPermission, icon: ShieldCheck },
     connection: { label: zhCN.devices.secureConnection, icon: Network },
     logs: { label: zhCN.settings.connectionLog, icon: Terminal },
@@ -657,9 +650,6 @@ export function SettingsScreen({
                 {statusBarRow}
               </GroupCard>
             </ChatAppearanceScreen>
-          )}
-          {section === 'bots' && (
-            <DsBotSettingsModal visible embeddedTitle={sectionTitle} sectionResetKey={sectionResetKey} active={active} onClose={onBack} />
           )}
           {section === 'logs' && <DiagnosticsScreen embedded onBack={onBack} />}
           {section === 'about' && <AboutScreen embedded onBack={onBack} />}
@@ -751,17 +741,6 @@ export function SettingsScreen({
             <SectionTitle>{zhCN.comfort.continueWork}</SectionTitle>
             <GroupCard>
               {comfortRows}
-              <GroupRow
-                icon={Bot}
-                label={zhCN.bots.dsBotSettings}
-                detail={
-                  botTeamState
-                    ? zhCN.bots.dsBotSettingsSummary(mainBotName, botTeamState.bots.length)
-                    : zhCN.bots.dsBotSettingsDisconnected
-                }
-                chevron
-                onPress={() => setDsBotSettingsOpen(true)}
-              />
             </GroupCard>
             {comfort.error !== undefined && <Text style={styles.preferenceError} accessibilityRole="alert">{comfort.error}</Text>}
 
@@ -818,7 +797,6 @@ export function SettingsScreen({
       </BlurHeaderFrame>
       )}
       {renderPickerSheet('language')}
-      {(!splitNav || dsBotSettingsOpen) && <DsBotSettingsModal visible={dsBotSettingsOpen} onClose={() => setDsBotSettingsOpen(false)} />}
       {renderPickerSheet('activityDock')}
       {renderPickerSheet('quickPromptAction')}
       {renderPickerSheet('busySend')}

@@ -28,7 +28,6 @@ import type {
 } from './client/types.js'
 import { createRemoteWorkspaceAction } from './client/workspaces.js'
 import { CONTROL_RPC_PREFIX, STATUS_STREAM_PATH } from './control-route.js'
-import { createPluginRouteCatalogGuard, createPluginRouteFetch } from './plugin-route-client.js'
 import type { StatusFeed } from './status-stream.js'
 import { createStatusFeed } from './status-stream.js'
 import { installWorkspaceDownload, type WorkspaceDownloadMenus } from './client/workspace-download.js'
@@ -52,8 +51,7 @@ const clientModuleId = typeof DSH_REMOTE_CLIENT_MODULE_ID === 'string'
   : 'ds-harness-remote'
 const controlRouteBackoffStepsMs = [1_000, 2_000, 5_000, 10_000, 30_000] as const
 
-// Install before ModuleLoader activation and React rendering: other plugins may
-// fetch their roster as soon as their own apply() runs.
+// Captured before other plugins can wrap `window.fetch`.
 const isHostcTunnel = (() => {
   try {
     return document.cookie.split(';').some(cookie => cookie.trim() === hostcPageCookie)
@@ -62,26 +60,6 @@ const isHostcTunnel = (() => {
   }
 })()
 const originalPluginFetch = window.fetch
-const lanOrigin = window.location?.protocol === 'http:' && /^(?:[\d.]+|\[[0-9a-f:]+\])$/i.test(window.location.hostname)
-let verifiedLanOrigin = false
-let readyPluginSessions: (sessions: SessionsClientServiceLike) => void
-const pluginSessions = new Promise<SessionsClientServiceLike>(resolve => { readyPluginSessions = resolve })
-// HostC already proxies the Host's own bot API and blocks loopback control.
-const pluginRouteFetch = !isHostcTunnel && typeof originalPluginFetch === 'function' && typeof document !== 'undefined'
-  ? createPluginRouteFetch(originalPluginFetch.bind(window), document.baseURI, {
-    beforeResponse: createPluginRouteCatalogGuard(() => pluginSessions),
-    isLanWeb: lanOrigin ? async signal => {
-      if (verifiedLanOrigin) return true
-      const response = await originalPluginFetch(new URL('/__remote/lan-status', window.location.origin), {
-        credentials: 'same-origin',
-        signal,
-      }).catch(() => undefined)
-      verifiedLanOrigin = response?.status === 204 && response.headers.get('x-dsh-web-lan') === '1'
-      return verifiedLanOrigin
-    } : undefined,
-  })
-  : undefined
-if (pluginRouteFetch !== undefined) window.fetch = pluginRouteFetch
 
 function controlRouteUnavailableStatus(): RemoteStatus {
   return {
@@ -358,11 +336,7 @@ window.__ModuleLoader__.load({
     }): void {
       if (window.__DS_HARNESS_REMOTE_CLIENT_ACTIVE__) return
       window.__DS_HARNESS_REMOTE_CLIENT_ACTIVE__ = true
-      readyPluginSessions(ctx.sessions)
       ctx.effect(() => () => { window.__DS_HARNESS_REMOTE_CLIENT_ACTIVE__ = false }, 'ds-harness-remote: client singleton')
-      ctx.effect(() => () => {
-        if (pluginRouteFetch !== undefined && window.fetch === pluginRouteFetch) window.fetch = originalPluginFetch
-      }, 'ds-harness-remote: plugin route fetch')
 
       const t = ctx.locale.bind(localeNamespace)
       const remoteOpenListeners = new Set<() => void>()

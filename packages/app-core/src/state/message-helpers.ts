@@ -65,9 +65,8 @@ export interface InboxQueuedItem {
  * Queued prompts from the Host `inbox` projection. Only `next-turn` entries are
  * user-visible queue items; `next-step` is the agent's internal continuation
  * input (mirrors the official QueueDock, which renders `next-turn` only).
- * In DS-Bot 0.3.0 (#663), only user-authored kinds (`user`, `schedule`,
- * `user-question-reply`) belong in the QueueDock; team Bot-to-Bot relays
- * (`source.kind === 'bot'`) are filtered out.
+ * Only user-authored kinds (`user`, `schedule`, `user-question-reply`)
+ * belong in the QueueDock; plugin-originated relays are filtered out.
  */
 const OWN_QUEUE_KINDS = new Set(['user', 'schedule', 'user-question-reply'])
 

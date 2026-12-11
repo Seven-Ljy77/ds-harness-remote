@@ -533,14 +533,6 @@ vi.mock('../src/state/attention-store', () => ({
   ),
 }))
 
-vi.mock('../src/state/bot-store', () => ({
-  isKnownBotSessionId: () => false,
-  useBotTeamStore: Object.assign(
-    <T,>(selector: (state: Record<string, unknown>) => T) => selector({ state: undefined }),
-    { getState: () => ({ setSelectedId: vi.fn() }) },
-  ),
-}))
-
 vi.mock('../src/state/session-catalog-commands', () => ({
   dispatchSessionCatalogCommand: vi.fn(async () => undefined),
 }))
@@ -549,17 +541,15 @@ vi.mock('../src/services/browse-memory', () => ({
   browseScope: () => 'scope-1',
   hostListScope: () => 'host-scope-1',
   isHostHidden: () => false,
-  saveHostMode: vi.fn(),
   clearBrowseMemory: vi.fn(async () => undefined),
   pruneHiddenOfflineHosts: vi.fn(),
   useBrowseMemory: Object.assign(
     <T,>(selector: (state: Record<string, unknown>) => T) => selector({
       hiddenHosts: {},
       handoffOrigins: {},
-      hostModes: {},
     }),
     {
-      getState: () => ({ hiddenHosts: {}, handoffOrigins: {}, hostModes: {} }),
+      getState: () => ({ hiddenHosts: {}, handoffOrigins: {} }),
       subscribe: () => () => undefined,
     },
   ),
@@ -587,14 +577,6 @@ vi.mock('../src/screens/device-screens', () => ({
 vi.mock('../src/screens/attention-inbox-sheet', () => ({
   AttentionInboxPill: 'AttentionInboxPill',
   attentionStatusVisual: () => undefined,
-}))
-vi.mock('../src/screens/bot/popover-menu', () => ({
-  isDrawerHostHidden: () => false,
-}))
-vi.mock('../src/screens/bot-sidebar-section', () => ({
-  BotModalsGate: 'BotModalsGate',
-  BotSidebarSection: 'BotSidebarSection',
-  useBotTeamLoad: vi.fn(),
 }))
 vi.mock('../src/screens/setup-screens', () => ({
   HomeActionsMenu: 'HomeActionsMenu',

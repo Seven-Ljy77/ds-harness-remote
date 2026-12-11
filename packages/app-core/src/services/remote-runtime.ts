@@ -85,7 +85,6 @@ export class AndroidRemoteRuntime {
   readSessionImageAttachment(sessionId: string, attachment: Record<string, unknown>, signal: AbortSignal) {
     return this.client.readSessionImageAttachment(sessionId, attachment, signal)
   }
-  requireBotClient() { return this.client.requireBotClient() }
   requireCodex() { return this.client.requireCodex() }
   requireSessionTools(sessionId?: string) { return this.client.requireSessionTools(sessionId) }
   hasSessionEvents() { return typeof this.client.hasSessionEvents === 'function' ? this.client.hasSessionEvents() : false }

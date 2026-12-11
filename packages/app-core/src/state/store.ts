@@ -27,7 +27,6 @@ const runtime: SessionRuntime = new SessionRuntime({
 /** Only exposes the authenticated native carrier of the current connection. */
 export const requireProxy = () => runtime.connection.requireProxy()
 export const requireSessionTools = (sessionId?: string) => runtime.connection.requireSessionTools(sessionId)
-export const requireBotClient = () => runtime.connection.requireBotClient()
 export const requireConnectionRpc = () => runtime.connection.createRpcCaller()
 export const getConnectionGeneration = () => runtime.connectionGeneration
 export const supportsPushWake = () => runtime.connection.supportsPushWake?.() === true

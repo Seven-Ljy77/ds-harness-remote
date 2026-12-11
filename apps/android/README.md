@@ -228,49 +228,6 @@ images (8 MiB each, four per message); image prompts and history use bounded ACP
 remain in the Host's private temporary cache for up to 24 hours. The live Android projection stays
 in memory and never writes DSH SessionStore or Workspace data; local navigation preferences and drafts follow the encrypted storage rules above. Cursor remains a separate backend.
 
-## Bot mode
-
-The Bot button immediately left of **+** on the Host workspace header switches the
-Android view to a DS Bot team. Bot mode shows a Workspace switch immediately left of the three-dot menu;
-the menu contains Bot/group creation actions. This is a local navigation choice
-and does not change the Host's UI mode. The last Agent/Bot selection is saved per server, account and pinned Host identity and restored when returning to that Host, including after an app restart. Enable `ds-bot` in the connected Harness instance
-and use a Remote Host advertising `plugin.route.v1` (with `view-reply` support for
-interactive cards).
-
-The native team and conversation views provide Main Bots, Bot/group creation and
-editing, duplication/deletion, model/effort selection, group membership, text chat,
-live Harness history, questions, one-time approvals, and declarative interactive
-cards. Usage and schedules are read-only. The Host forwards the fixed DS-Bot 0.3.6 route allowlist, including management and computer operations; DS-Bot handlers enforce their own authorization. Android exposes its implemented native pages, not every forwarded endpoint. Ordinary Bot messages use DS Bot's own `send` operation; opening a Bot or
-group resolves its current identity against the official Harness Session catalog.
-Older Host responses, disconnects and replaced connections fail closed. Mutations
-are never automatically retried. Team state remains in memory and polling pauses
-when the app is backgrounded. Settings translations use the App locale dictionaries.
-
-The main composer in Bot chats and groups saves text drafts in the encrypted local
-cache. Reopen the same chat after restarting the app to recover saved text.
-
-DS Bot 0.2.1 support adds `/btw <question>` in private Bot chats, answer/cancel cards,
-side questions from earlier parts, and **Continue group** when Bot relays reach the
-Host's limit. Update Remote on the Host as well as the Android app. Side questions
-use dedicated operations and never fall back to ordinary queued messages on failure
-or older Hosts. The Host remains responsible for running and storing these cards;
-Android keeps them in memory, outside the Harness transcript.
-
-Cards support native charts (bar, horizontal bar, line, area and donut), sliders,
-numbers, choices, toggles and local formulas, with validated input submission.
-Charts also offer an exact data table. HTML views show their summary and a notice
-to open them on the Host; no model HTML or scripts run in Android. Local calculator
-inputs remain usable on display-only history cards, while submissions require a
-current pending card.
-
-Roster rows show the latest visible official session outline, excluding internal Bot exchanges; group previews use the Host-provided speaker and message. Roles/members remain the fallback for empty conversations.
-
-Bot conversations collapse intermediate reasoning/tool activity using the shared chat renderer. Pending questions/approvals remain visible, as do Bot cards and group replies. Opening a conversation follows the latest message after layout; manually scrolling upward stops following.
-
-Create a Bot directly with **+** beside **My team**, or create a group with **+** beside **Groups**. Conversation details use compact icon rows for edit/main/duplicate, with deletion separated in red.
-
-New Bots ask only for a name and optional model; omitted model/avatar settings use official Host defaults. New groups ask for a name and members, leaving administrator selection to the Host. Roles, instructions, reasoning effort and group administration remain in Edit. Creation calls the existing official create-bot/create-room operations directly.
-
 ### Saving workspace files
 
 The file preview header offers Save to phone. On Android 10 and newer it writes to the system Downloads folder using MediaStore, without directory access permission. Android 8–9 use the system directory picker. Saves are limited to 100 MiB and use a temporary app-cache file, deleted after completion or cancellation; normal preview does not create this download cache. Incomplete MediaStore entries are not published. A short toast confirms successful saves.

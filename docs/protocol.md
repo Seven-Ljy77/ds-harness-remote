@@ -782,12 +782,8 @@ unary 调用随对端连接关闭一并取消）；超过 2 MiB 的请求（如�
 客户端自动切换至 `harness.remote.transfer.*` 分片传输（受有界传输上限约束，且客户端分片传输
 总预算额外留出分片上传余量）。
 
-Harness Remote 固定白名单允许 DS Bot 插件的 `dsBot/call` unary 调用与 `dsBot/feed` stream 订阅；
-不开放 `dsBot/*` 命名空间的其他方法，且严格区分 unary 与 stream（通过 `harness.remote.call`
-调用 `dsBot/feed` 或通过 `harness.remote.stream.open` 打开 `dsBot/call` 均以 `METHOD_NOT_ALLOWED`
-拒绝）。Host 必须启用 `ds-bot` 插件，原生 Gateway 的不可用或插件自身边界拒绝结果原样返回；
-`dsBot/call` 和 `plugin.route.call` 的 `api/bot` 共用 §16.4 的固定操作白名单、请求校验和响应脱敏规则。上游新增 channel 操作不会自动对远端开放。`dsBot/feed` 的队列背压由 DS Bot 负责。经由 `dsBot/call` 返回的成功响应同样会只读旁路喂给
-Host `HostAttentionTracker`，保持多端收件箱与盲信号一致。
+Harness Remote 白名单不包含 `dsBot/*` 命名空间：`dsBot/call` 与 `dsBot/feed` 无论经
+`harness.remote.call` 还是 `harness.remote.stream.open` 均以 `METHOD_NOT_ALLOWED` 拒绝。
 
 ### 16.1 Request
 
@@ -850,12 +846,11 @@ Host `HostAttentionTracker`，保持多端收件箱与盲信号一致。
 
 `plugin.route.call`（capability `plugin.route.v1`）把 Host 本机其他 DSH 插件的 HTTP 路由
 通过认证业务通道转发给远程 Client。Host 与 Client
-控制入口只接受 `route` 精确等于固定白名单中的 `api/bot`、`api/session/uploadFileBinary` 和 `plugin/git-worktree/worktree`；其他插件路径、官方
+控制入口只接受 `route` 精确等于固定白名单中的 `api/session/uploadFileBinary` 和 `plugin/git-worktree/worktree`；其他插件路径（含已移除的 `api/bot`）、官方
 Harness RPC 路径、路径规范化变体及 query 均以 `INVALID_MESSAGE` 拒绝，不进入本机
 Connection handler。不得通过该入口绕过 Harness Remote allowlist、Remote 设置限制或
-终端归属与输入权校验。`api/bot` 的 `body` 只允许 `{ endpoint, payload? }`，`payload` 为普通 JSON
-对象或 `null`（数组与原始值拒绝）；额外顶层字段拒绝。Host 在进入任何本机 carrier 前
-按 `endpoint` 执行编译期固定操作白名单，新增上游操作默认拒绝。
+终端归属与输入权校验。`api/session/uploadFileBinary` 的 `body` 只允许 `{ endpoint: 'image' | 'file', payload }`，
+`payload` 为固定附件字段（`sessionId`、可选 `name`、图片的 `mediaType` 与 base64 `data`），额外字段拒绝。
 
 `plugin/git-worktree/worktree` 只接受 `{ workspaceId, repoPath, branch, cutout?, name? }`。
 Host 从官方 `workspace/follow` 读取已注册工作区。Host 要求 `repoPath` 等于该工作区的主 Git 仓库根目录。
@@ -868,76 +863,17 @@ Host 只返回已验证的 `path` 和 `created`。远程工具调用 `workspace/
 远程工具用 `operationId` 保存创建结果。HTTP 500 等结果为 `unknown`，调用方不得自动重试。
 注册失败时，回执保留已知路径供用户检查。
 
-2026-12-04 对齐 [DS-Bot v0.4.6](https://github.com/Fei2411/DS-Bot/tree/v0.4.6)：
-暴露团队与会话相关命名 endpoint（含模型供应商（0.4.3 起的 `provider-detail`/`provider-save` 编辑）、密钥、连接器、IM、部分电脑/浏览器辅助动作、诊断、头像、分组、记忆编辑与 Side Chat），并保留旧 Host 兼容端点 `btw`、`btw-cancel`、`room-continue`、`bot-new-part`、`bot-open-part`，以及 `provider-models-save`（仅 DS-Bot <0.4.6 主机可用，0.4.6 起由 `provider-detail`/`provider-save` 取代，新版主机将其视为未分类端点并拒绝）。
-上游 0.4.5 起退役了 per-Bot 后台任务：`bot-move-to-background`、`bot-stop-task`、`bot-task-send` 在 0.4.5+ 主机上固定返回 `{ ok: false, error: { code: 'bot/unsupported' } }`（Client 应按错误码降级为提示，不匹配文案、不重试），`bot-task-read` 仍为遗留归档只读；旧主机上这些端点照常工作。
-精确清单见 `packages/plugin/src/plugin-route-bridge.ts` 的 `BOT_REMOTE_OPERATIONS`（由 `PluginRouteBridge` 与 `HarnessRemoteBridge` `dsBot/call` 共享）；
-独立上游快照见 `packages/plugin/tests/fixtures/ds-bot-v0.4.6-endpoints.json`（快照为上游 v0.4.6 `remote-endpoints.js` 的 `TEAM_ENDPOINTS` 减去 `dsh-update-install` 与 `push-register`/`push-unregister`，共 178 个端点，加上上述 6 个旧 Host 兼容端点）。
-安全与宿主专有端点（如 `dsh-update-install`、`phone-*`、大部分 `computer-*` 如截屏/键鼠抢占/系统权限/前置允许、本地 `folder-pick`、`browser-wait`/`browser-result`、`connector-import*`）不在远程白名单中，调用直接返回 `INVALID_MESSAGE`。
-- 请求归一化：`approval-answer` 的 `choice` 严格限制为 `'allow' | 'reject'`；`image` 禁止携带非空 `parent`；`set-prefs` 剥离 `css` 及桌面端外观键（`mode`、`uiFont`、`codeFont`、`fontSize`、`lineHeight`、`material`）。
-- 响应脱敏（200 JSON / `dsBot/call` 成功值）：`folders` 剥离 `data`；`state` 剥离 `userQuestions`、`sessionQueues`、`api`、`telemetryPrompt`、`releaseNotes`、`phone.pairing` 以及 `work.approvals[*].alwaysAllow`。
-其余已放行操作仅能通过既有认证 Remote 通道调用，业务校验由 DS-Bot 执行；不新增 HTTP 路径或通用 endpoint 通配符。
-原有消息/响应大小（`MAX_SECURE_MESSAGE_BYTES`）与固定 30 秒调用预算保持不变，超大图片或长操作仍受此边界限制；Client 可在支持的 `dsBot/call` 文件下载上按 `file-download-chunks` 能力分块拉取。
-这表示 Host 命名接口受控转发覆盖，不表示 Android 原生界面已支持所有功能。
-
-`group-rows { roomId, from, to?, anchor? }` 读取群聊账簿中某轮的行，`open` 表示该轮仍在增长；
-它也是轮次结束后仍能显示成员回复正文的唯一读取入口。该 operation 于 0.6.4 加入白名单：
-更早的 Remote Host 在进入本机 carrier 前即以 `INVALID_MESSAGE` 拒绝，`ds-bot` 0.3.1 及更早则
-返回 `{ ok: false, error: { code: "bot/not-found", message: "Unknown endpoint group-rows" } }`。
-Android 对两种拒绝都退回既有的 `room-progress`，不再匹配版本相关的错误文案；`room-progress`
-只返回仍在进行的轮次（Host 在轮次结束时删除该条目），因此降级路径只能在轮次进行中补齐行，
-已结束轮次继续依赖历史详情与本机缓存。`group-rows` 另带 `active`，表示群聊此刻是否在工作：
-最新一轮在下一条消息产生下一个锚点前始终 `open: true`，客户端据 `active: false` 停止轮询，
-旧 DS Bot 不返回该字段时仍只看 `open`。
-
-`view-reply` 转发 DS Bot 0.2.0 / 0.2.1 交互卡片的 `sessionId`、`viewId`、`action`、`values`，
-用于选择、确认、表单及 0.2.1 的 `submit` 提交；公式输入通过 `values.inputs` 传递。
-待答卡片身份、答案合法性及重复提交由 Host 上 DS Bot 原生
-handler 校验；Remote 保留既有认证、消息大小与超时边界，不重放提交。
-
-DS Bot 0.2.1 旁问：`btw { sessionId, text }` 返回卡片 ID，`btw-cancel { sessionId, id }`
-只取消该旁问；不调用 Harness interrupt。答案通过 `state.btwCards[botId]` 刷新，旧分段
-由 `earlier.btw` 返回，均不投影为 Harness 对话事件或写入本机历史。Android 在普通 `send`
-前识别精确的 `/btw` 命令；空问题、群聊或旧 Bot 不支持时保留草稿并拒绝，不降级为普通 Prompt。
-`room-continue { roomId }` 由原生 Host 恢复达到接力上限的群聊，Android 依据 `room.paused`
-展示继续入口；不在 Client 实现接力计数或重放。所有 mutation 继续遵循原有不自动重试规则。
-Android 卡片使用固定声明式 schema（已扩展支持 DS-Bot v0.4.1 图表与视图节点）和受限表达式解释器，支持本地计算与 SVG 图表；
-HTML 仅展示摘要和主机打开提示，不执行 HTML/脚本，不增加网络访问或通用 RPC。
-
-未知或未放行 endpoint 返回 `INVALID_MESSAGE`，浏览器兼容入口显示
-`remote-plugin/operation-not-allowed` 原生错误封装。
-
 ```json
-{ "params": { "route": "api/bot", "body": { "endpoint": "state", "payload": null } } }
+{ "params": { "route": "api/session/uploadFileBinary", "body": { "endpoint": "file", "payload": { "sessionId": "s-1", "name": "a.txt", "data": "aGk=" } } } }
 ```
 
-Result 为 `{ "status": number, "json": unknown }`，即本机路由的 HTTP 状态码与经上述规则脱敏后的 JSON
-响应体。请求与响应序列化后都不得超过 `MAX_SECURE_MESSAGE_BYTES`（`api/session/uploadFileBinary` 转传路径按传输上限校验）；单次调用超时 30s。
+Result 为 `{ "status": number, "json": unknown }`，即本机路由的 HTTP 状态码与 JSON
+响应体（worktree 结果另经上述路径校验）。请求与响应序列化后都不得超过 `MAX_SECURE_MESSAGE_BYTES`（`api/session/uploadFileBinary` 转传路径按传输上限校验）；单次调用超时 30s。
 Host 未注入本机路由服务时不得宣告 `plugin.route.v1`，此时 `plugin.route.call` 返回
 `FEATURE_NOT_SUPPORTED`。
 
-对于 `api/bot`，`PluginRouteBridge` 在注入了 `localDsBotCall` 且未处于 30s 终端不可用冷却期时，优先直调本机 `dsBot/call` RPC；仅当返回终端不可用错误码（`gateway/not-found`、`gateway/invocation-unavailable`、`METHOD_NOT_FOUND`）时切换 30s HTTP 冷却并回落到本地 HTTP / Shared Fetch 路径（非终端失败直接报错，不重放 mutation）。在 Shared Fetch 路径下，Host 优先通过官方 Connection 的 `createSharedFetchHandler('/api')` 调用已注册的本机 Fetch 路由；进入此处的 peer 已通过 Remote channel 的账号、信任与加密校验，无需 HTTP listener 或浏览器 Cookie，适用于 Desktop。仅旧版缺少该 carrier 时使用认证后的 loopback HTTP（401 仅当只读操作且重新换取 Cookie 成功时取消原响应体并重试一次）；不存在可用 carrier 时返回 503，未注册路由保留官方 404。
+`api/session/uploadFileBinary` 优先通过官方 Connection 的 `createSharedFetchHandler('/api')` 调用已注册的本机 Fetch 路由；进入此处的 peer 已通过 Remote channel 的账号、信任与加密校验，无需 HTTP listener 或浏览器 Cookie，适用于 Desktop。仅旧版缺少该 carrier 时使用认证后的 loopback HTTP；401 不重放上传（下次调用重新换取 Cookie）；不存在可用 carrier 时返回 503，未注册路由保留官方 404。
 `plugin/git-worktree/worktree` 是 webServer 路由。Host 只通过认证后的 loopback HTTP 调用它。Host 不重试创建请求。
-
-浏览器兼容入口在 Client bundle 注册时安装，仅拦截同源 `POST api/bot`（含文档代理前缀）。
-每次请求先通过本机控制接口读取当前 authority；控制 HTTP 请求必须使用官方
-`{ type: "client-request", rpcId, method, payload }`，响应按 `rpcId` 关联。只有明确的本地模式
-才调用原始本地路由；远程模式断线、缺少 capability 或当前使用 CodeX/ACP 会话目录时拒绝，
-不得回落到本地数据。成功 roster 或会话创建/更新响应发布前，Client 校验响应引用的
-Bot 当前/历史 Session、群聊及成员 Session、Agent Session 已存在于官方 Session 目录。
-Agent 的 roster ID 不作为 Session ID。目录缺少引用时通过公开 `sessions.refresh` 最多
-刷新两次（第一次可能加入创建前已在途的旧 baseline）；仍缺少 ID、刷新失败或没有可用
-刷新方法时拒绝发布。`phase=ready` 是官方目录单调的初始化状态，不代表本次刷新成功；
-不能仅据此发布新 ID。已可解析的 Session 无需额外刷新，无 roster 的 `state.unchanged`
-响应不引入新 Session。不创建另一套 Session 实例或写入持久化。以上属于 DS Bot 的
-兼容入口，不代表任意插件前端已完成适配。
-
-该兼容入口的拒绝使用 DS Bot 原生的 HTTP 200 + `{ ok: false, error: { code, message,
-details } }`；这不是调用成功，Client 必须读取 `ok`。断线、Host 缺少路由能力、CodeX/ACP
-catalog、Host 未注册 `api/bot`（404）、Host carrier 不可用（503）及 Session catalog
-未就绪分别返回固定错误码与安全说明，不以统一 HTTP 502 隐藏原因。取消仍拒绝 fetch。
-Host 的 Bot/Agent 界面模式仅为页面本地偏好，不影响 `api/bot` 的注册；Host 需在连接的
-同一 DSH 实例/profile 中启用 `ds-bot`。
 
 ## 17. Capability
 
@@ -993,12 +929,7 @@ CodeX 口径 `input_tokens` 含缓存读/写，未缓存值由差值得出）与
 解析失败的畸形帧静默忽略，不产生错误或降级。ACP 后端沿用既有 `contextPressure`
 投影与事件级 usage；两 key 均不改变任何 RPC 方法或线格式。
 
-普通工具正文的默认摘要在 512 字符截断；但已识别的 DS Bot 群聊轮次载荷
-（`{"replies":[...],"passed":N}`）属于会话正文而非工具诊断，改为**有界结构化保留**：
-只保留 `replies` 条目的原语字段、原始顺序、每条正文上限、条目上限与单条投影上限，
-发生裁剪时在顶层追加 `"truncated":true`。输出仍是合法 `{"replies":[...]}`，未升级的
-Client 仍可解析；整个投影另有文档级预算，保证 `session/follow` snapshot（无 transfer 兜底）
-远低于安全帧上限。无法解析、空 `replies` 或非该形状的正文继续走 512 字符摘要。
+普通工具正文的默认摘要在 512 字符截断。
 精简投影是只读的，不修改原始记录，也不改变错误状态。
 
 ACP 的 `agent.acp.v1` / `agent.acp.transfer.v1` 及 `agent.acp.<backend>.v1` 声明表示
@@ -2367,7 +2298,7 @@ carrier, including its Worker or shell-specific upload transport. In Remote mode
 with body `{ endpoint: "image", payload: { sessionId, mediaType, name?, data } }`
 for images, or `{ endpoint: "file", payload: { sessionId, name?, data } }` for
 ordinary files, including empty files.
-`data` is base64; PNG/JPEG/WebP/GIF are accepted. This local control operation does not expose the upload path through the encrypted Bot route allowlist. The Client runtime routes
+`data` is base64; PNG/JPEG/WebP/GIF are accepted. This local control operation does not expose a caller-selected filesystem path. The Client runtime routes
 attachments through the dedicated `remoteUploads/upload` Harness Remote endpoint
 (`remoteImages/upload` remains an alias),
 using the existing ordered `harness.remote.transfer.*` protocol for oversized
@@ -2506,7 +2437,7 @@ Opening another session on this connection replaces the first. `dsh.web.lan.dire
 
 当 Host 在 `harness.transport.describe` 中宣告 `attention.inbox.v1` 时，仅允许在已认证 Noise 加密隧道内调用下列方法（严禁暴露在 Control WS 或 Server REST）：
 
-- `attention.list`（入参 `{}`）：返回 `{ revision, digest, items }`。`items` 最多 `64` 条（`MAX_ATTENTION_ITEMS`）；每条 `AttentionItem` 包含稳定去重键 `id`（≤256）、`backend`（`'harness' | 'codex' | 'acp' | 'ds-bot'`）、可选 `acpAdapter`（≤64）、`mode`（`'agent' | 'bot'`）、可选 `workspaceId`（≤256）与 `workspaceLabel`（≤160）、`sessionId`（≤256）、`sessionTitle`（≤160，`MAX_ATTENTION_TITLE_CHARS`）、`status`（`'waiting_approval' | 'waiting_question' | 'running' | 'failed_unread' | 'completed_unread'`）、可选 `summary`（≤120，`MAX_ATTENTION_SUMMARY_CHARS`）、可选 `detachedExpiresAt`（审批断线宽限截止 epoch ms）与 `updatedAt`。
+- `attention.list`（入参 `{}`）：返回 `{ revision, digest, items }`。`items` 最多 `64` 条（`MAX_ATTENTION_ITEMS`）；每条 `AttentionItem` 包含稳定去重键 `id`（≤256）、`backend`（`'harness' | 'codex' | 'acp'`）、可选 `acpAdapter`（≤64）、`mode`（`'agent'`）、可选 `workspaceId`（≤256）与 `workspaceLabel`（≤160）、`sessionId`（≤256）、`sessionTitle`（≤160，`MAX_ATTENTION_TITLE_CHARS`）、`status`（`'waiting_approval' | 'waiting_question' | 'running' | 'failed_unread' | 'completed_unread'`）、可选 `summary`（≤120，`MAX_ATTENTION_SUMMARY_CHARS`）、可选 `detachedExpiresAt`（审批断线宽限截止 epoch ms）与 `updatedAt`。
 - `attention.follow`（入参 `{ enabled?: boolean }`，默认 `true`；`enabled: false`、`attention.unfollow` `{}` 或连接断开停止推送）：返回初始 `{ revision, digest, items }`（`AttentionListResult`），并在当前认证连接上通过 `attention.follow.event` 事件持续推送 `AttentionFollowEvent`（`{ type: 'snapshot', revision, digest, items }` | `{ type: 'upsert', revision, digest, item }` | `{ type: 'remove', revision, digest, itemId }`）。
 - `attention.resolveToken`（入参 `{ token }`，必须匹配 `/^[a-f0-9]{32}$/`）：在加密隧道内将盲令牌解析为 `AttentionTarget`（`{ kind: 'session', backend, acpAdapter?, mode, workspaceId?, sessionId, itemId? }`；令牌过期、已处理或不存在时安全降级返回 `{ kind: 'inbox' }`）。
 - `attention.ackUnread`（入参 `{ itemIds: string[] }`，最多 64 项）：标记对应未读完成/失败条目已读，返回 `{ ok: true, revision }`。

@@ -9,11 +9,11 @@ import {
 import { createRemoteWorkspaceAction } from '../src/client/workspaces.js'
 import type { ClientReact } from '../src/client/types.js'
 
-const [nativeSelector, dsBotSelector] = accountRowSelectors
+const [nativeSelector] = accountRowSelectors
 
 // Minimal DOM stand-in: the anchoring code only needs element creation, child
 // list mutation, class names, layout and selector lookup. `querySelectorAll`
-// resolves the two registered selector strings, so each scenario declares which
+// resolves the registered selector strings, so each scenario declares which
 // anchors the page currently exposes.
 class FakeElement {
   children: FakeElement[] = []
@@ -139,13 +139,13 @@ afterEach(() => {
 })
 
 describe('compact sidebar account entry anchoring', () => {
-  it('attaches to the DS-Bot account row that replaced the host settings shell', async () => {
+  it('attaches to the native host account row', async () => {
     await runScenarios([{
-      name: 'DS-Bot .bt-settings-row is accepted as the anchor',
+      name: 'native triggerRow is accepted as the anchor',
       run: () => {
         const { root, rows, document } = setup()
-        const row = accountRow(root, 'bt-settings-row')
-        rows.set(dsBotSelector, [row])
+        const row = accountRow(root, 'VOzbGW_triggerRow')
+        rows.set(nativeSelector, [row])
         const containers = collector()
         mountAccountEntry(containers.attach)
         expect(findAccountRow(document as unknown as ParentNode)).toBe(row)
@@ -156,37 +156,16 @@ describe('compact sidebar account entry anchoring', () => {
     }])
   })
 
-  it('keeps the native trigger row first and skips a row that is not laid out', async () => {
-    await runScenarios([
-      {
-        name: 'native triggerRow wins when both anchors exist',
-        run: () => {
-          const { root, rows, document } = setup()
-          const native = accountRow(root, 'VOzbGW_triggerRow')
-          const dsBot = accountRow(root, 'bt-settings-row')
-          rows.set(nativeSelector, [native])
-          rows.set(dsBotSelector, [dsBot])
-          expect(findAccountRow(document as unknown as ParentNode)).toBe(native)
-          const containers = collector()
-          mountAccountEntry(containers.attach)
-          expect(containers.host.parentElement).toBe(native)
-        },
+  it('skips a native row that is not laid out', async () => {
+    await runScenarios([{
+      name: 'a collapsed native row is not an anchor',
+      run: () => {
+        const { root, rows, document } = setup()
+        const native = accountRow(root, 'VOzbGW_triggerRow', false)
+        rows.set(nativeSelector, [native])
+        expect(findAccountRow(document as unknown as ParentNode)).toBeNull()
       },
-      {
-        name: 'a collapsed native row falls through to DS-Bot',
-        run: () => {
-          const { root, rows, document } = setup()
-          const native = accountRow(root, 'VOzbGW_triggerRow', false)
-          const dsBot = accountRow(root, 'bt-settings-row')
-          rows.set(nativeSelector, [native])
-          rows.set(dsBotSelector, [dsBot])
-          expect(findAccountRow(document as unknown as ParentNode)).toBe(dsBot)
-          const containers = collector()
-          mountAccountEntry(containers.attach)
-          expect(containers.host.parentElement).toBe(dsBot)
-        },
-      },
-    ])
+    }])
   })
 
   it('re-anchors into a remounted row without duplicating the entry', async () => {
@@ -194,17 +173,17 @@ describe('compact sidebar account entry anchoring', () => {
       name: 'settings shell remount moves the single host node',
       run: () => {
         const { root, rows } = setup()
-        const first = accountRow(root, 'bt-settings-row')
+        const first = accountRow(root, 'VOzbGW_triggerRow')
         const area = first.parentElement!
-        rows.set(dsBotSelector, [first])
+        rows.set(nativeSelector, [first])
         const containers = collector()
         mountAccountEntry(containers.attach)
         expect(containers.host.parentElement).toBe(first)
 
-        const next = new FakeElement('div', 'bt-settings-row')
+        const next = new FakeElement('div', 'VOzbGW_triggerRow')
         area.append(next)
         first.remove()
-        rows.set(dsBotSelector, [next])
+        rows.set(nativeSelector, [next])
         FakeObserver.flush()
 
         expect(containers.attached).toHaveLength(1)
@@ -220,8 +199,8 @@ describe('compact sidebar account entry anchoring', () => {
       name: 'a dropped node is re-appended once',
       run: () => {
         const { root, rows } = setup()
-        const row = accountRow(root, 'bt-settings-row')
-        rows.set(dsBotSelector, [row])
+        const row = accountRow(root, 'VOzbGW_triggerRow')
+        rows.set(nativeSelector, [row])
         const containers = collector()
         mountAccountEntry(containers.attach)
         const host = containers.host
@@ -242,21 +221,21 @@ describe('compact sidebar account entry anchoring', () => {
       name: 'losing the anchor keeps the standard entry usable',
       run: () => {
         const { root, rows } = setup()
-        const row = accountRow(root, 'bt-settings-row')
+        const row = accountRow(root, 'VOzbGW_triggerRow')
         const area = row.parentElement!
-        rows.set(dsBotSelector, [row])
+        rows.set(nativeSelector, [row])
         const containers = collector()
         mountAccountEntry(containers.attach)
         const host = containers.host
 
         row.remove()
-        rows.set(dsBotSelector, [])
+        rows.set(nativeSelector, [])
         FakeObserver.flush()
         expect(containers.calls).toEqual([host, null])
 
-        const again = new FakeElement('div', 'bt-settings-row')
+        const again = new FakeElement('div', 'VOzbGW_triggerRow')
         area.append(again)
-        rows.set(dsBotSelector, [again])
+        rows.set(nativeSelector, [again])
         FakeObserver.flush()
         expect(containers.calls).toEqual([host, null, host])
         expect(again.children).toEqual([host])
@@ -289,9 +268,9 @@ describe('compact sidebar account entry anchoring', () => {
       name: 'unmount leaves no host node behind',
       run: () => {
         const { root, rows } = setup()
-        const row = accountRow(root, 'bt-settings-row')
+        const row = accountRow(root, 'VOzbGW_triggerRow')
         const area = row.parentElement!
-        rows.set(dsBotSelector, [row])
+        rows.set(nativeSelector, [row])
         const containers = collector()
         const dispose = mountAccountEntry(containers.attach)
         const host = containers.host
@@ -300,9 +279,9 @@ describe('compact sidebar account entry anchoring', () => {
         expect(host.parentElement).toBeNull()
         expect(row.children).toHaveLength(0)
 
-        const late = new FakeElement('div', 'bt-settings-row')
+        const late = new FakeElement('div', 'VOzbGW_triggerRow')
         area.append(late)
-        rows.set(dsBotSelector, [late])
+        rows.set(nativeSelector, [late])
         FakeObserver.flush()
         expect(late.children).toHaveLength(0)
       },
@@ -372,13 +351,13 @@ function findElement(node: any, predicate: (node: any) => boolean): any {
 }
 
 describe('compact sidebar entry rendering', () => {
-  it('portals the compact entry into the DS-Bot row instead of the standard footer entry', async () => {
+  it('portals the compact entry into the account row instead of the standard footer entry', async () => {
     await runScenarios([{
-      name: 'DS-Bot row receives the compact button and the standard entry disappears',
+      name: 'account row receives the compact button and the standard entry disappears',
       run: () => {
         const { root, rows } = setup()
-        const row = accountRow(root, 'bt-settings-row')
-        rows.set(dsBotSelector, [row])
+        const row = accountRow(root, 'VOzbGW_triggerRow')
+        rows.set(nativeSelector, [row])
         const shim = createReactShim()
         const { React, unmount } = shim
         const portal = vi.fn((children: unknown, container: Element) => ({ children, container }))

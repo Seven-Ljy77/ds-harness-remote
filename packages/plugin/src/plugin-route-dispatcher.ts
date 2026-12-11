@@ -5,19 +5,6 @@ export interface PluginRouteConnectionLike {
   authenticatedUrl?(baseUrl: string): string
 }
 
-const READ_ONLY_BOT_ENDPOINTS = new Set([
-  'state', 'hello', 'models', 'efforts', 'providers', 'local-agents',
-  'folders', 'folder-list', 'schedules', 'usage', 'usage-summary',
-  'memory-view', 'memory-history', 'chat', 'room-chat', 'group-rows',
-  'room-progress', 'earlier', 'notices', 'avatar', 'avatar-library',
-])
-
-function isReadOnlyBotRoute(route: string, body: unknown): boolean {
-  if (route !== 'api/bot' || typeof body !== 'object' || body === null) return false
-  const endpoint = (body as { endpoint?: unknown }).endpoint
-  return typeof endpoint === 'string' && READ_ONLY_BOT_ENDPOINTS.has(endpoint)
-}
-
 /** Resolve lazily: Connection may activate after the Remote plugin. */
 export function createPluginRouteDispatcher(
   readConnection: () => PluginRouteConnectionLike | undefined,
@@ -67,18 +54,8 @@ export function createPluginRouteDispatcher(
         cookie = await authenticateCookie()
       }
       response = await postFallback()
-      if (response.status === 401) {
-        cookie = undefined
-        if (isReadOnlyBotRoute(route, body)) {
-          const refreshedCookie = await authenticateCookie()
-          if (refreshedCookie !== undefined) {
-            cookie = refreshedCookie
-            await response.body?.cancel()
-            response = await postFallback()
-            if (response.status === 401) cookie = undefined
-          }
-        }
-      }
+      // Mutating uploads/worktrees are never replayed after a 401; the next call re-authenticates.
+      if (response.status === 401) cookie = undefined
     }
     const text = await response.text()
     let json: unknown = null

@@ -268,7 +268,7 @@ describe('ClientControl', () => {
         run: async () => {
           const { context } = createMockContext()
           const control = new ClientControl(context)
-          const res = await control.handleControl('plugin.route', { route: 'api/bot', body: ['not-an-object'] }, signal)
+          const res = await control.handleControl('plugin.route', { route: 'plugin/git-worktree/worktree', body: ['not-an-object'] }, signal)
           expect(res).toMatchObject({
             ok: false,
             error: { message: 'A plugin route body object is required.', details: { remoteCode: 'INVALID_MESSAGE' } },

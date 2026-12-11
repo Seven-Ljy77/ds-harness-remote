@@ -177,4 +177,4 @@ node scripts/verify-packed-webrtc.mjs
 ## 版本发布与许可证
 
 - **维护者发布**：正式版本号升级、npm 发布、GitHub Release、Docker 镜像与 Android APK 均由维护者在上游仓库通过 `v*` tag 和 [`.github/workflows/release.yml`](.github/workflows/release.yml) 统一执行。普通功能或修复 PR 请勿擅自修改各包版本号或在根目录执行 `npm publish`。
-- **开源协议**：本仓库采用 [MIT License](LICENSE)（`Copyright (c) 2026 DSH Remote contributors`）。部分引入的上游组件保留原有协议（例如 [`packages/app-core/src/vendor/ds-bot/`](packages/app-core/src/vendor/ds-bot/README.md) 遵循 Apache-2.0）。
+- **开源协议**：本仓库采用 [MIT License](LICENSE)（`Copyright (c) 2026 DSH Remote contributors`）。

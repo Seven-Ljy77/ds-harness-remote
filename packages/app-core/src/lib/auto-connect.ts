@@ -19,7 +19,6 @@ export interface StartupAutoConnectInput {
   resumeConversation: boolean
   lastBrowse?: { scope: string; deviceId: string; sessionId: string }
   lastConnectedDeviceId?: string
-  hostModes?: Readonly<Record<string, 'agent' | 'bot'>>
   scopeForDevice: (device: RemoteDevice) => string
 }
 
@@ -44,9 +43,7 @@ export function resolveStartupAutoConnect(input: StartupAutoConnectInput): Start
       && input.scopeForDevice(candidate) === scope
     ))
     if (device !== undefined) {
-      return input.hostModes?.[scope] === 'bot'
-        ? { kind: 'connect', device }
-        : { kind: 'connect', device, sessionId }
+      return { kind: 'connect', device, sessionId }
     }
   }
 

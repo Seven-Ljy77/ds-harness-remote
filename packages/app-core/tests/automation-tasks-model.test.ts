@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { runScenarios } from '../../../scripts/test-scenarios.mjs'
 
-import type { BotState } from '../src/services/bot-catalog'
 import type { RemoteSession, ScheduleCatalogEntry, WorkspaceView } from '../src/types'
 import {
   buildCreateTaskRequest,
@@ -142,39 +141,19 @@ describe('presetToKind', () => {
 })
 
 describe('mergeAvailableSessions & resolveDefaultTargetSessionId', () => {
-  it('filters out non-harness backends, prepends unique DS-Bot bots and rooms, and deduplicates sessionIds', () => {
+  it('keeps only harness sessions for automation targets', () => {
     const sessions: RemoteSession[] = [
       makeSession({ sessionId: 'sess-native', backend: 'harness' }),
       makeSession({ sessionId: 'sess-default' }),
       makeSession({ sessionId: 'sess-external-direct', backend: 'codex' }),
       makeSession({ sessionId: 'sess-external-ws' }),
-      makeSession({ sessionId: 'bot-sess-1', title: 'Already Listed Bot' }),
     ]
     const workspaces: WorkspaceView[] = [
       makeWorkspace({ workspaceId: 'ws-native', sessionIds: ['sess-native', 'sess-default'], backend: 'harness' }),
       makeWorkspace({ workspaceId: 'ws-ext', sessionIds: ['sess-external-ws'], backend: 'claude' }),
     ]
-    const botTeamState = {
-      bots: [
-        { id: 'b1', name: 'OpsBot', sessionId: 'bot-sess-1' },
-        { id: 'b2', name: 'ReleaseBot', sessionId: 'bot-sess-2' },
-      ],
-      rooms: [
-        { id: 'r1', name: 'Standup', sessionId: 'room-sess-1' },
-        { id: 'r2', name: 'Duplicate', sessionId: 'bot-sess-2' },
-      ],
-    } as unknown as BotState
-
-    const merged = mergeAvailableSessions(sessions, workspaces, botTeamState, 12345)
-    expect(merged.map(s => s.sessionId)).toEqual([
-      'bot-sess-2',
-      'room-sess-1',
-      'sess-native',
-      'sess-default',
-      'bot-sess-1',
-    ])
-    expect(merged[0]).toMatchObject({ title: 'DS-Bot · ReleaseBot', updatedAt: 12345 })
-    expect(merged[1]).toMatchObject({ title: 'DS-Bot · Standup', updatedAt: 12345 })
+    const merged = mergeAvailableSessions(sessions, workspaces)
+    expect(merged.map(s => s.sessionId)).toEqual(['sess-native', 'sess-default'])
   })
 
   it('prefers harness selectedSession and falls back to the first available session', async () => {
@@ -228,28 +207,17 @@ describe('filterAndSortTasks', () => {
 })
 
 describe('sessionLabel', () => {
-  const botTeamState = {
-    bots: [{ id: 'bot-id', name: 'Helper', sessionId: 'bot-main', parts: ['bot-part-1'] }],
-    rooms: [{ id: 'room-id', name: 'WarRoom', sessionId: 'room-main', ownParts: ['room-part-1'] }],
-  } as unknown as BotState
-
-  it('resolves DS-Bot bots/rooms by sessionId, part id, or entity id and falls back to short id', async () => {
-    const cases: Array<{ name: string; id: string; title: string | null | undefined; state: BotState | undefined; expected: string }> = [
-      { name: 'bot sessionId', id: 'bot-main', title: null, state: botTeamState, expected: 'DS-Bot · Helper' },
-      { name: 'bot part id', id: 'bot-part-1', title: null, state: botTeamState, expected: 'DS-Bot · Helper' },
-      { name: 'bot entity id', id: 'bot-id', title: null, state: botTeamState, expected: 'DS-Bot · Helper' },
-      { name: 'room sessionId', id: 'room-main', title: null, state: botTeamState, expected: 'DS-Bot · WarRoom' },
-      { name: 'room part id', id: 'room-part-1', title: null, state: botTeamState, expected: 'DS-Bot · WarRoom' },
-      { name: 'room entity id', id: 'room-id', title: null, state: botTeamState, expected: 'DS-Bot · WarRoom' },
-      { name: 'human title preserved', id: '1234567890abcdef', title: 'Release Chat', state: undefined, expected: 'Release Chat' },
-      { name: 'title equal to id falls back to last 8 chars', id: '1234567890abcdef', title: '1234567890abcdef', state: undefined, expected: '90abcdef' },
-      { name: 'missing title falls back to last 8 chars', id: '1234567890abcdef', title: undefined, state: undefined, expected: '90abcdef' },
+  it('keeps human titles and falls back to the short session id', async () => {
+    const cases: Array<{ name: string; id: string; title: string | null | undefined; expected: string }> = [
+      { name: 'human title preserved', id: '1234567890abcdef', title: 'Release Chat', expected: 'Release Chat' },
+      { name: 'title equal to id falls back to last 8 chars', id: '1234567890abcdef', title: '1234567890abcdef', expected: '90abcdef' },
+      { name: 'missing title falls back to last 8 chars', id: '1234567890abcdef', title: undefined, expected: '90abcdef' },
     ]
 
     await runScenarios(
-      cases.map(({ name, id, title, state, expected }) => ({
+      cases.map(({ name, id, title, expected }) => ({
         name,
-        run: () => expect(sessionLabel(id, title, state)).toBe(expected),
+        run: () => expect(sessionLabel(id, title)).toBe(expected),
       })),
     )
   })

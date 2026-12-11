@@ -3,7 +3,6 @@ import { strings } from '../locales/i18n'
 import { resolveSessionDisplayTitle } from '../screens/session-title'
 import { AppState, Platform } from 'react-native'
 import { deriveLegacyAttentionItems, useAttentionStore } from '../state/attention-store'
-import { useBotTeamStore } from '../state/bot-store'
 import { useAppStore } from '../state/store'
 import type { AgentBackend } from '../types'
 import { browseKey, browseScope, getHandoffOrigin, useBrowseMemory, updateBrowseEntry, saveBrowseCatalog, browsePreference, flushBrowseMemory } from './browse-memory'
@@ -34,7 +33,6 @@ export function backendBadge(backend?: string): string {
     case 'pi': return 'P'
     case 'cursor': return 'U'
     case 'antigravity': return 'A'
-    case 'ds-bot': return 'B'
     default: return 'D'
   }
 }
@@ -303,17 +301,13 @@ export function startBrowseTracking(): () => void {
         sessionLifecycles: state.sessionLifecycles,
         messages: state.messages,
         workspaces: state.workspaces,
-        botState: useBotTeamStore.getState().state,
         completedSessionIds,
         handoffOrigins: memory.handoffOrigins?.[scope],
       })
     }
 
     const latestAttention = useAttentionStore.getState()
-    const activeMode = memory.hostModes?.[scope] === 'bot' ? 'bot' : 'agent'
-    const activeSessionId = activeMode === 'bot'
-      ? useBotTeamStore.getState().session?.sessionId ?? selected?.sessionId
-      : selected?.sessionId
+    const activeSessionId = selected?.sessionId
 
     void liveSurface.sync({
       hostId: device.deviceId,
@@ -322,7 +316,7 @@ export function startBrowseTracking(): () => void {
       appState: AppState.currentState,
       notificationsEnabled: memory.notifications,
       activeSessionId,
-      activeMode,
+      activeMode: 'agent',
       localRunningItem: () => {
         const sessions = state.sessions.filter(session =>
           state.sessionLifecycles?.[session.sessionId]?.running === true
@@ -340,7 +334,7 @@ export function startBrowseTracking(): () => void {
       digest: latestAttention.digest,
       shouldNotifyItem: latestAttention.supported
         ? undefined
-        : item => item.mode === 'bot' || watchedSessions.has(item.sessionId),
+        : item => watchedSessions.has(item.sessionId),
     })
   }
 
@@ -384,7 +378,6 @@ export function startBrowseTracking(): () => void {
   const unsubscribePreferences = useBrowseMemory.subscribe((next, prev) => {
     if (next.notifications !== prev.notifications) observe()
   })
-  const unsubscribeBot = useBotTeamStore.subscribe(scheduleObserve)
   const unsubscribeAttention = useAttentionStore.subscribe((next, prev) => {
     if (next.items !== prev.items || next.digest !== prev.digest || next.supported !== prev.supported) {
       if (!disposed) observe()
@@ -406,7 +399,6 @@ export function startBrowseTracking(): () => void {
     if (heartbeat !== undefined) clearInterval(heartbeat)
     disposed = true
     unsubscribeApp()
-    unsubscribeBot()
     unsubscribePreferences()
     unsubscribeAttention()
     background.remove()

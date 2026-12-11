@@ -47,22 +47,8 @@ function safeGetService(ctx: DshWebContextLike | undefined, name: string): unkno
   }
 }
 
-function hasMountedPlugin(ctx: DshWebContextLike | undefined, pluginName: string): boolean {
-  if (ctx?.registry === undefined) return false
-  try {
-    for (const fiber of ctx.registry.values()) {
-      if (fiber?.name === pluginName) return true
-    }
-  } catch {
-    return false
-  }
-  return false
-}
-
 function hasWebGuiSurface(ctx: DshWebContextLike, rootCtx?: DshWebContextLike): boolean {
   return Boolean(safeGetService(ctx, 'webApp') ?? safeGetService(rootCtx, 'webApp'))
-    || hasMountedPlugin(ctx, 'dsbot-engine')
-    || hasMountedPlugin(rootCtx, 'dsbot-engine')
 }
 
 function isValidEntryUrl(url: URL, origin: URL): boolean {

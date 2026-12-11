@@ -6,7 +6,6 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Animated,
-  BackHandler,
   DeviceEventEmitter,
   Easing,
   FlatList,
@@ -51,7 +50,6 @@ import { sessionImageLimits } from './chat-images'
 import type { CustomPrompt } from '../services/storage'
 import { BUILT_IN_PROMPTS } from '../services/storage'
 import type { ChatSection } from '../state/message-helpers'
-import { isKnownBotSessionId, useBotTeamStore } from '../state/bot-store'
 import { chatImageConnectionGeneration, requireConnectionRpc, requireSessionTools, sessionChatImageLoader, useAppStore } from '../state/store'
 import { type UiArtifact } from '../state/ui-artifacts'
 import type {
@@ -150,12 +148,10 @@ import { useChatMentions } from './chat/use-chat-mentions'
 import { useChatPrompts } from './chat/use-chat-prompts'
 import { useChatScroll } from './chat/use-chat-scroll'
 import { useChatTranscript } from './chat/use-chat-transcript'
-import { BotModeScreen } from './bot-mode-screen'
 import { useLiveSessionStatus } from './device-screens'
 import { HostSessionsDrawer } from './host-sessions-drawer'
 import { PluginsModal } from './plugins-modal'
-import { ReferenceChatModal, ReferencedChatPills } from './bot/reference-chat-modal'
-import type { ReferenceChatCandidate } from './bot/at-menu'
+import { ReferenceChatModal, ReferencedChatPills, type ReferenceChatCandidate } from './chat/reference-chat'
 import { SessionToolsPanel, type SessionToolsMode } from './session-tools-panel'
 import { FileViewerModal } from './workspace-file-viewer'
 
@@ -171,7 +167,6 @@ const EMPTY_TURN_DIFFS: WorkspaceGitTurnSummary[] = []
 /** Hard cap mirroring the largest backend prompt budget (ACP/CodeX 256 KiB). */
 const LONG_DRAFT_MAX = 256_000
 const NOOP = () => {}
-const FALSE_REF: RefObject<boolean> = { current: false }
 
 function useEdgeSwipeOpen(
   splitNav: boolean,
@@ -242,58 +237,6 @@ function LazySheetHost({ visible, render }: { visible: boolean; render: () => Re
   return <>{render()}</>
 }
 
-function BotChatImageProvider({ hostId, connected, children }: {
-  hostId: string | undefined
-  connected: boolean
-  children: ReactNode
-}) {
-  const session = useAppStore(state => state.selectedSession)
-  const imageGeneration = chatImageConnectionGeneration()
-  const imageLoader = useMemo(
-    () => session === undefined || !connected ? undefined : sessionChatImageLoader(session),
-    [session?.sessionId, session?.backend, hostId, imageGeneration, connected],
-  )
-  return <ChatImageProvider value={imageLoader}>{children}</ChatImageProvider>
-}
-
-function BotModeBackHandler({
-  active,
-  splitNav,
-  drawerOpenRef,
-  drawerBackRef,
-  onOpenSessionsDrawer,
-  onBack,
-}: {
-  active: boolean
-  splitNav: boolean
-  drawerOpenRef: RefObject<boolean>
-  drawerBackRef: RefObject<(() => boolean) | undefined>
-  onOpenSessionsDrawer: () => void
-  onBack: () => void
-}) {
-  const latestRef = useRef({ active, splitNav, onOpenSessionsDrawer, onBack })
-  latestRef.current = { active, splitNav, onOpenSessionsDrawer, onBack }
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      const { active: isActive, splitNav: isSplit, onOpenSessionsDrawer: openDrawer, onBack: leave } = latestRef.current
-      if (!isActive) return false
-      if (!isSplit && drawerOpenRef.current) {
-        return drawerBackRef.current?.() ?? false
-      }
-      if (!isSplit && !drawerOpenRef.current) {
-        Keyboard.dismiss()
-        openDrawer()
-        return true
-      }
-      Keyboard.dismiss()
-      leave()
-      return true
-    })
-    return () => subscription.remove()
-  }, [drawerOpenRef, drawerBackRef])
-  return null
-}
-
 export function ChatScreen({
   active = true,
   suppressAutoSelect = false,
@@ -306,13 +249,9 @@ export function ChatScreen({
   onOpenAttentionInbox,
   onOpenSettings,
   onOpenAbout,
-  botMode = false,
   externalOpenRevision,
   inboundSharePickRevision,
   inboundSharePickPhase = 'idle',
-  botConversationId,
-  onBotModeChange,
-  onSelectBot,
 }: {
   active?: boolean
   suppressAutoSelect?: boolean
@@ -325,13 +264,9 @@ export function ChatScreen({
   onOpenAttentionInbox?: () => void
   onOpenSettings?: () => void
   onOpenAbout?: () => void
-  botMode?: boolean
   externalOpenRevision?: number
   inboundSharePickRevision?: number
   inboundSharePickPhase?: InboundSharePickPhase
-  botConversationId?: string
-  onBotModeChange?: (botMode: boolean) => void
-  onSelectBot?: (id?: string) => void
 }) {
   const styles = useThemedStyles(createStyles)
   const { splitNav, width } = useResponsiveLayout()
@@ -374,10 +309,6 @@ export function ChatScreen({
   onOpenSettingsRef.current = onOpenSettings
   const onOpenAboutRef = useRef(onOpenAbout)
   onOpenAboutRef.current = onOpenAbout
-  const onBotModeChangeRef = useRef(onBotModeChange)
-  onBotModeChangeRef.current = onBotModeChange
-  const onSelectBotRef = useRef(onSelectBot)
-  onSelectBotRef.current = onSelectBot
 
   const markConversationChosen = useCallback(() => setDrawerSwipeUnlocked(true), [])
 
@@ -444,15 +375,6 @@ export function ChatScreen({
   const stableOnOpenWorkspaces = useCallback((focusWorkspaceKey?: string) => onOpenWorkspacesRef.current?.(focusWorkspaceKey), [])
   const stableOnOpenHostSwitcher = useCallback(() => onOpenHostSwitcherRef.current?.(), [])
   const stableOnOpenAbout = useCallback(() => onOpenAboutRef.current?.(), [])
-  const stableOnBotModeChange = useCallback((nextBotMode: boolean) => onBotModeChangeRef.current?.(nextBotMode), [])
-  const handleBotSelect = useCallback((id?: string) => onSelectBotRef.current?.(id), [])
-  const handleBotDeviceInfo = useCallback(() => onOpenDeviceInfoRef.current?.(), [])
-  const handleBotMore = useCallback(() => onOpenSettingsRef.current?.(), [])
-
-  const handleDrawerSelectBot = useCallback((id: string) => {
-    markConversationChosen()
-    onSelectBotRef.current?.(id)
-  }, [markConversationChosen])
   const handleDrawerOpenDeviceInfo = useCallback(() => {
     Keyboard.dismiss()
     onOpenDeviceInfoRef.current?.()
@@ -515,7 +437,6 @@ export function ChatScreen({
       confirmShareSessionTarget(next.sessionId)
     }
     const pending = useAppStore.getState().openSession(next)
-    onBotModeChangeRef.current?.(false)
     const visible = useAppStore.getState().selectedSession?.sessionId === next.sessionId
     if (!splitNavRef.current && visible) {
       scheduleOverlayDrawerClose(seq)
@@ -534,12 +455,6 @@ export function ChatScreen({
     // 1. Session reference navigation: dsh-session:<base64url>
     const targetSessionId = decodeSessionMentionUri(href)
     if (targetSessionId !== undefined) {
-      const matchedBot = useBotTeamStore.getState().state?.bots.find(entry => entry.sessionId === targetSessionId)
-      if (matchedBot !== undefined) {
-        onBotModeChangeRef.current?.(true)
-        onSelectBotRef.current?.(matchedBot.id)
-        return
-      }
       const storeState = useAppStore.getState()
       const targetSession = storeState.sessions.find(candidate => candidate.sessionId === targetSessionId)
       if (targetSession !== undefined) {
@@ -557,27 +472,6 @@ export function ChatScreen({
     openFileLinkRef.current?.(path)
   }, [])
 
-  const switchToAgentMode = useCallback(() => {
-    const storeState = useAppStore.getState()
-    const botTeamState = useBotTeamStore.getState().state
-    const memoryScope = browseScope(storeState)
-    const candidates = storeState.sessions.filter(
-      item => !storeState.archivedSessionIds.includes(item.sessionId)
-        && !isKnownBotSessionId(item.sessionId, botTeamState, memoryScope),
-    )
-    const remembered = lastAgentSessionByScopeRef.current[memoryScope]
-    const preferred = remembered
-      ? candidates.find(item => item.sessionId === remembered.sessionId && (item.backend ?? 'harness') === (remembered.backend ?? 'harness'))
-      : undefined
-    const target = preferred ?? [...candidates].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0]
-    if (target !== undefined) {
-      void storeState.openSession(target)
-    } else if (storeState.selectedSession !== undefined && isKnownBotSessionId(storeState.selectedSession.sessionId, botTeamState, memoryScope)) {
-      useAppStore.setState({ selectedSession: undefined })
-    }
-    onBotModeChangeRef.current?.(false)
-  }, [])
-
   const closePluginsModal = useCallback(() => setPluginsOpen(false), [])
   const closeAutomationTasksModal = useCallback(() => setAutomationTasksOpen(false), [])
   const handleOpenHandoff = useCallback((target: RemoteSession, workspace?: WorkspaceView) => {
@@ -588,12 +482,10 @@ export function ChatScreen({
   const handleHandoffCompleted = useCallback(() => {
     markConversationChosen()
     if (!splitNavRef.current) setSessionsOpen(false)
-    onBotModeChangeRef.current?.(false)
   }, [markConversationChosen])
   const handleAutomationOpenSession = useCallback(async (targetSession: RemoteSession) => {
     markConversationChosen()
     const opened = await useAppStore.getState().openSession(targetSession)
-    onBotModeChangeRef.current?.(false)
     if (opened && !splitNavRef.current) setSessionsOpen(false)
     setAutomationTasksOpen(false)
   }, [markConversationChosen])
@@ -607,18 +499,14 @@ export function ChatScreen({
         : storeState.workspaces.find(w => w.sessionIds.includes(currentSession.sessionId))?.workspaceId)
       ?? storeState.workspaces[0]?.workspaceId
     const created = await storeState.createSession(defaultTaskWorkspaceId)
-    onBotModeChangeRef.current?.(false)
     if (created && !splitNavRef.current) setSessionsOpen(false)
     setAutomationTasksOpen(false)
   }, [markConversationChosen])
-
-  const botSwipeRightTouchProps = useEdgeSwipeOpen(splitNav, drawerOpenRef, FALSE_REF, openSessionsDrawer)
 
   const hasOpenWorkspaces = onOpenWorkspaces !== undefined
   const hasOpenHostSwitcher = onOpenHostSwitcher !== undefined
   const hasOpenAbout = onOpenAbout !== undefined
   const hasNewSession = onNewSession !== undefined
-  const hasBotModeChange = onBotModeChange !== undefined
 
   const openAttentionInbox = useCallback(() => {
     Keyboard.dismiss()
@@ -641,9 +529,6 @@ export function ChatScreen({
       backRef={inlineMode ? undefined : drawerBackRef}
       closeRef={inlineMode ? undefined : drawerCloseRef}
       onUnlockDismissible={inlineMode ? undefined : markConversationChosen}
-      botMode={botMode}
-      onBotModeChange={hasBotModeChange ? stableOnBotModeChange : undefined}
-      onSelectBot={handleDrawerSelectBot}
       dismissible={inlineMode || drawerSwipeUnlocked}
       onOpenDeviceInfo={handleDrawerOpenDeviceInfo}
       onOpenWorkspaces={handleDrawerOpenWorkspaces}
@@ -666,7 +551,7 @@ export function ChatScreen({
           <KeyboardInset>
             <BlurTargetView ref={drawerGlassTarget} collapsable={false} style={styles.chatGlassFrame}>
             {/* While the overlay drawer records this subtree, every header inside it
-                (conversation, empty state, bot mode, …) suspends its own BlurView. */}
+                (conversation, empty state, …) suspends its own BlurView. */}
             <HeaderBlurSuppressor active={!splitNav && sessionsOpen}>
             <View
               key="chat-layout"
@@ -677,53 +562,27 @@ export function ChatScreen({
               importantForAccessibility={sessionsOpen && !splitNav ? 'no-hide-descendants' : 'auto'}
             >
               {splitNav && <View style={[styles.splitSidebar, width >= 1000 && styles.splitSidebarWide]}>{renderDrawer(true)}</View>}
-              {botMode ? (
-                <BotChatImageProvider hostId={hostId} connected={pluginsAvailable}>
-                  <BotModeBackHandler
-                    active={active}
-                    splitNav={splitNav}
-                    drawerOpenRef={drawerOpenRef}
-                    drawerBackRef={drawerBackRef}
-                    onOpenSessionsDrawer={openSessionsDrawer}
-                    onBack={stableOnBack}
-                  />
-                  <View style={styles.splitMain} {...botSwipeRightTouchProps}>
-                    <BotModeScreen
-                      selectedId={botConversationId}
-                      onSelect={handleBotSelect}
-                      onAgentMode={switchToAgentMode}
-                      onOpenDrawer={openSessionsDrawer}
-                      onDeviceInfo={handleBotDeviceInfo}
-                      onMore={handleBotMore}
-                      splitView={splitNav}
-                      drawerOpen={sessionsOpen || splitNav}
-                      screenActive={active && (!sessionsOpen || splitNav)}
-                    />
-                  </View>
-                </BotChatImageProvider>
-              ) : (
-                <ChatConversationPane
-                  active={active}
-                  suppressAutoSelect={suppressAutoSelect}
-                  splitNav={splitNav}
-                  sessionsOpen={sessionsOpen}
-                  onInboundShareApplied={handleInboundShareApplied}
-                  drawerOpenRef={drawerOpenRef}
-                  drawerBackRef={drawerBackRef}
-                  cancelScrollRef={cancelScrollRef}
-                  onDrawerClosedRef={onDrawerClosedRef}
-                  closeMentionRef={closeMentionRef}
-                  openFileLinkRef={openFileLinkRef}
-                  lastAgentSessionByScopeRef={lastAgentSessionByScopeRef}
-                  onOpenLink={openLink}
-                  onOpenSessionsDrawer={openSessionsDrawer}
-                  onOpenHandoff={handleOpenHandoff}
-                  onBack={stableOnBack}
-                  onNewSession={hasNewSession ? stableOnNewSession : undefined}
-                  onOpenWorkspaces={hasOpenWorkspaces ? stableOnOpenWorkspaces : undefined}
-                  onOpenHostSwitcher={hasOpenHostSwitcher ? stableOnOpenHostSwitcher : undefined}
-                />
-              )}
+              <ChatConversationPane
+                active={active}
+                suppressAutoSelect={suppressAutoSelect}
+                splitNav={splitNav}
+                sessionsOpen={sessionsOpen}
+                onInboundShareApplied={handleInboundShareApplied}
+                drawerOpenRef={drawerOpenRef}
+                drawerBackRef={drawerBackRef}
+                cancelScrollRef={cancelScrollRef}
+                onDrawerClosedRef={onDrawerClosedRef}
+                closeMentionRef={closeMentionRef}
+                openFileLinkRef={openFileLinkRef}
+                lastAgentSessionByScopeRef={lastAgentSessionByScopeRef}
+                onOpenLink={openLink}
+                onOpenSessionsDrawer={openSessionsDrawer}
+                onOpenHandoff={handleOpenHandoff}
+                onBack={stableOnBack}
+                onNewSession={hasNewSession ? stableOnNewSession : undefined}
+                onOpenWorkspaces={hasOpenWorkspaces ? stableOnOpenWorkspaces : undefined}
+                onOpenHostSwitcher={hasOpenHostSwitcher ? stableOnOpenHostSwitcher : undefined}
+              />
             </View>
             </HeaderBlurSuppressor>
             </BlurTargetView>
@@ -1449,7 +1308,6 @@ const ChatConversationPane = memo(function ChatConversationPane({
     { open: trajectory, close: () => setTrajectory(false) },
   ], active, () => (!splitNav && drawerOpenRef.current ? (drawerBackRef.current?.() ?? false) : false))
 
-  const botTeamState = useBotTeamStore(state => state.state)
   const connected = connection.phase === 'connected' && !reconnectingSession
 
   const openWorkspaceFile = useCallback((path: string) => {
@@ -1519,14 +1377,14 @@ const ChatConversationPane = memo(function ChatConversationPane({
   }, [session?.sessionId, connected, hostWorkspaceGitTurns, replyActive])
 
   useEffect(() => {
-    if (session !== undefined && !isKnownBotSessionId(session.sessionId, botTeamState, memoryScope)) {
+    if (session !== undefined) {
       lastAgentSessionByScopeRef.current[memoryScope] = session
     }
-  }, [session, botTeamState, memoryScope, lastAgentSessionByScopeRef])
+  }, [session, memoryScope, lastAgentSessionByScopeRef])
 
   const findPreferredAgentSession = () => {
     const candidates = sessions.filter(
-      item => !archivedSessionIds.includes(item.sessionId) && !isKnownBotSessionId(item.sessionId, botTeamState, memoryScope),
+      item => !archivedSessionIds.includes(item.sessionId),
     )
     const remembered = lastAgentSessionByScopeRef.current[memoryScope]
     const preferred = remembered
@@ -1538,11 +1396,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
   const autoSelectingRef = useRef(false)
   useEffect(() => {
     if (suppressAutoSelect) return
-    const sessionIsBot = session !== undefined && isKnownBotSessionId(session.sessionId, botTeamState, memoryScope)
-    if (sessionIsBot) {
-      useAppStore.setState({ selectedSession: undefined })
-    }
-    if ((session !== undefined && !sessionIsBot) || busy !== undefined || autoSelectingRef.current) return
+    if (session !== undefined || busy !== undefined || autoSelectingRef.current) return
     const target = findPreferredAgentSession()
     if (target) {
       autoSelectingRef.current = true
@@ -1550,7 +1404,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
         autoSelectingRef.current = false
       })
     }
-  }, [suppressAutoSelect, session, connected, busy, sessions, archivedSessionIds, openSession, botTeamState, memoryScope])
+  }, [suppressAutoSelect, session, connected, busy, sessions, archivedSessionIds, openSession, memoryScope])
 
   const storeErrorBanner = active && !splitNav && !sessionsOpen && storeError !== undefined ? (
     <Pressable
@@ -1699,8 +1553,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
     return false
   }, [acpReadOnly, beginSendScroll, connected, currentSessionId, sendMessage, sendReady])
 
-  const sessionIsBot = session !== undefined && isKnownBotSessionId(session.sessionId, botTeamState, memoryScope)
-  if (session === undefined || sessionIsBot) {
+  if (session === undefined) {
     const emptyHeader = (
       <>
         <TopBar
@@ -2707,7 +2560,6 @@ const ChatConversationPane = memo(function ChatConversationPane({
         <ReferenceChatModal
           visible={referenceChatOpen}
           currentSessionId={session.sessionId}
-          botState={botTeamState}
           onClose={() => setReferenceChatOpen(false)}
           onPick={(_mentionText, candidate) => {
             setStagedReferences(current =>

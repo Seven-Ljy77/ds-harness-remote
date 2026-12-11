@@ -18,7 +18,6 @@ import {
   type AttentionTarget,
   type AttentionUrgency,
   type AttentionUrgentKind,
-  type PluginRouteCallResult,
 } from '@dsh-remote/protocol'
 import { isLiveSessionEventsHarnessVersion } from './harness-version.js'
 import type { SafeLogger } from './logging.js'
@@ -131,11 +130,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
   private readonly observedControlSessionIds = new Set<string>()
   private readonly observedControlSessionStates = new Map<string, { status?: string; turnState?: string }>()
   private readonly criticalNotifiedIds = new Set<string>()
-  private readonly botNamesById = new Map<string, { name: string; sessionId: string }>()
-  private readonly roomNamesById = new Map<string, { name: string; sessionId: string }>()
-  private readonly titleBySessionId = new Map<string, string>()
-  private readonly taskOwnerBySessionId = new Map<string, { botId: string; sessionId: string; name: string }>()
-  private botWorkspaceId: string | undefined
   private readonly now: () => number
   private readonly tokenTtlMs: number
   private readonly maxTokens: number
@@ -160,18 +154,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
   private observerTask?: Promise<void>
   private observerRetryTimer?: ReturnType<typeof setTimeout>
   private observerRetryWake?: () => void
-  private botObserverStarted = false
-  private botObserverController?: AbortController
-  private botObserverIterator?: AsyncIterator<unknown>
-  private botObserverTask?: Promise<void>
-  private botObserverRetryTimer?: ReturnType<typeof setTimeout>
-  private botObserverRetryWake?: () => void
-  private botStateSyncTimer?: ReturnType<typeof setTimeout>
-  private botStateSyncInFlight = false
-  private botStateSyncPendingFull = false
-  private botStateSyncPendingLive = false
-  private botStateRevision: number | undefined
-  private botStateLiveKey: string | undefined
 
   constructor(private readonly options: AttentionTrackerOptions = {}) {
     this.now = options.now ?? (() => Date.now())
@@ -197,27 +179,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
     this.activeObserverTasks += 1
     this.observerTask = this.runHarnessObserver(observerGateway).finally(() => {
       if (this.observerTask !== undefined) this.observerTask = undefined
-      void this.releaseObserverGatewayIfIdle(observerGateway)
-    })
-  }
-
-  /** Start passive local `dsBot/feed` observation for 0-client DS-Bot attention updates. */
-  startBotFeed(): void {
-    if (this.closed || this.botObserverStarted) return
-    const gateway = this.options.localGateway
-    if (gateway?.supportsCarrier !== true) return
-    const observerGateway = this.observerGateway ?? gateway.createPeer?.({ interactions: 'none' })
-    if (observerGateway === undefined || observerGateway === gateway) return
-    this.observerGateway = observerGateway
-    this.startBotObserver(observerGateway)
-  }
-
-  private startBotObserver(observerGateway: LocalTypertGateway): void {
-    if (this.closed || this.botObserverStarted) return
-    this.botObserverStarted = true
-    this.activeObserverTasks += 1
-    this.botObserverTask = this.runDsBotObserver(observerGateway).finally(() => {
-      if (this.botObserverTask !== undefined) this.botObserverTask = undefined
       void this.releaseObserverGatewayIfIdle(observerGateway)
     })
   }
@@ -295,14 +256,12 @@ export class HostAttentionTracker implements AttentionBackendObserver {
     onStreamOpened: () => void
     onFrame: (frame: unknown) => void
     onEventResult: (eventId: string, outcomeKind?: string) => void
-    onDsBotCall: (body: { endpoint: string; payload?: Record<string, unknown> | null }, botResult: unknown) => void
     onStreamClosed: () => void
   } {
     return {
       onStreamOpened: () => this.onHarnessEventStreamOpened(),
       onFrame: frame => this.observeHarnessEventFrame(frame),
       onEventResult: (eventId, outcomeKind) => this.observeHarnessEventResult(eventId, outcomeKind),
-      onDsBotCall: (body, botResult) => this.observeBotResponse('api/bot', body, { status: 200, json: botResult }),
       onStreamClosed: () => this.onHarnessEventStreamClosed(),
     }
   }
@@ -409,9 +368,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
 
   onSessionRunning(info: AttentionSessionInfo): void {
     if (this.closed) return
-    // DS-Bot owns reporting for its sessions: a harness-side duplicate would
-    // surface as a second notification titled with the raw fallback label.
-    if (this.isSuppressedHarnessSession(info.backend, info.sessionId)) return
     if (info.backend === 'harness') {
       this.options.turnDiff?.onTurnStarted(info.sessionId)
     }
@@ -425,14 +381,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
 
   onSessionCompleted(info: AttentionSessionInfo & { failed?: boolean; durationMs?: number }): void {
     if (this.closed) return
-    // Keep bookkeeping consistent even when the harness item itself is suppressed:
-    // a leaked harnessTurnFailed entry would resurface as a stale failed item once
-    // the bot ownership mapping is rebuilt.
-    if (this.isSuppressedHarnessSession(info.backend, info.sessionId)) {
-      this.harnessTurnFailed.delete(info.sessionId)
-      this.turnStartedAt.delete(sessionItemId('harness', info.sessionId))
-      return
-    }
     if (info.backend === 'harness') {
       this.options.turnDiff?.onTurnEnded(info.sessionId, info.failed === true ? 'failed' : 'completed')
     }
@@ -454,7 +402,7 @@ export class HostAttentionTracker implements AttentionBackendObserver {
 
   onSessionCancelled(backend: AttentionBackend, sessionId: string, acpAdapter?: string): void {
     if (this.closed) return
-    if (backend === 'harness' && !this.isSuppressedHarnessSession(backend, sessionId)) {
+    if (backend === 'harness') {
       this.options.turnDiff?.onTurnEnded(sessionId, 'stopped')
     }
     const key = sessionItemId(backend, sessionId, acpAdapter)
@@ -464,7 +412,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
     if (existing !== undefined && existing.status === 'running') {
       this.removeItem(key)
     }
-    if (this.isSuppressedHarnessSession(backend, sessionId)) return
   }
 
   onSessionRemoved(backend: AttentionBackend, sessionId: string, acpAdapter?: string): void {
@@ -536,467 +483,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
     }
   }
 
-  // ── DS-Bot live PluginRouteBridge observation (zero idle polling) ─────────
-
-  observeBotResponse(
-    route: string,
-    body: { endpoint: string; payload?: Record<string, unknown> | null },
-    result: PluginRouteCallResult,
-  ): void {
-    if (this.closed || route !== 'api/bot' || result.status !== 200) return
-    if (!isRecord(result.json) || result.json.ok !== true) return
-    const value = result.json.value
-
-    if (body.endpoint === 'approval-answer') {
-      const approvalId = isRecord(body.payload) && typeof body.payload.id === 'string' ? body.payload.id : undefined
-      if (approvalId !== undefined) this.onInteractionResolved(botApprovalItemId(approvalId))
-      return
-    }
-
-    if (body.endpoint === 'answer-question' || body.endpoint === 'dismiss-question') {
-      const botId = isRecord(body.payload) && typeof body.payload.botId === 'string' ? body.payload.botId : undefined
-      const sessionId = (isRecord(body.payload) && typeof body.payload.sessionId === 'string' ? body.payload.sessionId : undefined)
-        ?? (botId !== undefined ? this.botNamesById.get(botId)?.sessionId : undefined)
-      const questionId = isRecord(body.payload) && typeof body.payload.questionId === 'string' ? body.payload.questionId : undefined
-      if (sessionId !== undefined && questionId !== undefined) {
-        this.onInteractionResolved(botQuestionItemId(sessionId, questionId))
-      } else if (sessionId !== undefined) {
-        const prefix = `ds-bot:question:${sessionId}:`
-        for (const id of [...this.items.keys()]) {
-          if (id.startsWith(prefix)) this.onInteractionResolved(id)
-        }
-      }
-      return
-    }
-
-    if (body.endpoint === 'view-reply' || body.endpoint === 'dismiss-view') {
-      const viewId = isRecord(body.payload) && typeof body.payload.viewId === 'string' ? body.payload.viewId : undefined
-      const sessionId = isRecord(body.payload) && typeof body.payload.sessionId === 'string' ? body.payload.sessionId : undefined
-      if (viewId !== undefined) {
-        this.onInteractionResolved(botInboxItemId('view', viewId))
-      } else if (sessionId !== undefined) {
-        for (const item of [...this.items.values()]) {
-          if (item.id.startsWith('ds-bot:inbox:view:') && item.sessionId === sessionId) {
-            this.onInteractionResolved(item.id)
-          }
-        }
-      }
-      return
-    }
-
-    if (body.endpoint === 'computer-app-answer') {
-      const askId = isRecord(body.payload)
-        ? firstNonEmptyString(body.payload.askId, body.payload.id)
-        : undefined
-      if (askId !== undefined) {
-        this.onInteractionResolved(botInboxItemId('computer', askId))
-      }
-      return
-    }
-
-    if (body.endpoint === 'learning-answer') {
-      const proposalId = isRecord(body.payload) ? firstNonEmptyString(body.payload.id) : undefined
-      const botId = isRecord(body.payload) && typeof body.payload.botId === 'string' ? body.payload.botId : undefined
-      const sessionId = (isRecord(body.payload) && typeof body.payload.sessionId === 'string' ? body.payload.sessionId : undefined)
-        ?? (botId !== undefined ? this.botNamesById.get(botId)?.sessionId : undefined)
-      if (proposalId !== undefined) {
-        this.onInteractionResolved(botInboxItemId('learning', proposalId))
-      } else if (sessionId !== undefined) {
-        for (const item of [...this.items.values()]) {
-          if (item.id.startsWith('ds-bot:inbox:learning:') && item.sessionId === sessionId) {
-            this.onInteractionResolved(item.id)
-          }
-        }
-      }
-      return
-    }
-
-    if (
-      body.endpoint === 'secret-set'
-      || body.endpoint === 'secret-allow'
-      || body.endpoint === 'secret-cancel'
-      || body.endpoint === 'mail-send-answer'
-    ) {
-      const kind = body.endpoint === 'mail-send-answer' ? 'mail' : 'secret'
-      const requestId = isRecord(body.payload) ? firstNonEmptyString(body.payload.id, body.payload.requestId) : undefined
-      const botId = isRecord(body.payload) && typeof body.payload.botId === 'string' ? body.payload.botId : undefined
-      const sessionId = (isRecord(body.payload) && typeof body.payload.sessionId === 'string' ? body.payload.sessionId : undefined)
-        ?? (botId !== undefined ? this.botNamesById.get(botId)?.sessionId : undefined)
-      if (requestId !== undefined) {
-        this.onInteractionResolved(botInboxItemId(kind, requestId))
-      } else if (sessionId !== undefined) {
-        for (const item of [...this.items.values()]) {
-          if (item.id.startsWith(`ds-bot:inbox:${kind}:`) && item.sessionId === sessionId) {
-            this.onInteractionResolved(item.id)
-          }
-        }
-      }
-      return
-    }
-
-    if (body.endpoint === 'state' && isRecord(value)) {
-      this.observeBotState(value)
-      return
-    }
-
-    if (body.endpoint === 'notices') {
-      this.observeBotNotices(value)
-    }
-  }
-
-  private observeBotState(state: Record<string, unknown>): void {
-    if (typeof state.workspaceId === 'string' && state.workspaceId.length > 0) {
-      this.botWorkspaceId = state.workspaceId
-    }
-    const workspaceId = this.botWorkspaceId
-
-    this.reconcileBotCatalog(state, workspaceId)
-
-    // Reconcile pending approvals only when the snapshot includes an approvals array.
-    const work = isRecord(state.work) ? state.work : undefined
-    const rawApprovals = Array.isArray(work?.approvals)
-      ? work.approvals
-      : Array.isArray(state.approvals)
-        ? state.approvals
-        : undefined
-    if (rawApprovals !== undefined) {
-      this.reconcileBotApprovals(rawApprovals, workspaceId)
-    }
-
-    // Reconcile pending questions only when the snapshot includes a questions record.
-    if (isRecord(state.questions)) {
-      this.reconcileBotQuestions(state.questions, workspaceId)
-    }
-
-    // Reconcile DS-Bot v0.4.x unified `state.inbox` items (views, secrets, connectors, mail, computer, handoff, goal, blocked, model, paused).
-    if (isRecord(state.inbox) && Array.isArray(state.inbox.items)) {
-      this.reconcileBotInbox(state.inbox.items, workspaceId)
-    }
-
-    // Reconcile active bot/room work when work maps are present.
-    if (work !== undefined && (isRecord(work.bots) || isRecord(work.rooms))) {
-      this.reconcileBotActiveWork(work, workspaceId)
-    }
-
-    this.pruneSuppressedHarnessItems()
-  }
-
-  private resolveBotTarget(
-    entry: Record<string, unknown>,
-    fallbackIds: readonly unknown[],
-    fallbackTitle?: string,
-  ): { sessionId: string; sessionTitle: string } {
-    const room = typeof entry.roomId === 'string' ? this.roomNamesById.get(entry.roomId) : undefined
-    const taskOwner = typeof entry.sessionId === 'string' ? this.taskOwnerBySessionId.get(entry.sessionId) : undefined
-    const bot = typeof entry.botId === 'string' ? this.botNamesById.get(entry.botId) : undefined
-    const lastFallback = fallbackIds[fallbackIds.length - 1]
-    const sessionId = room?.sessionId
-      ?? taskOwner?.sessionId
-      ?? bot?.sessionId
-      ?? firstNonEmptyString(...fallbackIds)
-      ?? (typeof lastFallback === 'string' ? lastFallback : '')
-    const sessionTitle = room?.name
-      ?? taskOwner?.name
-      ?? bot?.name
-      ?? fallbackTitle
-      ?? this.titleBySessionId.get(sessionId)
-      ?? 'DS-Bot'
-    return { sessionId, sessionTitle }
-  }
-
-  private resolveStalePrefixItems(prefix: string, activeIds: ReadonlySet<string>): void {
-    for (const id of [...this.items.keys()]) {
-      if (id.startsWith(prefix) && !activeIds.has(id)) {
-        this.onInteractionResolved(id)
-      }
-    }
-  }
-
-  private registerBotTasks(botId: string, sessionId: string, name: string, tasks: unknown): void {
-    if (!Array.isArray(tasks)) return
-    for (const task of tasks) {
-      if (isRecord(task) && typeof task.sessionId === 'string' && task.sessionId.length > 0) {
-        this.taskOwnerBySessionId.set(task.sessionId, { botId, sessionId, name })
-      }
-    }
-  }
-
-  private reconcileBotCatalog(state: Record<string, unknown>, workspaceId: string | undefined): void {
-    if (Array.isArray(state.bots)) {
-      this.botNamesById.clear()
-      this.taskOwnerBySessionId.clear()
-      for (const entry of state.bots) {
-        if (!isRecord(entry) || typeof entry.id !== 'string' || typeof entry.sessionId !== 'string') continue
-        const name = typeof entry.name === 'string' && entry.name.trim().length > 0 ? entry.name.trim() : entry.id
-        this.botNamesById.set(entry.id, { name, sessionId: entry.sessionId })
-        this.rememberTitle(entry.sessionId, name)
-        this.registerBotTasks(entry.id, entry.sessionId, name, entry.tasks)
-        this.rememberMeta(sessionItemId('ds-bot', entry.sessionId), {
-          backend: 'ds-bot',
-          mode: 'bot',
-          sessionId: entry.sessionId,
-          sessionTitle: name,
-          ...(workspaceId === undefined ? {} : { workspaceId }),
-        })
-      }
-    }
-
-    if (Array.isArray(state.rooms)) {
-      this.roomNamesById.clear()
-      for (const entry of state.rooms) {
-        if (!isRecord(entry) || typeof entry.id !== 'string') continue
-        const sessionId = typeof entry.sessionId === 'string' && entry.sessionId.length > 0 ? entry.sessionId : entry.id
-        const name = typeof entry.name === 'string' && entry.name.trim().length > 0 ? entry.name.trim() : entry.id
-        this.roomNamesById.set(entry.id, { name, sessionId })
-        this.rememberTitle(sessionId, name)
-        this.rememberMeta(sessionItemId('ds-bot', sessionId), {
-          backend: 'ds-bot',
-          mode: 'bot',
-          sessionId,
-          sessionTitle: name,
-          ...(workspaceId === undefined ? {} : { workspaceId }),
-        })
-      }
-    }
-  }
-
-  private reconcileBotApprovals(rawApprovals: readonly unknown[], workspaceId: string | undefined): void {
-    const activeApprovalIds = new Set<string>()
-    for (const approval of rawApprovals) {
-      if (!isRecord(approval) || typeof approval.id !== 'string' || approval.id.length === 0) continue
-      if (approval.answerable === false) continue
-      if (isRecord(approval.review) && approval.review.status === 'reviewing') continue
-      const { sessionId, sessionTitle } = this.resolveBotTarget(approval, [approval.sessionId, approval.botId, approval.id])
-      const itemId = botApprovalItemId(approval.id)
-      activeApprovalIds.add(itemId)
-      const tool = typeof approval.tool === 'string' ? approval.tool.trim() : ''
-      const reason = typeof approval.reason === 'string' ? approval.reason.trim() : ''
-      const summary = [tool, reason].filter(Boolean).join(': ') || undefined
-      this.onInteractionPending({
-        id: itemId,
-        backend: 'ds-bot',
-        mode: 'bot',
-        ...(workspaceId === undefined ? {} : { workspaceId }),
-        sessionId,
-        sessionTitle,
-        status: 'waiting_approval',
-        ...(summary === undefined ? {} : { summary }),
-      })
-    }
-    this.resolveStalePrefixItems('ds-bot:approval:', activeApprovalIds)
-  }
-
-  private reconcileBotQuestions(questions: Record<string, unknown>, workspaceId: string | undefined): void {
-    const activeQuestionIds = new Set<string>()
-    for (const [sessionId, rawQuestion] of Object.entries(questions)) {
-      if (!isRecord(rawQuestion) || typeof rawQuestion.id !== 'string' || rawQuestion.id.length === 0) continue
-      const itemId = botQuestionItemId(sessionId, rawQuestion.id)
-      activeQuestionIds.add(itemId)
-      const summary = firstNonEmptyString(rawQuestion.question, rawQuestion.title, rawQuestion.prompt, rawQuestion.text)
-      this.onInteractionPending({
-        id: itemId,
-        backend: 'ds-bot',
-        mode: 'bot',
-        ...(workspaceId === undefined ? {} : { workspaceId }),
-        sessionId,
-        sessionTitle: this.titleBySessionId.get(sessionId) ?? 'DS-Bot',
-        status: 'waiting_question',
-        ...(summary === undefined ? {} : { summary }),
-      })
-    }
-    this.resolveStalePrefixItems('ds-bot:question:', activeQuestionIds)
-  }
-
-  private reconcileBotInbox(items: readonly unknown[], workspaceId: string | undefined): void {
-    const activeInboxIds = new Set<string>()
-    for (const entry of items) {
-      if (!isRecord(entry) || typeof entry.kind !== 'string') continue
-      const kind = entry.kind
-      const isInboxApproval = BOT_INBOX_APPROVAL_KINDS.has(kind)
-      const isInboxQuestion = BOT_INBOX_QUESTION_KINDS.has(kind)
-      if (!isInboxApproval && !isInboxQuestion) continue
-      const rawFromId = typeof entry.id === 'string' && entry.id.startsWith(`${kind}:`)
-        ? entry.id.slice(kind.length + 1)
-        : entry.id
-      const rawItemId = firstNonEmptyString(entry.ref, rawFromId, entry.callId, entry.requestId, entry.askId, entry.sessionId, entry.roomId, entry.botId)
-      if (rawItemId === undefined) continue
-      const { sessionId, sessionTitle } = this.resolveBotTarget(
-        entry,
-        [entry.sessionId, entry.roomId, entry.botId, rawItemId],
-        firstNonEmptyString(entry.title, entry.name),
-      )
-      const summary = firstNonEmptyString(entry.summary, entry.reason, entry.text, entry.title)
-      const itemId = botInboxItemId(kind, rawItemId)
-      activeInboxIds.add(itemId)
-      this.onInteractionPending({
-        id: itemId,
-        backend: 'ds-bot',
-        mode: 'bot',
-        ...(workspaceId === undefined ? {} : { workspaceId }),
-        sessionId,
-        sessionTitle,
-        status: isInboxApproval ? 'waiting_approval' : 'waiting_question',
-        ...(summary === undefined ? {} : { summary }),
-      })
-    }
-    this.resolveStalePrefixItems('ds-bot:inbox:', activeInboxIds)
-  }
-
-  private collectActiveBotWork(
-    entries: unknown,
-    lookup: ReadonlyMap<string, { name: string; sessionId: string }>,
-    workspaceId: string | undefined,
-    activeSessionIds: Set<string>,
-  ): void {
-    if (!isRecord(entries)) return
-    for (const [id, workEntry] of Object.entries(entries)) {
-      if (!isBotWorkActive(workEntry)) continue
-      const target = lookup.get(id)
-      const sessionId = target?.sessionId ?? id
-      activeSessionIds.add(sessionId)
-      this.onSessionRunning({
-        backend: 'ds-bot',
-        mode: 'bot',
-        ...(workspaceId === undefined ? {} : { workspaceId }),
-        sessionId,
-        sessionTitle: target?.name ?? this.titleBySessionId.get(sessionId) ?? id,
-      })
-    }
-  }
-
-  private reconcileBotActiveWork(work: Record<string, unknown>, workspaceId: string | undefined): void {
-    const activeSessionIds = new Set<string>()
-    this.collectActiveBotWork(work.bots, this.botNamesById, workspaceId, activeSessionIds)
-    this.collectActiveBotWork(work.rooms, this.roomNamesById, workspaceId, activeSessionIds)
-    for (const item of [...this.items.values()]) {
-      if (item.backend === 'ds-bot' && item.status === 'running' && !activeSessionIds.has(item.sessionId)) {
-        this.onSessionCompleted({
-          backend: 'ds-bot',
-          mode: 'bot',
-          ...(item.workspaceId === undefined ? {} : { workspaceId: item.workspaceId }),
-          sessionId: item.sessionId,
-          sessionTitle: item.sessionTitle,
-        })
-      }
-    }
-  }
-
-  /** True when the given session belongs to a DS-Bot bot/room/task. */
-  private isBotOwnedSession(sessionId: string): boolean {
-    if (sessionId.length === 0) return false
-    if (this.taskOwnerBySessionId.has(sessionId)) return true
-    for (const entry of this.botNamesById.values()) {
-      if (entry.sessionId === sessionId) return true
-    }
-    for (const entry of this.roomNamesById.values()) {
-      if (entry.sessionId === sessionId) return true
-    }
-    return false
-  }
-
-  /** Harness events for bot-owned sessions never produce harness items. */
-  private isSuppressedHarnessSession(backend: AttentionBackend, sessionId: string): boolean {
-    return backend === 'harness' && this.isBotOwnedSession(sessionId)
-  }
-
-  /**
-   * Removes harness items for bot-owned sessions after the bot ownership map is
-   * (re)built, covering the cold-start window where a harness event arrived
-   * before the bot state was known. Running items are always dropped because the
-   * ds-bot channel is the authoritative reporter; unread completion items are
-   * only dropped when a ds-bot item for the same session already exists, so a
-   * unique completion notice is never silently swallowed.
-   */
-  private pruneSuppressedHarnessItems(): void {
-    const dsBotSessionIds = new Set<string>()
-    for (const item of this.items.values()) {
-      if (item.backend === 'ds-bot') dsBotSessionIds.add(item.sessionId)
-    }
-    for (const item of [...this.items.values()]) {
-      if (item.backend !== 'harness') continue
-      if (!this.isBotOwnedSession(item.sessionId)) continue
-      const unread = item.status === 'completed_unread' || item.status === 'failed_unread'
-      if (item.status === 'running' || (unread && dsBotSessionIds.has(item.sessionId))) {
-        this.removeItem(item.id)
-      }
-    }
-  }
-
-  private observeBotNotices(value: unknown): void {
-    const entries = Array.isArray(value)
-      ? value
-      : isRecord(value) && Array.isArray(value.notices)
-        ? value.notices
-        : isRecord(value) && Array.isArray(value.items)
-          ? value.items
-          : []
-    for (const entry of entries) {
-      if (!isRecord(entry)) continue
-      const room = typeof entry.roomId === 'string' ? this.roomNamesById.get(entry.roomId) : undefined
-      const bot = typeof entry.botId === 'string' ? this.botNamesById.get(entry.botId) : undefined
-      const sessionId = room?.sessionId
-        ?? bot?.sessionId
-        ?? firstNonEmptyString(entry.sessionId, entry.botId, entry.roomId, entry.id)
-      if (sessionId === undefined) continue
-      const title = firstNonEmptyString(entry.title, entry.name, entry.botName, entry.roomName)
-        ?? room?.name
-        ?? bot?.name
-        ?? this.titleBySessionId.get(sessionId)
-        ?? 'DS-Bot'
-      const summary = firstNonEmptyString(entry.summary, entry.message, entry.reason, entry.text)
-      const kind = typeof entry.kind === 'string' ? entry.kind : typeof entry.type === 'string' ? entry.type : ''
-      if (kind === 'approval' || kind === 'waiting_approval') {
-        const explicitId = firstNonEmptyString(entry.approvalId, entry.id)
-        if (explicitId === undefined && [...this.items.values()].some(i => i.id.startsWith('ds-bot:approval:') && i.sessionId === sessionId)) {
-          continue
-        }
-        const noticeId = explicitId ?? sessionId
-        this.onInteractionPending({
-          id: botApprovalItemId(noticeId),
-          backend: 'ds-bot',
-          mode: 'bot',
-          sessionId,
-          sessionTitle: title,
-          status: 'waiting_approval',
-          ...(summary === undefined ? {} : { summary }),
-        })
-      } else if (kind === 'question' || kind === 'waiting_question') {
-        const explicitId = firstNonEmptyString(entry.questionId, entry.id)
-        if (explicitId === undefined && [...this.items.values()].some(i => i.id.startsWith(`ds-bot:question:${sessionId}:`))) {
-          continue
-        }
-        const questionId = explicitId ?? 'notice'
-        this.onInteractionPending({
-          id: botQuestionItemId(sessionId, questionId),
-          backend: 'ds-bot',
-          mode: 'bot',
-          sessionId,
-          sessionTitle: title,
-          status: 'waiting_question',
-          ...(summary === undefined ? {} : { summary }),
-        })
-      } else if (kind === 'blocked' || kind === 'error' || kind === 'failed' || kind === 'turn_failed') {
-        this.onSessionCompleted({
-          backend: 'ds-bot',
-          mode: 'bot',
-          sessionId,
-          sessionTitle: title,
-          failed: true,
-          ...(summary === undefined ? {} : { summary }),
-        })
-      } else if (kind === 'done' || kind === 'completed' || kind === 'turn_completed') {
-        this.onSessionCompleted({
-          backend: 'ds-bot',
-          mode: 'bot',
-          sessionId,
-          sessionTitle: title,
-          ...(summary === undefined ? {} : { summary }),
-        })
-      }
-    }
-    this.pruneSuppressedHarnessItems()
-  }
-
   // ── Lifecycle cleanup ─────────────────────────────────────────────────────
 
   async close(): Promise<void> {
@@ -1013,39 +499,19 @@ export class HostAttentionTracker implements AttentionBackendObserver {
     this.observerRetryWake?.()
     this.observerRetryWake = undefined
 
-    if (this.botObserverRetryTimer !== undefined) {
-      clearTimeout(this.botObserverRetryTimer)
-      this.botObserverRetryTimer = undefined
-    }
-    this.botObserverRetryWake?.()
-    this.botObserverRetryWake = undefined
-    if (this.botStateSyncTimer !== undefined) {
-      clearTimeout(this.botStateSyncTimer)
-      this.botStateSyncTimer = undefined
-    }
-
     const controller = this.observerController
     const iterator = this.observerIterator
     const task = this.observerTask
-    const botController = this.botObserverController
-    const botIterator = this.botObserverIterator
-    const botTask = this.botObserverTask
     const gateway = this.observerGateway
     this.observerController = undefined
     this.observerIterator = undefined
     this.observerTask = undefined
-    this.botObserverController = undefined
-    this.botObserverIterator = undefined
-    this.botObserverTask = undefined
     this.observerGateway = undefined
 
     // Strict lifecycle sequence: abort signals -> iterator.return() -> tasks -> peer.dispose()
     controller?.abort('attention-tracker-closed')
-    botController?.abort('attention-tracker-closed')
     await iterator?.return?.().catch(() => undefined)
-    await botIterator?.return?.().catch(() => undefined)
     await task?.catch(() => undefined)
-    await botTask?.catch(() => undefined)
     await gateway?.dispose?.().catch(() => undefined)
 
     this.followers.clear()
@@ -1061,16 +527,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
     this.observedControlSessionStates.clear()
     this.hasControlBaseline = false
     this.criticalNotifiedIds.clear()
-    this.botNamesById.clear()
-    this.roomNamesById.clear()
-    this.titleBySessionId.clear()
-    this.taskOwnerBySessionId.clear()
-    this.botWorkspaceId = undefined
-    this.botStateRevision = undefined
-    this.botStateLiveKey = undefined
-    this.botStateSyncInFlight = false
-    this.botStateSyncPendingFull = false
-    this.botStateSyncPendingLive = false
     this.activeHarnessEventStreams = 0
   }
 
@@ -1122,161 +578,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
       }
     } finally {
       // Shared observerGateway cleanup runs in releaseObserverGatewayIfIdle/close.
-    }
-  }
-
-  private async runDsBotObserver(gateway: LocalTypertGateway): Promise<void> {
-    let attempt = 0
-    while (!this.closed) {
-      const controller = new AbortController()
-      this.botObserverController = controller
-      let iterator: AsyncIterator<unknown> | undefined
-      let terminal = false
-      try {
-        // Probe hello before opening dsBot/feed so Hosts without DS-Bot v0.4 do not open redundant streams.
-        const helloRpc = await gateway.dispatch('dsBot/call', {
-          args: { endpoint: 'hello', payload: { api: [1] } },
-        }, controller.signal)
-        if (this.closed || controller.signal.aborted) break
-        if (!isRecord(helloRpc) || helloRpc.ok !== true) {
-          const code = isRecord(helloRpc) && isRecord(helloRpc.error) && typeof helloRpc.error.code === 'string'
-            ? helloRpc.error.code
-            : undefined
-          const retryableRpc = code === 'gateway/invocation-unavailable' || code === 'gateway/service-unavailable'
-          if (
-            code === undefined
-            || (retryableRpc && attempt >= this.observerBackoffMs.length)
-            || (!retryableRpc && TERMINAL_OBSERVER_ERROR_CODES.has(code))
-          ) {
-            terminal = true
-            break
-          }
-          throw Object.assign(new Error('dsBot/call hello failed'), { code })
-        }
-        const helloEnvelope = unwrapDsBotEnvelope(helloRpc.value)
-        if (!isRecord(helloEnvelope) || helloEnvelope.ok !== true || !isRecord(helloEnvelope.value)) {
-          terminal = true
-          break
-        }
-        const stream = await gateway.open('dsBot/feed', { args: {} }, controller.signal)
-        if (this.closed || controller.signal.aborted) break
-        iterator = stream[Symbol.asyncIterator]()
-        this.botObserverIterator = iterator
-        this.scheduleBotStateSync(gateway, true)
-        while (!this.closed && !controller.signal.aborted) {
-          const next = await iterator.next()
-          if (next.done || this.closed || controller.signal.aborted) break
-          attempt = 0
-          this.handleDsBotFeedFrame(gateway, next.value)
-        }
-      } catch (error) {
-        if (this.closed || controller.signal.aborted) break
-        const failure = gateway.failure(error)
-        this.options.logger?.debug('ds-bot attention feed observer degraded', {
-          code: failure.code,
-          attempt,
-        })
-        if (failure.code === 'gateway/invocation-unavailable' || failure.code === 'gateway/service-unavailable') {
-          if (attempt >= this.observerBackoffMs.length) terminal = true
-        } else if (TERMINAL_OBSERVER_ERROR_CODES.has(failure.code)) {
-          terminal = true
-        }
-      } finally {
-        if (this.botObserverIterator === iterator) this.botObserverIterator = undefined
-        if (this.botObserverController === controller) this.botObserverController = undefined
-        controller.abort()
-        await iterator?.return?.().catch(() => undefined)
-      }
-      if (this.closed || terminal) break
-      const delayMs = this.observerBackoffMs[Math.min(attempt, this.observerBackoffMs.length - 1)] ?? 60_000
-      attempt += 1
-      await this.waitBotBackoff(delayMs)
-    }
-  }
-
-  private waitBotBackoff(delayMs: number): Promise<void> {
-    if (this.closed) return Promise.resolve()
-    return new Promise(resolve => {
-      const done = () => {
-        if (this.botObserverRetryTimer !== undefined) {
-          clearTimeout(this.botObserverRetryTimer)
-          this.botObserverRetryTimer = undefined
-        }
-        if (this.botObserverRetryWake === done) {
-          this.botObserverRetryWake = undefined
-        }
-        resolve()
-      }
-      this.botObserverRetryWake = done
-      this.botObserverRetryTimer = setTimeout(done, delayMs)
-      this.botObserverRetryTimer.unref?.()
-    })
-  }
-
-  private handleDsBotFeedFrame(gateway: LocalTypertGateway, frame: unknown): void {
-    if (!isRecord(frame) || typeof frame.event !== 'string') return
-    const { event, data } = frame
-    if (event === 'hello' || event === 'state' || event === 'revision') {
-      this.scheduleBotStateSync(gateway, true)
-      return
-    }
-    if (event === 'live') {
-      this.scheduleBotStateSync(gateway, false)
-      return
-    }
-    if (event === 'notice' && isRecord(data)) {
-      this.observeBotResponse(
-        'api/bot',
-        { endpoint: 'notices', payload: {} },
-        { status: 200, json: { ok: true, value: { notices: [data] } } },
-      )
-    }
-  }
-
-  private scheduleBotStateSync(gateway: LocalTypertGateway, forceFull: boolean): void {
-    if (this.closed) return
-    if (forceFull) this.botStateSyncPendingFull = true
-    else this.botStateSyncPendingLive = true
-    if (this.botStateSyncTimer !== undefined) return
-    this.botStateSyncTimer = setTimeout(() => {
-      this.botStateSyncTimer = undefined
-      void this.syncBotStateFromRpc(gateway)
-    }, 150)
-    this.botStateSyncTimer.unref?.()
-  }
-
-  private async syncBotStateFromRpc(gateway: LocalTypertGateway): Promise<void> {
-    if (this.closed || this.botStateSyncInFlight) return
-    this.botStateSyncInFlight = true
-    const wantFull = this.botStateSyncPendingFull
-      || this.botStateRevision === undefined
-      || this.botStateLiveKey === undefined
-    this.botStateSyncPendingFull = false
-    this.botStateSyncPendingLive = false
-    const payload: Record<string, unknown> = wantFull
-      ? { avatars: 'ref' }
-      : { since: this.botStateRevision, live: this.botStateLiveKey, avatars: 'ref' }
-    try {
-      const rpcResult = await gateway.dispatch('dsBot/call', {
-        args: { endpoint: 'state', payload },
-      }, this.botObserverController?.signal ?? AbortSignal.timeout(15_000))
-      if (this.closed || !isRecord(rpcResult) || rpcResult.ok !== true) return
-      const envelope = unwrapDsBotEnvelope(rpcResult.value)
-      if (!isRecord(envelope) || envelope.ok !== true || !isRecord(envelope.value)) return
-      if (typeof envelope.value.revision === 'number') this.botStateRevision = envelope.value.revision
-      if (typeof envelope.value.liveKey === 'string') this.botStateLiveKey = envelope.value.liveKey
-      this.observeBotResponse(
-        'api/bot',
-        { endpoint: 'state', payload },
-        { status: 200, json: envelope },
-      )
-    } catch {
-      // Transient local sync errors recover on subsequent feed events or reconnect.
-    } finally {
-      this.botStateSyncInFlight = false
-      if (!this.closed && (this.botStateSyncPendingFull || this.botStateSyncPendingLive)) {
-        this.scheduleBotStateSync(gateway, this.botStateSyncPendingFull)
-      }
     }
   }
 
@@ -1682,16 +983,6 @@ export class HostAttentionTracker implements AttentionBackendObserver {
     }
   }
 
-  private rememberTitle(sessionId: string, title: string): void {
-    this.titleBySessionId.delete(sessionId)
-    this.titleBySessionId.set(sessionId, title)
-    while (this.titleBySessionId.size > MAX_TRACKED_TITLES) {
-      const oldest = this.titleBySessionId.keys().next().value
-      if (oldest === undefined) break
-      this.titleBySessionId.delete(oldest)
-    }
-  }
-
   private rememberMeta(key: string, info: AttentionSessionInfo): void {
     const prev = this.sessionMeta.get(key)
     const next: SessionMetadata = {
@@ -1998,21 +1289,6 @@ function harnessProjectedQuestionItemId(sessionId: string, callId: string): stri
   return truncateId(`harness:question:${sessionId}:${callId}`, 256)
 }
 
-const BOT_INBOX_APPROVAL_KINDS = new Set(['secret', 'connector', 'mail', 'computer', 'handoff', 'learning'])
-const BOT_INBOX_QUESTION_KINDS = new Set(['view', 'goal', 'blocked', 'model', 'paused', 'room-paused'])
-
-function botApprovalItemId(approvalId: string): string {
-  return truncateId(`ds-bot:approval:${approvalId}`, 256)
-}
-
-function botQuestionItemId(sessionId: string, questionId: string): string {
-  return truncateId(`ds-bot:question:${sessionId}:${questionId}`, 256)
-}
-
-function botInboxItemId(kind: string, itemId: string): string {
-  return truncateId(`ds-bot:inbox:${kind}:${itemId}`, 256)
-}
-
 function truncateText(value: string, maxChars: number): string {
   const normalized = value.replace(/\s+/g, ' ').trim()
   return normalized.length <= maxChars ? normalized : normalized.slice(0, maxChars)
@@ -2034,18 +1310,6 @@ function itemsEquivalent(left: AttentionItem, right: AttentionItem): boolean {
     && left.status === right.status
     && left.summary === right.summary
     && left.detachedExpiresAt === right.detachedExpiresAt
-}
-
-function isBotWorkActive(value: unknown): boolean {
-  if (value === true) return true
-  if (typeof value === 'number') return value > 0
-  if (typeof value === 'string') return value.trim().length > 0 && value !== 'idle'
-  if (Array.isArray(value)) return value.length > 0
-  if (isRecord(value)) {
-    if (value.active === false || value.running === false || value.status === 'idle') return false
-    return Object.keys(value).length > 0
-  }
-  return false
 }
 
 function extractHarnessQuestionSummary(request: Record<string, unknown>): string | undefined {
@@ -2095,10 +1359,4 @@ function controlStateSignature(value: unknown): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function unwrapDsBotEnvelope(value: unknown): Record<string, unknown> | undefined {
-  if (!isRecord(value)) return undefined
-  if (typeof value.ok === 'boolean') return value
-  return { ok: true, value }
 }

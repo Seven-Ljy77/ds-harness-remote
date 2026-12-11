@@ -35,7 +35,7 @@ export const BACKEND_CHAT_TEXT_KEYS: Partial<Record<string, BackendChatTextKeys>
 /** Soft hint threshold; the composer accepts longer input instead of silently truncating. */
 const LONG_DRAFT_HINT = 12_000
 
-/** Shared input adapter so both Agent chat and DS-Bot reuse the same composer shell. */
+/** Input adapter that lets the composer shell stay independent of chat state. */
 export type ComposerInputBridge = {
   composerInputRef?: RefObject<TextInput | null>
   mentionType: string | null

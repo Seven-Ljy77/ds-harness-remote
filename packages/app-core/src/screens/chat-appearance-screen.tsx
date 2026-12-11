@@ -471,7 +471,7 @@ export function ChatAppearanceScreen({ active = true, onBack, embeddedTitle, sec
                 />
               </GroupCard>
 
-              <Text style={styles.sectionLabel}>{zhCN.bots.layoutLabel}</Text>
+              <Text style={styles.sectionLabel}>{zhCN.settings.messageLayout}</Text>
               <GroupCard>
                 <GroupRow
                   first

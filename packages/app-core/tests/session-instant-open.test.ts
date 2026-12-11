@@ -89,7 +89,7 @@ describe('Session Instant Open & Flicker-free Realignment', () => {
     proxy.hostDescribe.mockResolvedValue({})
     storage.loadCodexPermissionPresets.mockResolvedValue({})
     useBrowseMemory.setState({
-      entries: {}, catalogs: {}, hostModes: {}, resume: false, notifications: true, autoConnectHost: true, ready: true,
+      entries: {}, catalogs: {}, resume: false, notifications: true, autoConnectHost: true, ready: true,
     })
     useAppStore.setState({
       ...useAppStore.getInitialState(),

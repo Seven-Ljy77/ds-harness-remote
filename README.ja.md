@@ -84,7 +84,7 @@ DSH 0.2.2 以降では、npm からインストールしたプラグインのバ
 
 ### ネイティブ Android クライアント
 
-複数のワークスペースで同時に接続して会話を続けられます。[Fei2411/DS-Bot](https://github.com/Fei2411/DS-Bot) を利用した **Bot モード**も搭載しています。
+複数のワークスペースで同時に接続して会話を続けられます。
 
 [GitHub Releases](https://github.com/liguobao/ds-harness-remote/releases/latest) から最新の APK をダウンロードし、同じアカウントでログインすると Host が表示されます。
 
@@ -123,7 +123,7 @@ DSH 0.2.2 以降では、npm からインストールしたプラグインのバ
 
 ### Android
 
-ライト／ダークの両テーマに対応し、ドロワーからオンライン Host・ACP バックエンド・DS-Bot を切り替えられます。テキスト／画像プロンプト、モデル切替、ファイルカード表示、ネイティブ Git Diff レビュー、リモートターミナルに対応しています。
+ライト／ダークの両テーマに対応し、ドロワーからオンライン Host と ACP バックエンドを切り替えられます。テキスト／画像プロンプト、モデル切替、ファイルカード表示、ネイティブ Git Diff レビュー、リモートターミナルに対応しています。
 
 <p align="center">
   <img src="docs/images/mobile-showcase-en.png" alt="マルチ Host・ACP ドロワー、ファイル配信対応チャット、ネイティブ Git Diff レビューを備えた Android クライアント" width="100%">
@@ -262,10 +262,6 @@ Tailscale、CF Turn、UU Remote も優れたソリューションです。用途
 ### Intelligent UI
 
 [Intelligent UI](https://github.com/dreamfarer-space/deepseek-harness-intelligent-ui) を使うと、モデルがカード・表・グラフ・フォームで回答できます。Android クライアントはこれらをネイティブ表示し、**プラグイン → Remote 対応** に表示されたプラグインのオン・オフやライブ設定を変更できます。
-
-### [Fei2411/DS-Bot](https://github.com/Fei2411/DS-Bot)
-
-DS Bot は DeepSeek Harness（dsh）を bot として利用できるようにするプラグインです。自分で作成した bot と会話したり、作業したりできます。
 
 ## ドキュメント
 

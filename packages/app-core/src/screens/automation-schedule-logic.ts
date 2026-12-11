@@ -1,7 +1,6 @@
 /**
- * Pure schedule-timing helpers shared by the automation tasks modal and the
- * DS-Bot schedule form. Extracted so generation, parsing and next-run math
- * can be unit-tested without React Native components.
+ * Pure schedule-timing helpers for the automation tasks modal. Extracted so
+ * generation, parsing and next-run math can be unit-tested without React Native components.
  */
 
 export type SchedulePreset =
@@ -92,18 +91,4 @@ export function nextPresetRuns(input: NextRunsInput): Date[] {
     }
   }
   return stamps
-}
-
-/**
- * Next local occurrence of a `HH:mm` time from `now`; used for DS-Bot
- * single-run tasks so a midnight time like 00:30 stays 00:30 tomorrow
- * instead of being coerced to the 09:00 default.
- */
-export function nextDailyAt(time: string, now: Date): Date {
-  const hh = Number(time.slice(0, 2))
-  const mm = Number(time.slice(3))
-  const next = new Date(now)
-  next.setHours(hh, mm, 0, 0)
-  if (next.getTime() <= now.getTime()) next.setDate(next.getDate() + 1)
-  return next
 }
