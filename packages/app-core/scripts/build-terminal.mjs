@@ -9,9 +9,9 @@ const css = await read(resolve(dirname(require.resolve('@xterm/xterm')), '../css
 const harmonyOutput = process.argv[2]
 const bridge = harmonyOutput ? 'window.DshTerminalBridge.postMessage' : 'window.ReactNativeWebView.postMessage'
 const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><style>${css}
-html,body,#terminal{height:100%;width:100%;margin:0;overflow:hidden}body{background:#101418}</style></head><body><div id="terminal"></div><script>${js.replaceAll('</script', '<\\/script')}</script><script>${fit.replaceAll('</script', '<\\/script')}</script><script>
+html,body,#terminal{height:100%;width:100%;margin:0;overflow:hidden}html,body{overflow-x:auto}#terminal{min-width:660px}body{background:#101418}</style></head><body><div id="terminal"></div><script>${js.replaceAll('</script', '<\\/script')}</script><script>${fit.replaceAll('</script', '<\\/script')}</script><script>
 const send = value => ${bridge}(JSON.stringify(value));
-const term = new Terminal({fontSize:14,scrollback:2000,screenReaderMode:true,convertEol:false,disableStdin:true,theme:{background:'#101418',foreground:'#e6edf3'},linkHandler:{activate:()=>{}}});
+const term = new Terminal({fontSize:10,scrollback:2000,screenReaderMode:true,convertEol:false,disableStdin:true,theme:{background:'#101418',foreground:'#e6edf3'},linkHandler:{activate:()=>{}}});
 const fit = new FitAddon.FitAddon();term.loadAddon(fit);term.open(document.getElementById('terminal'));
 term.onData(data=>send({type:'data',data}));
 term.onResize(size=>send({type:'resize',...size}));
