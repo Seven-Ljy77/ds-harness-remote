@@ -17,7 +17,7 @@ import { ClientModeError, fail, isRecord, ok, readAccountVerification, record } 
 import type { CodexVirtualWorkspaceView } from './codex/virtual-harness.js'
 import { LoopbackPreview } from './loopback-preview.js'
 import { isAllowedPluginRoute } from './plugin-route-bridge.js'
-import type { AccountVerification, ClientServerApi, OAuthProvider } from './server-api.js'
+import type { AccountVerification, ClientServerApi } from './server-api.js'
 
 /** Collaborates with one ClientModeRuntime; never creates a second session or connection state. */
 export interface ClientControlContext {
@@ -25,8 +25,6 @@ export interface ClientControlContext {
   readonly devices: () => Promise<RemoteDeviceView[]>
   readonly server: ClientServerApi
   readonly authorizeClientWithAccount: (email: string, password: string, verification?: AccountVerification) => Promise<unknown>
-  readonly startClientOAuthQrLogin: (provider: OAuthProvider) => Promise<unknown>
-  readonly pollClientOAuthQrLogin: (qrId: string) => Promise<unknown>
   readonly activeRemote: () => ConnectedRemote | undefined
   preview: LoopbackPreview | undefined
   readonly listRemoteDirectory: (targetDeviceId: string, path?: string, signal?: AbortSignal) => Promise<RemoteDirectoryListing>
@@ -85,7 +83,6 @@ function buildAccountAndStatusHandlers(context: ClientControlContext): readonly 
       hasCredentials: await context.server.hasStoredAuthorization(),
     })],
     ['devices', () => context.devices()],
-    ['client.account.providers', () => context.server.oauthProviders()],
     ['client.account.login', (payload) => {
       const value = record(payload)
       if (typeof value.email !== 'string' || typeof value.password !== 'string') {
@@ -96,21 +93,6 @@ function buildAccountAndStatusHandlers(context: ClientControlContext): readonly 
         value.password,
         readAccountVerification(value.verification),
       )
-    }],
-    ['client.account.qr.start', (payload) => {
-      const value = record(payload)
-      const provider = value.provider ?? 'zhihu'
-      if (typeof provider !== 'string' || !OAUTH_PROVIDER_PATTERN.test(provider)) {
-        throw new ClientModeError('INVALID_MESSAGE', 'An OAuth provider ID is required.')
-      }
-      return context.startClientOAuthQrLogin(provider)
-    }],
-    ['client.account.qr.poll', (payload) => {
-      const value = record(payload)
-      if (typeof value.qrId !== 'string' || value.qrId.length < 20) {
-        throw new ClientModeError('INVALID_MESSAGE', 'A QR login session is required.')
-      }
-      return context.pollClientOAuthQrLogin(value.qrId)
     }],
   ]
 }
@@ -261,14 +243,6 @@ function buildHostAndRouteHandlers(context: ClientControlContext): readonly Cont
         throw new ClientModeError('INVALID_MESSAGE', 'Host authorization state is required.')
       }
       return context.setHostAuthorization(value.enabled)
-    }],
-    ['host.registration-code.submit', (payload) => {
-      if (context.host === undefined) throw new ClientModeError('METHOD_NOT_ALLOWED', 'This plugin is not running as a Host.')
-      const value = record(payload)
-      if (typeof value.code !== 'string' || value.code.trim() === '') {
-        throw new ClientModeError('INVALID_MESSAGE', 'A Host registration code is required.')
-      }
-      return context.host.authorizeHostWithCode(value.code)
     }],
     ['mode.set', (payload, signal) => {
       const value = record(payload)

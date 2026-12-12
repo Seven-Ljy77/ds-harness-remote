@@ -6,15 +6,7 @@ import { applyLanguagePreference, strings as zhCN } from '../locales/i18n'
 import { reconcileTrustedDevices } from '../services/device-directory'
 import { AccountTwoFactorRequired, RemoteServerApi } from '../services/api'
 import type { LoginOutcome } from '../services/login'
-import {
-  githubOAuthLoginChannel,
-  googleOAuthLoginChannel,
-  qqOAuthLoginChannel,
-  loginFlow,
-  oauthLoginChannel,
-  passwordLoginChannel,
-  redirectLoginChannelFor,
-} from '../services/login'
+import { loginFlow, passwordLoginChannel } from '../services/login'
 import { serverSession } from '../services/server-session'
 import { DEFAULT_CHAT_APPEARANCE } from '../ui/theme'
 import {
@@ -59,13 +51,13 @@ import {
   trustHost,
 } from '../services/storage'
 import type { ServerConfig, WorkspaceShortcut } from '../types'
-import type { AppState, QrLoginStart, QrProviderList, StoreAccess } from './store-state'
+import type { AppState, StoreAccess } from './store-state'
 import { clearBrowseMemory, hostListScope, pruneHiddenOfflineHosts } from '../services/browse-memory'
 import { useAttentionStore } from './attention-store'
 import { initialData } from './store-state'
 
 type AccountActions = Pick<AppState,
-  'bootstrap' | 'requireReauth' | 'consumePendingAutoConnect' | 'configureServer' | 'selectServer' | 'startOAuth' | 'startGithubOAuth' | 'startGoogleOAuth' | 'startQQOAuth' | 'completeOAuth' | 'listQrProviders' | 'listLoginProviders' | 'startQrLogin' | 'pollQrLogin' | 'completeQrLogin' | 'refreshDevices' | 'trustDevice' | 'renameDevice' | 'forgetDevice' | 'resetLocalData' | 'signOut'>
+  'bootstrap' | 'requireReauth' | 'consumePendingAutoConnect' | 'configureServer' | 'selectServer' | 'refreshDevices' | 'trustDevice' | 'renameDevice' | 'forgetDevice' | 'resetLocalData' | 'signOut'>
 
 export function createAccountActions({ set, get }: StoreAccess): AccountActions {
   let accountGeneration = 0
@@ -103,12 +95,6 @@ export function createAccountActions({ set, get }: StoreAccess): AccountActions 
       await get().refreshDevices()
     }
     return result
-  }
-
-  async function login(operation: () => Promise<boolean>): Promise<boolean> {
-    const generation = accountGeneration + 1
-    const success = await change(operation, true)
-    return success && generation === accountGeneration && !get().reauthRequired
   }
 
   async function redirect(operation: () => Promise<string | undefined>): Promise<string | undefined> {
@@ -219,8 +205,7 @@ export function createAccountActions({ set, get }: StoreAccess): AccountActions 
           const config = { baseUrl }
           await saveServerConfig(config)
           set({ config, account: undefined, devices: [], lastConnectedDeviceId: undefined,
-            pendingAutoConnectDeviceId: undefined, pendingOAuthBaseUrl: undefined,
-            pendingOAuthLoginMethod: undefined, reauthRequired: true, authPhase: 'idle' })
+            pendingAutoConnectDeviceId: undefined, reauthRequired: true, authPhase: 'idle' })
         }
         set({ busyAction: undefined })
         return baseUrl
@@ -243,166 +228,6 @@ export function createAccountActions({ set, get }: StoreAccess): AccountActions 
         }
         set({ busyAction: undefined, error: friendlyError(error) })
         if (error instanceof RemoteApiError && error.code === 'TWO_FACTOR_EXPIRED') return { expired: true }
-        return false
-      }
-    },
-
-    async startOAuth(input) {
-      set({ busyAction: oauthLoginChannel.prepareBusyAction, error: undefined })
-      try {
-        const identity = get().identity
-        if (identity === undefined) throw new Error(zhCN.runtime.identityNotReady)
-        const context = await loginFlow.createContext(input, identity)
-        const url = await loginFlow.prepareRedirect(oauthLoginChannel, context)
-        set({ pendingOAuthBaseUrl: context.baseUrl, pendingOAuthLoginMethod: 'oauth', busyAction: undefined })
-        return url
-      } catch (error) {
-        set({ busyAction: undefined, error: friendlyError(error) })
-        return undefined
-      }
-    },
-
-    async startGithubOAuth(input) {
-      set({ busyAction: githubOAuthLoginChannel.prepareBusyAction, error: undefined })
-      try {
-        const identity = get().identity
-        if (identity === undefined) throw new Error(zhCN.runtime.identityNotReady)
-        const context = await loginFlow.createContext(input, identity)
-        const url = await loginFlow.prepareRedirect(githubOAuthLoginChannel, context)
-        set({
-          pendingOAuthBaseUrl: context.baseUrl,
-          pendingOAuthLoginMethod: 'github-oauth',
-          busyAction: undefined,
-        })
-        return url
-      } catch (error) {
-        set({ busyAction: undefined, error: friendlyError(error) })
-        return undefined
-      }
-    },
-
-    async startGoogleOAuth(input) {
-      set({ busyAction: googleOAuthLoginChannel.prepareBusyAction, error: undefined })
-      try {
-        const identity = get().identity
-        if (identity === undefined) throw new Error(zhCN.runtime.identityNotReady)
-        const context = await loginFlow.createContext(input, identity)
-        const url = await loginFlow.prepareRedirect(googleOAuthLoginChannel, context)
-        set({
-          pendingOAuthBaseUrl: context.baseUrl,
-          pendingOAuthLoginMethod: 'google-oauth',
-          busyAction: undefined,
-        })
-        return url
-      } catch (error) {
-        set({ busyAction: undefined, error: friendlyError(error) })
-        return undefined
-      }
-    },
-    async startQQOAuth(input) {
-      set({ busyAction: qqOAuthLoginChannel.prepareBusyAction, error: undefined })
-      try {
-        const identity = get().identity
-        if (identity === undefined) throw new Error(zhCN.runtime.identityNotReady)
-        const context = await loginFlow.createContext(input, identity)
-        const url = await loginFlow.prepareRedirect(qqOAuthLoginChannel, context)
-        set({
-          pendingOAuthBaseUrl: context.baseUrl,
-          pendingOAuthLoginMethod: 'qq-oauth',
-          busyAction: undefined,
-        })
-        return url
-      } catch (error) {
-        set({ busyAction: undefined, error: friendlyError(error) })
-        return undefined
-      }
-    },
-
-    async completeOAuth(token) {
-      const baseUrl = get().pendingOAuthBaseUrl
-      const loginMethod = get().pendingOAuthLoginMethod
-      const channel = redirectLoginChannelFor(loginMethod)
-      if (baseUrl === undefined || token.length < 16) {
-        set({ pendingOAuthBaseUrl: undefined, pendingOAuthLoginMethod: undefined, busyAction: undefined })
-        return false
-      }
-      set({ busyAction: channel.completeBusyAction, error: undefined })
-      try {
-        const context = await createSignInContext(baseUrl)
-        const outcome = await loginFlow.completeRedirect(channel, context, token)
-        return await finalizeLogin(set, context.baseUrl, outcome)
-      } catch (error) {
-        set({ pendingOAuthBaseUrl: undefined, pendingOAuthLoginMethod: undefined, busyAction: undefined, error: friendlyError(error) })
-        return false
-      }
-    },
-
-    async listLoginProviders(input) {
-      set({ error: undefined })
-      try {
-        const identity = get().identity
-        if (identity === undefined) throw new Error(zhCN.runtime.identityNotReady)
-        const context = await loginFlow.createContext(input, identity)
-        const providers = (await context.publicApi.oauthProviders())
-        return { baseUrl: context.baseUrl, providers } satisfies QrProviderList
-      } catch (error) {
-        set({ error: friendlyError(error) })
-        return undefined
-      }
-    },
-
-    async listQrProviders(input) {
-      set({ error: undefined })
-      try {
-        const identity = get().identity
-        if (identity === undefined) throw new Error(zhCN.runtime.identityNotReady)
-        const context = await loginFlow.createContext(input, identity)
-        const providers = (await context.publicApi.oauthProviders())
-          .filter(provider => provider.qrStartUrl !== undefined)
-        return { baseUrl: context.baseUrl, providers } satisfies QrProviderList
-      } catch (error) {
-        set({ error: friendlyError(error) })
-        return undefined
-      }
-    },
-
-    async startQrLogin(input, providerId) {
-      set({ busyAction: 'oauth', error: undefined })
-      try {
-        const identity = get().identity
-        if (identity === undefined) throw new Error(zhCN.runtime.identityNotReady)
-        const context = await loginFlow.createContext(input, identity)
-        const provider = (await context.publicApi.oauthProviders())
-          .find(item => item.id === providerId && item.qrStartUrl !== undefined)
-        if (provider === undefined) throw new Error(zhCN.setup.qrUnsupported)
-        const session = await context.publicApi.startOAuthQrLogin(provider)
-        set({ busyAction: undefined })
-        return { baseUrl: context.baseUrl, provider, session } satisfies QrLoginStart
-      } catch (error) {
-        set({ busyAction: undefined, error: friendlyError(error) })
-        return undefined
-      }
-    },
-
-    async pollQrLogin(baseUrl, qrId) {
-      // Poll failures stay local to the sign-in panel: a transient network
-      // error must not replace the whole app error banner while scanning.
-      try {
-        return await new RemoteServerApi(baseUrl).pollOAuthQrLogin(qrId)
-      } catch {
-        return undefined
-      }
-    },
-
-    async completeQrLogin(baseUrl, token, method) {
-      set({ busyAction: 'server', error: undefined })
-      try {
-        if (token.length < 16) throw new Error(zhCN.setup.qrFailed)
-        const context = await createSignInContext(baseUrl)
-        const outcome = await loginFlow.completeRedirect(redirectLoginChannelFor(method), context, token)
-        return await finalizeLogin(set, context.baseUrl, outcome)
-      } catch (error) {
-        set({ busyAction: undefined, error: friendlyError(error) })
         return false
       }
     },
@@ -671,24 +496,6 @@ export function createAccountActions({ set, get }: StoreAccess): AccountActions 
       if (generation !== accountGeneration) return false
       return typeof result === 'boolean' ? result && !get().reauthRequired : result
     },
-    completeOAuth: token => login(() => actions.completeOAuth(token)),
-    listLoginProviders: input => actions.listLoginProviders(input),
-    listQrProviders: async input => {
-      const generation = accountGeneration + 1
-      const result = await change(() => actions.listQrProviders(input))
-      return generation === accountGeneration ? result : undefined
-    },
-    startQrLogin: async (input, providerId) => {
-      const generation = accountGeneration + 1
-      const result = await change(() => actions.startQrLogin(input, providerId))
-      return generation === accountGeneration ? result : undefined
-    },
-    pollQrLogin: (baseUrl, qrId) => actions.pollQrLogin(baseUrl, qrId),
-    completeQrLogin: (baseUrl, token, method) => login(() => actions.completeQrLogin(baseUrl, token, method)),
-    startOAuth: input => redirect(() => actions.startOAuth(input)),
-    startGithubOAuth: input => redirect(() => actions.startGithubOAuth(input)),
-    startGoogleOAuth: input => redirect(() => actions.startGoogleOAuth(input)),
-    startQQOAuth: input => redirect(() => actions.startQQOAuth(input)),
     requireReauth: message => change(() => actions.requireReauth(message)),
     signOut: () => change(() => actions.signOut()),
     resetLocalData: () => change(() => actions.resetLocalData()),

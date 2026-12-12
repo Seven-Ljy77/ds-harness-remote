@@ -1,31 +1,5 @@
 "use strict";
 (() => {
-  var __create = Object.create;
-  var __defProp = Object.defineProperty;
-  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-  var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __getProtoOf = Object.getPrototypeOf, __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __esm = (fn, res) => function() {
-    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-  };
-  var __commonJS = (cb, mod) => function() {
-    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
-  };
-  var __copyProps = (to, from, except, desc) => {
-    if (from && typeof from == "object" || typeof from == "function")
-      for (let key of __getOwnPropNames(from))
-        !__hasOwnProp.call(to, key) && key !== except && __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
-    return to;
-  };
-  var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
-    // If the importer is in node compatibility mode or this is not an ESM
-    // file that has been converted to a CommonJS file using a Babel-
-    // compatible transform (i.e. "__esModule" has not been set), then set
-    // "default" to the CommonJS "module.exports" for node compatibility.
-    isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: !0 }) : target,
-    mod
-  ));
-
   // packages/plugin/src/client/page-globals.ts
   function harnessPage() {
     let parent = window.parent;
@@ -35,1645 +9,10 @@
     }
     return window;
   }
-  var page, pageDocument, Element, KeyboardEvent, EventSource, CustomEvent, MutationObserver, ResizeObserver, Request, Response, ReadableStream, Error2, init_page_globals = __esm({
-    "packages/plugin/src/client/page-globals.ts"() {
-      "use strict";
-      page = harnessPage(), pageDocument = page.document ?? (typeof document > "u" ? void 0 : document), Element = page.Element, KeyboardEvent = page.KeyboardEvent, EventSource = page.EventSource, CustomEvent = page.CustomEvent, MutationObserver = page.MutationObserver, ResizeObserver = page.ResizeObserver, Request = page.Request, Response = page.Response, ReadableStream = page.ReadableStream, Error2 = page.Error ?? globalThis.Error;
-    }
-  });
-
-  // node_modules/qrcode/lib/can-promise.js
-  var require_can_promise = __commonJS({
-    "node_modules/qrcode/lib/can-promise.js"(exports, module) {
-      init_page_globals();
-      module.exports = function() {
-        return typeof Promise == "function" && Promise.prototype && Promise.prototype.then;
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/utils.js
-  var require_utils = __commonJS({
-    "node_modules/qrcode/lib/core/utils.js"(exports) {
-      init_page_globals();
-      var toSJISFunction, CODEWORDS_COUNT = [
-        0,
-        // Not used
-        26,
-        44,
-        70,
-        100,
-        134,
-        172,
-        196,
-        242,
-        292,
-        346,
-        404,
-        466,
-        532,
-        581,
-        655,
-        733,
-        815,
-        901,
-        991,
-        1085,
-        1156,
-        1258,
-        1364,
-        1474,
-        1588,
-        1706,
-        1828,
-        1921,
-        2051,
-        2185,
-        2323,
-        2465,
-        2611,
-        2761,
-        2876,
-        3034,
-        3196,
-        3362,
-        3532,
-        3706
-      ];
-      exports.getSymbolSize = function(version) {
-        if (!version) throw new Error2('"version" cannot be null or undefined');
-        if (version < 1 || version > 40) throw new Error2('"version" should be in range from 1 to 40');
-        return version * 4 + 17;
-      };
-      exports.getSymbolTotalCodewords = function(version) {
-        return CODEWORDS_COUNT[version];
-      };
-      exports.getBCHDigit = function(data) {
-        let digit = 0;
-        for (; data !== 0; )
-          digit++, data >>>= 1;
-        return digit;
-      };
-      exports.setToSJISFunction = function(f) {
-        if (typeof f != "function")
-          throw new Error2('"toSJISFunc" is not a valid function.');
-        toSJISFunction = f;
-      };
-      exports.isKanjiModeEnabled = function() {
-        return typeof toSJISFunction < "u";
-      };
-      exports.toSJIS = function(kanji) {
-        return toSJISFunction(kanji);
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/error-correction-level.js
-  var require_error_correction_level = __commonJS({
-    "node_modules/qrcode/lib/core/error-correction-level.js"(exports) {
-      init_page_globals();
-      exports.L = { bit: 1 };
-      exports.M = { bit: 0 };
-      exports.Q = { bit: 3 };
-      exports.H = { bit: 2 };
-      function fromString(string) {
-        if (typeof string != "string")
-          throw new Error2("Param is not a string");
-        switch (string.toLowerCase()) {
-          case "l":
-          case "low":
-            return exports.L;
-          case "m":
-          case "medium":
-            return exports.M;
-          case "q":
-          case "quartile":
-            return exports.Q;
-          case "h":
-          case "high":
-            return exports.H;
-          default:
-            throw new Error2("Unknown EC Level: " + string);
-        }
-      }
-      exports.isValid = function(level) {
-        return level && typeof level.bit < "u" && level.bit >= 0 && level.bit < 4;
-      };
-      exports.from = function(value, defaultValue) {
-        if (exports.isValid(value))
-          return value;
-        try {
-          return fromString(value);
-        } catch {
-          return defaultValue;
-        }
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/bit-buffer.js
-  var require_bit_buffer = __commonJS({
-    "node_modules/qrcode/lib/core/bit-buffer.js"(exports, module) {
-      init_page_globals();
-      function BitBuffer() {
-        this.buffer = [], this.length = 0;
-      }
-      BitBuffer.prototype = {
-        get: function(index) {
-          let bufIndex = Math.floor(index / 8);
-          return (this.buffer[bufIndex] >>> 7 - index % 8 & 1) === 1;
-        },
-        put: function(num, length) {
-          for (let i = 0; i < length; i++)
-            this.putBit((num >>> length - i - 1 & 1) === 1);
-        },
-        getLengthInBits: function() {
-          return this.length;
-        },
-        putBit: function(bit) {
-          let bufIndex = Math.floor(this.length / 8);
-          this.buffer.length <= bufIndex && this.buffer.push(0), bit && (this.buffer[bufIndex] |= 128 >>> this.length % 8), this.length++;
-        }
-      };
-      module.exports = BitBuffer;
-    }
-  });
-
-  // node_modules/qrcode/lib/core/bit-matrix.js
-  var require_bit_matrix = __commonJS({
-    "node_modules/qrcode/lib/core/bit-matrix.js"(exports, module) {
-      init_page_globals();
-      function BitMatrix(size) {
-        if (!size || size < 1)
-          throw new Error2("BitMatrix size must be defined and greater than 0");
-        this.size = size, this.data = new Uint8Array(size * size), this.reservedBit = new Uint8Array(size * size);
-      }
-      BitMatrix.prototype.set = function(row, col, value, reserved) {
-        let index = row * this.size + col;
-        this.data[index] = value, reserved && (this.reservedBit[index] = !0);
-      };
-      BitMatrix.prototype.get = function(row, col) {
-        return this.data[row * this.size + col];
-      };
-      BitMatrix.prototype.xor = function(row, col, value) {
-        this.data[row * this.size + col] ^= value;
-      };
-      BitMatrix.prototype.isReserved = function(row, col) {
-        return this.reservedBit[row * this.size + col];
-      };
-      module.exports = BitMatrix;
-    }
-  });
-
-  // node_modules/qrcode/lib/core/alignment-pattern.js
-  var require_alignment_pattern = __commonJS({
-    "node_modules/qrcode/lib/core/alignment-pattern.js"(exports) {
-      init_page_globals();
-      var getSymbolSize = require_utils().getSymbolSize;
-      exports.getRowColCoords = function(version) {
-        if (version === 1) return [];
-        let posCount = Math.floor(version / 7) + 2, size = getSymbolSize(version), intervals = size === 145 ? 26 : Math.ceil((size - 13) / (2 * posCount - 2)) * 2, positions = [size - 7];
-        for (let i = 1; i < posCount - 1; i++)
-          positions[i] = positions[i - 1] - intervals;
-        return positions.push(6), positions.reverse();
-      };
-      exports.getPositions = function(version) {
-        let coords = [], pos = exports.getRowColCoords(version), posLength = pos.length;
-        for (let i = 0; i < posLength; i++)
-          for (let j = 0; j < posLength; j++)
-            i === 0 && j === 0 || // top-left
-            i === 0 && j === posLength - 1 || // bottom-left
-            i === posLength - 1 && j === 0 || coords.push([pos[i], pos[j]]);
-        return coords;
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/finder-pattern.js
-  var require_finder_pattern = __commonJS({
-    "node_modules/qrcode/lib/core/finder-pattern.js"(exports) {
-      init_page_globals();
-      var getSymbolSize = require_utils().getSymbolSize, FINDER_PATTERN_SIZE = 7;
-      exports.getPositions = function(version) {
-        let size = getSymbolSize(version);
-        return [
-          // top-left
-          [0, 0],
-          // top-right
-          [size - FINDER_PATTERN_SIZE, 0],
-          // bottom-left
-          [0, size - FINDER_PATTERN_SIZE]
-        ];
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/mask-pattern.js
-  var require_mask_pattern = __commonJS({
-    "node_modules/qrcode/lib/core/mask-pattern.js"(exports) {
-      init_page_globals();
-      exports.Patterns = {
-        PATTERN000: 0,
-        PATTERN001: 1,
-        PATTERN010: 2,
-        PATTERN011: 3,
-        PATTERN100: 4,
-        PATTERN101: 5,
-        PATTERN110: 6,
-        PATTERN111: 7
-      };
-      var PenaltyScores = {
-        N1: 3,
-        N2: 3,
-        N3: 40,
-        N4: 10
-      };
-      exports.isValid = function(mask) {
-        return mask != null && mask !== "" && !isNaN(mask) && mask >= 0 && mask <= 7;
-      };
-      exports.from = function(value) {
-        return exports.isValid(value) ? parseInt(value, 10) : void 0;
-      };
-      exports.getPenaltyN1 = function(data) {
-        let size = data.size, points = 0, sameCountCol = 0, sameCountRow = 0, lastCol = null, lastRow = null;
-        for (let row = 0; row < size; row++) {
-          sameCountCol = sameCountRow = 0, lastCol = lastRow = null;
-          for (let col = 0; col < size; col++) {
-            let module2 = data.get(row, col);
-            module2 === lastCol ? sameCountCol++ : (sameCountCol >= 5 && (points += PenaltyScores.N1 + (sameCountCol - 5)), lastCol = module2, sameCountCol = 1), module2 = data.get(col, row), module2 === lastRow ? sameCountRow++ : (sameCountRow >= 5 && (points += PenaltyScores.N1 + (sameCountRow - 5)), lastRow = module2, sameCountRow = 1);
-          }
-          sameCountCol >= 5 && (points += PenaltyScores.N1 + (sameCountCol - 5)), sameCountRow >= 5 && (points += PenaltyScores.N1 + (sameCountRow - 5));
-        }
-        return points;
-      };
-      exports.getPenaltyN2 = function(data) {
-        let size = data.size, points = 0;
-        for (let row = 0; row < size - 1; row++)
-          for (let col = 0; col < size - 1; col++) {
-            let last = data.get(row, col) + data.get(row, col + 1) + data.get(row + 1, col) + data.get(row + 1, col + 1);
-            (last === 4 || last === 0) && points++;
-          }
-        return points * PenaltyScores.N2;
-      };
-      exports.getPenaltyN3 = function(data) {
-        let size = data.size, points = 0, bitsCol = 0, bitsRow = 0;
-        for (let row = 0; row < size; row++) {
-          bitsCol = bitsRow = 0;
-          for (let col = 0; col < size; col++)
-            bitsCol = bitsCol << 1 & 2047 | data.get(row, col), col >= 10 && (bitsCol === 1488 || bitsCol === 93) && points++, bitsRow = bitsRow << 1 & 2047 | data.get(col, row), col >= 10 && (bitsRow === 1488 || bitsRow === 93) && points++;
-        }
-        return points * PenaltyScores.N3;
-      };
-      exports.getPenaltyN4 = function(data) {
-        let darkCount = 0, modulesCount = data.data.length;
-        for (let i = 0; i < modulesCount; i++) darkCount += data.data[i];
-        return Math.abs(Math.ceil(darkCount * 100 / modulesCount / 5) - 10) * PenaltyScores.N4;
-      };
-      function getMaskAt(maskPattern, i, j) {
-        switch (maskPattern) {
-          case exports.Patterns.PATTERN000:
-            return (i + j) % 2 === 0;
-          case exports.Patterns.PATTERN001:
-            return i % 2 === 0;
-          case exports.Patterns.PATTERN010:
-            return j % 3 === 0;
-          case exports.Patterns.PATTERN011:
-            return (i + j) % 3 === 0;
-          case exports.Patterns.PATTERN100:
-            return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
-          case exports.Patterns.PATTERN101:
-            return i * j % 2 + i * j % 3 === 0;
-          case exports.Patterns.PATTERN110:
-            return (i * j % 2 + i * j % 3) % 2 === 0;
-          case exports.Patterns.PATTERN111:
-            return (i * j % 3 + (i + j) % 2) % 2 === 0;
-          default:
-            throw new Error2("bad maskPattern:" + maskPattern);
-        }
-      }
-      exports.applyMask = function(pattern, data) {
-        let size = data.size;
-        for (let col = 0; col < size; col++)
-          for (let row = 0; row < size; row++)
-            data.isReserved(row, col) || data.xor(row, col, getMaskAt(pattern, row, col));
-      };
-      exports.getBestMask = function(data, setupFormatFunc) {
-        let numPatterns = Object.keys(exports.Patterns).length, bestPattern = 0, lowerPenalty = 1 / 0;
-        for (let p = 0; p < numPatterns; p++) {
-          setupFormatFunc(p), exports.applyMask(p, data);
-          let penalty = exports.getPenaltyN1(data) + exports.getPenaltyN2(data) + exports.getPenaltyN3(data) + exports.getPenaltyN4(data);
-          exports.applyMask(p, data), penalty < lowerPenalty && (lowerPenalty = penalty, bestPattern = p);
-        }
-        return bestPattern;
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/error-correction-code.js
-  var require_error_correction_code = __commonJS({
-    "node_modules/qrcode/lib/core/error-correction-code.js"(exports) {
-      init_page_globals();
-      var ECLevel = require_error_correction_level(), EC_BLOCKS_TABLE = [
-        // L  M  Q  H
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        2,
-        2,
-        1,
-        2,
-        2,
-        4,
-        1,
-        2,
-        4,
-        4,
-        2,
-        4,
-        4,
-        4,
-        2,
-        4,
-        6,
-        5,
-        2,
-        4,
-        6,
-        6,
-        2,
-        5,
-        8,
-        8,
-        4,
-        5,
-        8,
-        8,
-        4,
-        5,
-        8,
-        11,
-        4,
-        8,
-        10,
-        11,
-        4,
-        9,
-        12,
-        16,
-        4,
-        9,
-        16,
-        16,
-        6,
-        10,
-        12,
-        18,
-        6,
-        10,
-        17,
-        16,
-        6,
-        11,
-        16,
-        19,
-        6,
-        13,
-        18,
-        21,
-        7,
-        14,
-        21,
-        25,
-        8,
-        16,
-        20,
-        25,
-        8,
-        17,
-        23,
-        25,
-        9,
-        17,
-        23,
-        34,
-        9,
-        18,
-        25,
-        30,
-        10,
-        20,
-        27,
-        32,
-        12,
-        21,
-        29,
-        35,
-        12,
-        23,
-        34,
-        37,
-        12,
-        25,
-        34,
-        40,
-        13,
-        26,
-        35,
-        42,
-        14,
-        28,
-        38,
-        45,
-        15,
-        29,
-        40,
-        48,
-        16,
-        31,
-        43,
-        51,
-        17,
-        33,
-        45,
-        54,
-        18,
-        35,
-        48,
-        57,
-        19,
-        37,
-        51,
-        60,
-        19,
-        38,
-        53,
-        63,
-        20,
-        40,
-        56,
-        66,
-        21,
-        43,
-        59,
-        70,
-        22,
-        45,
-        62,
-        74,
-        24,
-        47,
-        65,
-        77,
-        25,
-        49,
-        68,
-        81
-      ], EC_CODEWORDS_TABLE = [
-        // L  M  Q  H
-        7,
-        10,
-        13,
-        17,
-        10,
-        16,
-        22,
-        28,
-        15,
-        26,
-        36,
-        44,
-        20,
-        36,
-        52,
-        64,
-        26,
-        48,
-        72,
-        88,
-        36,
-        64,
-        96,
-        112,
-        40,
-        72,
-        108,
-        130,
-        48,
-        88,
-        132,
-        156,
-        60,
-        110,
-        160,
-        192,
-        72,
-        130,
-        192,
-        224,
-        80,
-        150,
-        224,
-        264,
-        96,
-        176,
-        260,
-        308,
-        104,
-        198,
-        288,
-        352,
-        120,
-        216,
-        320,
-        384,
-        132,
-        240,
-        360,
-        432,
-        144,
-        280,
-        408,
-        480,
-        168,
-        308,
-        448,
-        532,
-        180,
-        338,
-        504,
-        588,
-        196,
-        364,
-        546,
-        650,
-        224,
-        416,
-        600,
-        700,
-        224,
-        442,
-        644,
-        750,
-        252,
-        476,
-        690,
-        816,
-        270,
-        504,
-        750,
-        900,
-        300,
-        560,
-        810,
-        960,
-        312,
-        588,
-        870,
-        1050,
-        336,
-        644,
-        952,
-        1110,
-        360,
-        700,
-        1020,
-        1200,
-        390,
-        728,
-        1050,
-        1260,
-        420,
-        784,
-        1140,
-        1350,
-        450,
-        812,
-        1200,
-        1440,
-        480,
-        868,
-        1290,
-        1530,
-        510,
-        924,
-        1350,
-        1620,
-        540,
-        980,
-        1440,
-        1710,
-        570,
-        1036,
-        1530,
-        1800,
-        570,
-        1064,
-        1590,
-        1890,
-        600,
-        1120,
-        1680,
-        1980,
-        630,
-        1204,
-        1770,
-        2100,
-        660,
-        1260,
-        1860,
-        2220,
-        720,
-        1316,
-        1950,
-        2310,
-        750,
-        1372,
-        2040,
-        2430
-      ];
-      exports.getBlocksCount = function(version, errorCorrectionLevel) {
-        switch (errorCorrectionLevel) {
-          case ECLevel.L:
-            return EC_BLOCKS_TABLE[(version - 1) * 4 + 0];
-          case ECLevel.M:
-            return EC_BLOCKS_TABLE[(version - 1) * 4 + 1];
-          case ECLevel.Q:
-            return EC_BLOCKS_TABLE[(version - 1) * 4 + 2];
-          case ECLevel.H:
-            return EC_BLOCKS_TABLE[(version - 1) * 4 + 3];
-          default:
-            return;
-        }
-      };
-      exports.getTotalCodewordsCount = function(version, errorCorrectionLevel) {
-        switch (errorCorrectionLevel) {
-          case ECLevel.L:
-            return EC_CODEWORDS_TABLE[(version - 1) * 4 + 0];
-          case ECLevel.M:
-            return EC_CODEWORDS_TABLE[(version - 1) * 4 + 1];
-          case ECLevel.Q:
-            return EC_CODEWORDS_TABLE[(version - 1) * 4 + 2];
-          case ECLevel.H:
-            return EC_CODEWORDS_TABLE[(version - 1) * 4 + 3];
-          default:
-            return;
-        }
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/galois-field.js
-  var require_galois_field = __commonJS({
-    "node_modules/qrcode/lib/core/galois-field.js"(exports) {
-      init_page_globals();
-      var EXP_TABLE = new Uint8Array(512), LOG_TABLE = new Uint8Array(256);
-      (function() {
-        let x = 1;
-        for (let i = 0; i < 255; i++)
-          EXP_TABLE[i] = x, LOG_TABLE[x] = i, x <<= 1, x & 256 && (x ^= 285);
-        for (let i = 255; i < 512; i++)
-          EXP_TABLE[i] = EXP_TABLE[i - 255];
-      })();
-      exports.log = function(n) {
-        if (n < 1) throw new Error2("log(" + n + ")");
-        return LOG_TABLE[n];
-      };
-      exports.exp = function(n) {
-        return EXP_TABLE[n];
-      };
-      exports.mul = function(x, y) {
-        return x === 0 || y === 0 ? 0 : EXP_TABLE[LOG_TABLE[x] + LOG_TABLE[y]];
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/polynomial.js
-  var require_polynomial = __commonJS({
-    "node_modules/qrcode/lib/core/polynomial.js"(exports) {
-      init_page_globals();
-      var GF = require_galois_field();
-      exports.mul = function(p1, p2) {
-        let coeff = new Uint8Array(p1.length + p2.length - 1);
-        for (let i = 0; i < p1.length; i++)
-          for (let j = 0; j < p2.length; j++)
-            coeff[i + j] ^= GF.mul(p1[i], p2[j]);
-        return coeff;
-      };
-      exports.mod = function(divident, divisor) {
-        let result = new Uint8Array(divident);
-        for (; result.length - divisor.length >= 0; ) {
-          let coeff = result[0];
-          for (let i = 0; i < divisor.length; i++)
-            result[i] ^= GF.mul(divisor[i], coeff);
-          let offset = 0;
-          for (; offset < result.length && result[offset] === 0; ) offset++;
-          result = result.slice(offset);
-        }
-        return result;
-      };
-      exports.generateECPolynomial = function(degree) {
-        let poly = new Uint8Array([1]);
-        for (let i = 0; i < degree; i++)
-          poly = exports.mul(poly, new Uint8Array([1, GF.exp(i)]));
-        return poly;
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/reed-solomon-encoder.js
-  var require_reed_solomon_encoder = __commonJS({
-    "node_modules/qrcode/lib/core/reed-solomon-encoder.js"(exports, module) {
-      init_page_globals();
-      var Polynomial = require_polynomial();
-      function ReedSolomonEncoder(degree) {
-        this.genPoly = void 0, this.degree = degree, this.degree && this.initialize(this.degree);
-      }
-      ReedSolomonEncoder.prototype.initialize = function(degree) {
-        this.degree = degree, this.genPoly = Polynomial.generateECPolynomial(this.degree);
-      };
-      ReedSolomonEncoder.prototype.encode = function(data) {
-        if (!this.genPoly)
-          throw new Error2("Encoder not initialized");
-        let paddedData = new Uint8Array(data.length + this.degree);
-        paddedData.set(data);
-        let remainder = Polynomial.mod(paddedData, this.genPoly), start = this.degree - remainder.length;
-        if (start > 0) {
-          let buff = new Uint8Array(this.degree);
-          return buff.set(remainder, start), buff;
-        }
-        return remainder;
-      };
-      module.exports = ReedSolomonEncoder;
-    }
-  });
-
-  // node_modules/qrcode/lib/core/version-check.js
-  var require_version_check = __commonJS({
-    "node_modules/qrcode/lib/core/version-check.js"(exports) {
-      init_page_globals();
-      exports.isValid = function(version) {
-        return !isNaN(version) && version >= 1 && version <= 40;
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/regex.js
-  var require_regex = __commonJS({
-    "node_modules/qrcode/lib/core/regex.js"(exports) {
-      init_page_globals();
-      var numeric = "[0-9]+", alphanumeric = "[A-Z $%*+\\-./:]+", kanji = "(?:[u3000-u303F]|[u3040-u309F]|[u30A0-u30FF]|[uFF00-uFFEF]|[u4E00-u9FAF]|[u2605-u2606]|[u2190-u2195]|u203B|[u2010u2015u2018u2019u2025u2026u201Cu201Du2225u2260]|[u0391-u0451]|[u00A7u00A8u00B1u00B4u00D7u00F7])+";
-      kanji = kanji.replace(/u/g, "\\u");
-      var byte = "(?:(?![A-Z0-9 $%*+\\-./:]|" + kanji + `)(?:.|[\r
-]))+`;
-      exports.KANJI = new RegExp(kanji, "g");
-      exports.BYTE_KANJI = new RegExp("[^A-Z0-9 $%*+\\-./:]+", "g");
-      exports.BYTE = new RegExp(byte, "g");
-      exports.NUMERIC = new RegExp(numeric, "g");
-      exports.ALPHANUMERIC = new RegExp(alphanumeric, "g");
-      var TEST_KANJI = new RegExp("^" + kanji + "$"), TEST_NUMERIC = new RegExp("^" + numeric + "$"), TEST_ALPHANUMERIC = new RegExp("^[A-Z0-9 $%*+\\-./:]+$");
-      exports.testKanji = function(str) {
-        return TEST_KANJI.test(str);
-      };
-      exports.testNumeric = function(str) {
-        return TEST_NUMERIC.test(str);
-      };
-      exports.testAlphanumeric = function(str) {
-        return TEST_ALPHANUMERIC.test(str);
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/mode.js
-  var require_mode = __commonJS({
-    "node_modules/qrcode/lib/core/mode.js"(exports) {
-      init_page_globals();
-      var VersionCheck = require_version_check(), Regex = require_regex();
-      exports.NUMERIC = {
-        id: "Numeric",
-        bit: 1,
-        ccBits: [10, 12, 14]
-      };
-      exports.ALPHANUMERIC = {
-        id: "Alphanumeric",
-        bit: 2,
-        ccBits: [9, 11, 13]
-      };
-      exports.BYTE = {
-        id: "Byte",
-        bit: 4,
-        ccBits: [8, 16, 16]
-      };
-      exports.KANJI = {
-        id: "Kanji",
-        bit: 8,
-        ccBits: [8, 10, 12]
-      };
-      exports.MIXED = {
-        bit: -1
-      };
-      exports.getCharCountIndicator = function(mode, version) {
-        if (!mode.ccBits) throw new Error2("Invalid mode: " + mode);
-        if (!VersionCheck.isValid(version))
-          throw new Error2("Invalid version: " + version);
-        return version >= 1 && version < 10 ? mode.ccBits[0] : version < 27 ? mode.ccBits[1] : mode.ccBits[2];
-      };
-      exports.getBestModeForData = function(dataStr) {
-        return Regex.testNumeric(dataStr) ? exports.NUMERIC : Regex.testAlphanumeric(dataStr) ? exports.ALPHANUMERIC : Regex.testKanji(dataStr) ? exports.KANJI : exports.BYTE;
-      };
-      exports.toString = function(mode) {
-        if (mode && mode.id) return mode.id;
-        throw new Error2("Invalid mode");
-      };
-      exports.isValid = function(mode) {
-        return mode && mode.bit && mode.ccBits;
-      };
-      function fromString(string) {
-        if (typeof string != "string")
-          throw new Error2("Param is not a string");
-        switch (string.toLowerCase()) {
-          case "numeric":
-            return exports.NUMERIC;
-          case "alphanumeric":
-            return exports.ALPHANUMERIC;
-          case "kanji":
-            return exports.KANJI;
-          case "byte":
-            return exports.BYTE;
-          default:
-            throw new Error2("Unknown mode: " + string);
-        }
-      }
-      exports.from = function(value, defaultValue) {
-        if (exports.isValid(value))
-          return value;
-        try {
-          return fromString(value);
-        } catch {
-          return defaultValue;
-        }
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/version.js
-  var require_version = __commonJS({
-    "node_modules/qrcode/lib/core/version.js"(exports) {
-      init_page_globals();
-      var Utils = require_utils(), ECCode = require_error_correction_code(), ECLevel = require_error_correction_level(), Mode = require_mode(), VersionCheck = require_version_check(), G18 = 7973, G18_BCH = Utils.getBCHDigit(G18);
-      function getBestVersionForDataLength(mode, length, errorCorrectionLevel) {
-        for (let currentVersion = 1; currentVersion <= 40; currentVersion++)
-          if (length <= exports.getCapacity(currentVersion, errorCorrectionLevel, mode))
-            return currentVersion;
-      }
-      function getReservedBitsCount(mode, version) {
-        return Mode.getCharCountIndicator(mode, version) + 4;
-      }
-      function getTotalBitsFromDataArray(segments, version) {
-        let totalBits = 0;
-        return segments.forEach(function(data) {
-          let reservedBits = getReservedBitsCount(data.mode, version);
-          totalBits += reservedBits + data.getBitsLength();
-        }), totalBits;
-      }
-      function getBestVersionForMixedData(segments, errorCorrectionLevel) {
-        for (let currentVersion = 1; currentVersion <= 40; currentVersion++)
-          if (getTotalBitsFromDataArray(segments, currentVersion) <= exports.getCapacity(currentVersion, errorCorrectionLevel, Mode.MIXED))
-            return currentVersion;
-      }
-      exports.from = function(value, defaultValue) {
-        return VersionCheck.isValid(value) ? parseInt(value, 10) : defaultValue;
-      };
-      exports.getCapacity = function(version, errorCorrectionLevel, mode) {
-        if (!VersionCheck.isValid(version))
-          throw new Error2("Invalid QR Code version");
-        typeof mode > "u" && (mode = Mode.BYTE);
-        let totalCodewords = Utils.getSymbolTotalCodewords(version), ecTotalCodewords = ECCode.getTotalCodewordsCount(version, errorCorrectionLevel), dataTotalCodewordsBits = (totalCodewords - ecTotalCodewords) * 8;
-        if (mode === Mode.MIXED) return dataTotalCodewordsBits;
-        let usableBits = dataTotalCodewordsBits - getReservedBitsCount(mode, version);
-        switch (mode) {
-          case Mode.NUMERIC:
-            return Math.floor(usableBits / 10 * 3);
-          case Mode.ALPHANUMERIC:
-            return Math.floor(usableBits / 11 * 2);
-          case Mode.KANJI:
-            return Math.floor(usableBits / 13);
-          case Mode.BYTE:
-          default:
-            return Math.floor(usableBits / 8);
-        }
-      };
-      exports.getBestVersionForData = function(data, errorCorrectionLevel) {
-        let seg, ecl = ECLevel.from(errorCorrectionLevel, ECLevel.M);
-        if (Array.isArray(data)) {
-          if (data.length > 1)
-            return getBestVersionForMixedData(data, ecl);
-          if (data.length === 0)
-            return 1;
-          seg = data[0];
-        } else
-          seg = data;
-        return getBestVersionForDataLength(seg.mode, seg.getLength(), ecl);
-      };
-      exports.getEncodedBits = function(version) {
-        if (!VersionCheck.isValid(version) || version < 7)
-          throw new Error2("Invalid QR Code version");
-        let d = version << 12;
-        for (; Utils.getBCHDigit(d) - G18_BCH >= 0; )
-          d ^= G18 << Utils.getBCHDigit(d) - G18_BCH;
-        return version << 12 | d;
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/format-info.js
-  var require_format_info = __commonJS({
-    "node_modules/qrcode/lib/core/format-info.js"(exports) {
-      init_page_globals();
-      var Utils = require_utils(), G15 = 1335, G15_MASK = 21522, G15_BCH = Utils.getBCHDigit(G15);
-      exports.getEncodedBits = function(errorCorrectionLevel, mask) {
-        let data = errorCorrectionLevel.bit << 3 | mask, d = data << 10;
-        for (; Utils.getBCHDigit(d) - G15_BCH >= 0; )
-          d ^= G15 << Utils.getBCHDigit(d) - G15_BCH;
-        return (data << 10 | d) ^ G15_MASK;
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/numeric-data.js
-  var require_numeric_data = __commonJS({
-    "node_modules/qrcode/lib/core/numeric-data.js"(exports, module) {
-      init_page_globals();
-      var Mode = require_mode();
-      function NumericData(data) {
-        this.mode = Mode.NUMERIC, this.data = data.toString();
-      }
-      NumericData.getBitsLength = function(length) {
-        return 10 * Math.floor(length / 3) + (length % 3 ? length % 3 * 3 + 1 : 0);
-      };
-      NumericData.prototype.getLength = function() {
-        return this.data.length;
-      };
-      NumericData.prototype.getBitsLength = function() {
-        return NumericData.getBitsLength(this.data.length);
-      };
-      NumericData.prototype.write = function(bitBuffer) {
-        let i, group, value;
-        for (i = 0; i + 3 <= this.data.length; i += 3)
-          group = this.data.substr(i, 3), value = parseInt(group, 10), bitBuffer.put(value, 10);
-        let remainingNum = this.data.length - i;
-        remainingNum > 0 && (group = this.data.substr(i), value = parseInt(group, 10), bitBuffer.put(value, remainingNum * 3 + 1));
-      };
-      module.exports = NumericData;
-    }
-  });
-
-  // node_modules/qrcode/lib/core/alphanumeric-data.js
-  var require_alphanumeric_data = __commonJS({
-    "node_modules/qrcode/lib/core/alphanumeric-data.js"(exports, module) {
-      init_page_globals();
-      var Mode = require_mode(), ALPHA_NUM_CHARS = [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9",
-        "A",
-        "B",
-        "C",
-        "D",
-        "E",
-        "F",
-        "G",
-        "H",
-        "I",
-        "J",
-        "K",
-        "L",
-        "M",
-        "N",
-        "O",
-        "P",
-        "Q",
-        "R",
-        "S",
-        "T",
-        "U",
-        "V",
-        "W",
-        "X",
-        "Y",
-        "Z",
-        " ",
-        "$",
-        "%",
-        "*",
-        "+",
-        "-",
-        ".",
-        "/",
-        ":"
-      ];
-      function AlphanumericData(data) {
-        this.mode = Mode.ALPHANUMERIC, this.data = data;
-      }
-      AlphanumericData.getBitsLength = function(length) {
-        return 11 * Math.floor(length / 2) + 6 * (length % 2);
-      };
-      AlphanumericData.prototype.getLength = function() {
-        return this.data.length;
-      };
-      AlphanumericData.prototype.getBitsLength = function() {
-        return AlphanumericData.getBitsLength(this.data.length);
-      };
-      AlphanumericData.prototype.write = function(bitBuffer) {
-        let i;
-        for (i = 0; i + 2 <= this.data.length; i += 2) {
-          let value = ALPHA_NUM_CHARS.indexOf(this.data[i]) * 45;
-          value += ALPHA_NUM_CHARS.indexOf(this.data[i + 1]), bitBuffer.put(value, 11);
-        }
-        this.data.length % 2 && bitBuffer.put(ALPHA_NUM_CHARS.indexOf(this.data[i]), 6);
-      };
-      module.exports = AlphanumericData;
-    }
-  });
-
-  // node_modules/qrcode/lib/core/byte-data.js
-  var require_byte_data = __commonJS({
-    "node_modules/qrcode/lib/core/byte-data.js"(exports, module) {
-      init_page_globals();
-      var Mode = require_mode();
-      function ByteData(data) {
-        this.mode = Mode.BYTE, typeof data == "string" ? this.data = new TextEncoder().encode(data) : this.data = new Uint8Array(data);
-      }
-      ByteData.getBitsLength = function(length) {
-        return length * 8;
-      };
-      ByteData.prototype.getLength = function() {
-        return this.data.length;
-      };
-      ByteData.prototype.getBitsLength = function() {
-        return ByteData.getBitsLength(this.data.length);
-      };
-      ByteData.prototype.write = function(bitBuffer) {
-        for (let i = 0, l = this.data.length; i < l; i++)
-          bitBuffer.put(this.data[i], 8);
-      };
-      module.exports = ByteData;
-    }
-  });
-
-  // node_modules/qrcode/lib/core/kanji-data.js
-  var require_kanji_data = __commonJS({
-    "node_modules/qrcode/lib/core/kanji-data.js"(exports, module) {
-      init_page_globals();
-      var Mode = require_mode(), Utils = require_utils();
-      function KanjiData(data) {
-        this.mode = Mode.KANJI, this.data = data;
-      }
-      KanjiData.getBitsLength = function(length) {
-        return length * 13;
-      };
-      KanjiData.prototype.getLength = function() {
-        return this.data.length;
-      };
-      KanjiData.prototype.getBitsLength = function() {
-        return KanjiData.getBitsLength(this.data.length);
-      };
-      KanjiData.prototype.write = function(bitBuffer) {
-        let i;
-        for (i = 0; i < this.data.length; i++) {
-          let value = Utils.toSJIS(this.data[i]);
-          if (value >= 33088 && value <= 40956)
-            value -= 33088;
-          else if (value >= 57408 && value <= 60351)
-            value -= 49472;
-          else
-            throw new Error2(
-              "Invalid SJIS character: " + this.data[i] + `
-Make sure your charset is UTF-8`
-            );
-          value = (value >>> 8 & 255) * 192 + (value & 255), bitBuffer.put(value, 13);
-        }
-      };
-      module.exports = KanjiData;
-    }
-  });
-
-  // node_modules/dijkstrajs/dijkstra.js
-  var require_dijkstra = __commonJS({
-    "node_modules/dijkstrajs/dijkstra.js"(exports, module) {
-      "use strict";
-      init_page_globals();
-      var dijkstra = {
-        single_source_shortest_paths: function(graph, s, d) {
-          var predecessors = {}, costs = {};
-          costs[s] = 0;
-          var open = dijkstra.PriorityQueue.make();
-          open.push(s, 0);
-          for (var closest, u, v, cost_of_s_to_u, adjacent_nodes, cost_of_e, cost_of_s_to_u_plus_cost_of_e, cost_of_s_to_v, first_visit; !open.empty(); ) {
-            closest = open.pop(), u = closest.value, cost_of_s_to_u = closest.cost, adjacent_nodes = graph[u] || {};
-            for (v in adjacent_nodes)
-              adjacent_nodes.hasOwnProperty(v) && (cost_of_e = adjacent_nodes[v], cost_of_s_to_u_plus_cost_of_e = cost_of_s_to_u + cost_of_e, cost_of_s_to_v = costs[v], first_visit = typeof costs[v] > "u", (first_visit || cost_of_s_to_v > cost_of_s_to_u_plus_cost_of_e) && (costs[v] = cost_of_s_to_u_plus_cost_of_e, open.push(v, cost_of_s_to_u_plus_cost_of_e), predecessors[v] = u));
-          }
-          if (typeof d < "u" && typeof costs[d] > "u") {
-            var msg = ["Could not find a path from ", s, " to ", d, "."].join("");
-            throw new Error2(msg);
-          }
-          return predecessors;
-        },
-        extract_shortest_path_from_predecessor_list: function(predecessors, d) {
-          for (var nodes = [], u = d, predecessor; u; )
-            nodes.push(u), predecessor = predecessors[u], u = predecessors[u];
-          return nodes.reverse(), nodes;
-        },
-        find_path: function(graph, s, d) {
-          var predecessors = dijkstra.single_source_shortest_paths(graph, s, d);
-          return dijkstra.extract_shortest_path_from_predecessor_list(
-            predecessors,
-            d
-          );
-        },
-        /**
-         * A very naive priority queue implementation.
-         */
-        PriorityQueue: {
-          make: function(opts) {
-            var T = dijkstra.PriorityQueue, t = {}, key;
-            opts = opts || {};
-            for (key in T)
-              T.hasOwnProperty(key) && (t[key] = T[key]);
-            return t.queue = [], t.sorter = opts.sorter || T.default_sorter, t;
-          },
-          default_sorter: function(a, b) {
-            return a.cost - b.cost;
-          },
-          /**
-           * Add a new item to the queue and ensure the highest priority element
-           * is at the front of the queue.
-           */
-          push: function(value, cost) {
-            var item = { value, cost };
-            this.queue.push(item), this.queue.sort(this.sorter);
-          },
-          /**
-           * Return the highest priority element in the queue.
-           */
-          pop: function() {
-            return this.queue.shift();
-          },
-          empty: function() {
-            return this.queue.length === 0;
-          }
-        }
-      };
-      typeof module < "u" && (module.exports = dijkstra);
-    }
-  });
-
-  // node_modules/qrcode/lib/core/segments.js
-  var require_segments = __commonJS({
-    "node_modules/qrcode/lib/core/segments.js"(exports) {
-      init_page_globals();
-      var Mode = require_mode(), NumericData = require_numeric_data(), AlphanumericData = require_alphanumeric_data(), ByteData = require_byte_data(), KanjiData = require_kanji_data(), Regex = require_regex(), Utils = require_utils(), dijkstra = require_dijkstra();
-      function getStringByteLength(str) {
-        return unescape(encodeURIComponent(str)).length;
-      }
-      function getSegments(regex, mode, str) {
-        let segments = [], result;
-        for (; (result = regex.exec(str)) !== null; )
-          segments.push({
-            data: result[0],
-            index: result.index,
-            mode,
-            length: result[0].length
-          });
-        return segments;
-      }
-      function getSegmentsFromString(dataStr) {
-        let numSegs = getSegments(Regex.NUMERIC, Mode.NUMERIC, dataStr), alphaNumSegs = getSegments(Regex.ALPHANUMERIC, Mode.ALPHANUMERIC, dataStr), byteSegs, kanjiSegs;
-        return Utils.isKanjiModeEnabled() ? (byteSegs = getSegments(Regex.BYTE, Mode.BYTE, dataStr), kanjiSegs = getSegments(Regex.KANJI, Mode.KANJI, dataStr)) : (byteSegs = getSegments(Regex.BYTE_KANJI, Mode.BYTE, dataStr), kanjiSegs = []), numSegs.concat(alphaNumSegs, byteSegs, kanjiSegs).sort(function(s1, s2) {
-          return s1.index - s2.index;
-        }).map(function(obj) {
-          return {
-            data: obj.data,
-            mode: obj.mode,
-            length: obj.length
-          };
-        });
-      }
-      function getSegmentBitsLength(length, mode) {
-        switch (mode) {
-          case Mode.NUMERIC:
-            return NumericData.getBitsLength(length);
-          case Mode.ALPHANUMERIC:
-            return AlphanumericData.getBitsLength(length);
-          case Mode.KANJI:
-            return KanjiData.getBitsLength(length);
-          case Mode.BYTE:
-            return ByteData.getBitsLength(length);
-        }
-      }
-      function mergeSegments(segs) {
-        return segs.reduce(function(acc, curr) {
-          let prevSeg = acc.length - 1 >= 0 ? acc[acc.length - 1] : null;
-          return prevSeg && prevSeg.mode === curr.mode ? (acc[acc.length - 1].data += curr.data, acc) : (acc.push(curr), acc);
-        }, []);
-      }
-      function buildNodes(segs) {
-        let nodes = [];
-        for (let i = 0; i < segs.length; i++) {
-          let seg = segs[i];
-          switch (seg.mode) {
-            case Mode.NUMERIC:
-              nodes.push([
-                seg,
-                { data: seg.data, mode: Mode.ALPHANUMERIC, length: seg.length },
-                { data: seg.data, mode: Mode.BYTE, length: seg.length }
-              ]);
-              break;
-            case Mode.ALPHANUMERIC:
-              nodes.push([
-                seg,
-                { data: seg.data, mode: Mode.BYTE, length: seg.length }
-              ]);
-              break;
-            case Mode.KANJI:
-              nodes.push([
-                seg,
-                { data: seg.data, mode: Mode.BYTE, length: getStringByteLength(seg.data) }
-              ]);
-              break;
-            case Mode.BYTE:
-              nodes.push([
-                { data: seg.data, mode: Mode.BYTE, length: getStringByteLength(seg.data) }
-              ]);
-          }
-        }
-        return nodes;
-      }
-      function buildGraph(nodes, version) {
-        let table = {}, graph = { start: {} }, prevNodeIds = ["start"];
-        for (let i = 0; i < nodes.length; i++) {
-          let nodeGroup = nodes[i], currentNodeIds = [];
-          for (let j = 0; j < nodeGroup.length; j++) {
-            let node = nodeGroup[j], key = "" + i + j;
-            currentNodeIds.push(key), table[key] = { node, lastCount: 0 }, graph[key] = {};
-            for (let n = 0; n < prevNodeIds.length; n++) {
-              let prevNodeId = prevNodeIds[n];
-              table[prevNodeId] && table[prevNodeId].node.mode === node.mode ? (graph[prevNodeId][key] = getSegmentBitsLength(table[prevNodeId].lastCount + node.length, node.mode) - getSegmentBitsLength(table[prevNodeId].lastCount, node.mode), table[prevNodeId].lastCount += node.length) : (table[prevNodeId] && (table[prevNodeId].lastCount = node.length), graph[prevNodeId][key] = getSegmentBitsLength(node.length, node.mode) + 4 + Mode.getCharCountIndicator(node.mode, version));
-            }
-          }
-          prevNodeIds = currentNodeIds;
-        }
-        for (let n = 0; n < prevNodeIds.length; n++)
-          graph[prevNodeIds[n]].end = 0;
-        return { map: graph, table };
-      }
-      function buildSingleSegment(data, modesHint) {
-        let mode, bestMode = Mode.getBestModeForData(data);
-        if (mode = Mode.from(modesHint, bestMode), mode !== Mode.BYTE && mode.bit < bestMode.bit)
-          throw new Error2('"' + data + '" cannot be encoded with mode ' + Mode.toString(mode) + `.
- Suggested mode is: ` + Mode.toString(bestMode));
-        switch (mode === Mode.KANJI && !Utils.isKanjiModeEnabled() && (mode = Mode.BYTE), mode) {
-          case Mode.NUMERIC:
-            return new NumericData(data);
-          case Mode.ALPHANUMERIC:
-            return new AlphanumericData(data);
-          case Mode.KANJI:
-            return new KanjiData(data);
-          case Mode.BYTE:
-            return new ByteData(data);
-        }
-      }
-      exports.fromArray = function(array) {
-        return array.reduce(function(acc, seg) {
-          return typeof seg == "string" ? acc.push(buildSingleSegment(seg, null)) : seg.data && acc.push(buildSingleSegment(seg.data, seg.mode)), acc;
-        }, []);
-      };
-      exports.fromString = function(data, version) {
-        let segs = getSegmentsFromString(data, Utils.isKanjiModeEnabled()), nodes = buildNodes(segs), graph = buildGraph(nodes, version), path = dijkstra.find_path(graph.map, "start", "end"), optimizedSegs = [];
-        for (let i = 1; i < path.length - 1; i++)
-          optimizedSegs.push(graph.table[path[i]].node);
-        return exports.fromArray(mergeSegments(optimizedSegs));
-      };
-      exports.rawSplit = function(data) {
-        return exports.fromArray(
-          getSegmentsFromString(data, Utils.isKanjiModeEnabled())
-        );
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/core/qrcode.js
-  var require_qrcode = __commonJS({
-    "node_modules/qrcode/lib/core/qrcode.js"(exports) {
-      init_page_globals();
-      var Utils = require_utils(), ECLevel = require_error_correction_level(), BitBuffer = require_bit_buffer(), BitMatrix = require_bit_matrix(), AlignmentPattern = require_alignment_pattern(), FinderPattern = require_finder_pattern(), MaskPattern = require_mask_pattern(), ECCode = require_error_correction_code(), ReedSolomonEncoder = require_reed_solomon_encoder(), Version = require_version(), FormatInfo = require_format_info(), Mode = require_mode(), Segments = require_segments();
-      function setupFinderPattern(matrix, version) {
-        let size = matrix.size, pos = FinderPattern.getPositions(version);
-        for (let i = 0; i < pos.length; i++) {
-          let row = pos[i][0], col = pos[i][1];
-          for (let r = -1; r <= 7; r++)
-            if (!(row + r <= -1 || size <= row + r))
-              for (let c = -1; c <= 7; c++)
-                col + c <= -1 || size <= col + c || (r >= 0 && r <= 6 && (c === 0 || c === 6) || c >= 0 && c <= 6 && (r === 0 || r === 6) || r >= 2 && r <= 4 && c >= 2 && c <= 4 ? matrix.set(row + r, col + c, !0, !0) : matrix.set(row + r, col + c, !1, !0));
-        }
-      }
-      function setupTimingPattern(matrix) {
-        let size = matrix.size;
-        for (let r = 8; r < size - 8; r++) {
-          let value = r % 2 === 0;
-          matrix.set(r, 6, value, !0), matrix.set(6, r, value, !0);
-        }
-      }
-      function setupAlignmentPattern(matrix, version) {
-        let pos = AlignmentPattern.getPositions(version);
-        for (let i = 0; i < pos.length; i++) {
-          let row = pos[i][0], col = pos[i][1];
-          for (let r = -2; r <= 2; r++)
-            for (let c = -2; c <= 2; c++)
-              r === -2 || r === 2 || c === -2 || c === 2 || r === 0 && c === 0 ? matrix.set(row + r, col + c, !0, !0) : matrix.set(row + r, col + c, !1, !0);
-        }
-      }
-      function setupVersionInfo(matrix, version) {
-        let size = matrix.size, bits = Version.getEncodedBits(version), row, col, mod;
-        for (let i = 0; i < 18; i++)
-          row = Math.floor(i / 3), col = i % 3 + size - 8 - 3, mod = (bits >> i & 1) === 1, matrix.set(row, col, mod, !0), matrix.set(col, row, mod, !0);
-      }
-      function setupFormatInfo(matrix, errorCorrectionLevel, maskPattern) {
-        let size = matrix.size, bits = FormatInfo.getEncodedBits(errorCorrectionLevel, maskPattern), i, mod;
-        for (i = 0; i < 15; i++)
-          mod = (bits >> i & 1) === 1, i < 6 ? matrix.set(i, 8, mod, !0) : i < 8 ? matrix.set(i + 1, 8, mod, !0) : matrix.set(size - 15 + i, 8, mod, !0), i < 8 ? matrix.set(8, size - i - 1, mod, !0) : i < 9 ? matrix.set(8, 15 - i - 1 + 1, mod, !0) : matrix.set(8, 15 - i - 1, mod, !0);
-        matrix.set(size - 8, 8, 1, !0);
-      }
-      function setupData(matrix, data) {
-        let size = matrix.size, inc = -1, row = size - 1, bitIndex = 7, byteIndex = 0;
-        for (let col = size - 1; col > 0; col -= 2)
-          for (col === 6 && col--; ; ) {
-            for (let c = 0; c < 2; c++)
-              if (!matrix.isReserved(row, col - c)) {
-                let dark = !1;
-                byteIndex < data.length && (dark = (data[byteIndex] >>> bitIndex & 1) === 1), matrix.set(row, col - c, dark), bitIndex--, bitIndex === -1 && (byteIndex++, bitIndex = 7);
-              }
-            if (row += inc, row < 0 || size <= row) {
-              row -= inc, inc = -inc;
-              break;
-            }
-          }
-      }
-      function createData(version, errorCorrectionLevel, segments) {
-        let buffer = new BitBuffer();
-        segments.forEach(function(data) {
-          buffer.put(data.mode.bit, 4), buffer.put(data.getLength(), Mode.getCharCountIndicator(data.mode, version)), data.write(buffer);
-        });
-        let totalCodewords = Utils.getSymbolTotalCodewords(version), ecTotalCodewords = ECCode.getTotalCodewordsCount(version, errorCorrectionLevel), dataTotalCodewordsBits = (totalCodewords - ecTotalCodewords) * 8;
-        for (buffer.getLengthInBits() + 4 <= dataTotalCodewordsBits && buffer.put(0, 4); buffer.getLengthInBits() % 8 !== 0; )
-          buffer.putBit(0);
-        let remainingByte = (dataTotalCodewordsBits - buffer.getLengthInBits()) / 8;
-        for (let i = 0; i < remainingByte; i++)
-          buffer.put(i % 2 ? 17 : 236, 8);
-        return createCodewords(buffer, version, errorCorrectionLevel);
-      }
-      function createCodewords(bitBuffer, version, errorCorrectionLevel) {
-        let totalCodewords = Utils.getSymbolTotalCodewords(version), ecTotalCodewords = ECCode.getTotalCodewordsCount(version, errorCorrectionLevel), dataTotalCodewords = totalCodewords - ecTotalCodewords, ecTotalBlocks = ECCode.getBlocksCount(version, errorCorrectionLevel), blocksInGroup2 = totalCodewords % ecTotalBlocks, blocksInGroup1 = ecTotalBlocks - blocksInGroup2, totalCodewordsInGroup1 = Math.floor(totalCodewords / ecTotalBlocks), dataCodewordsInGroup1 = Math.floor(dataTotalCodewords / ecTotalBlocks), dataCodewordsInGroup2 = dataCodewordsInGroup1 + 1, ecCount = totalCodewordsInGroup1 - dataCodewordsInGroup1, rs = new ReedSolomonEncoder(ecCount), offset = 0, dcData = new Array(ecTotalBlocks), ecData = new Array(ecTotalBlocks), maxDataSize = 0, buffer = new Uint8Array(bitBuffer.buffer);
-        for (let b = 0; b < ecTotalBlocks; b++) {
-          let dataSize = b < blocksInGroup1 ? dataCodewordsInGroup1 : dataCodewordsInGroup2;
-          dcData[b] = buffer.slice(offset, offset + dataSize), ecData[b] = rs.encode(dcData[b]), offset += dataSize, maxDataSize = Math.max(maxDataSize, dataSize);
-        }
-        let data = new Uint8Array(totalCodewords), index = 0, i, r;
-        for (i = 0; i < maxDataSize; i++)
-          for (r = 0; r < ecTotalBlocks; r++)
-            i < dcData[r].length && (data[index++] = dcData[r][i]);
-        for (i = 0; i < ecCount; i++)
-          for (r = 0; r < ecTotalBlocks; r++)
-            data[index++] = ecData[r][i];
-        return data;
-      }
-      function createSymbol(data, version, errorCorrectionLevel, maskPattern) {
-        let segments;
-        if (Array.isArray(data))
-          segments = Segments.fromArray(data);
-        else if (typeof data == "string") {
-          let estimatedVersion = version;
-          if (!estimatedVersion) {
-            let rawSegments = Segments.rawSplit(data);
-            estimatedVersion = Version.getBestVersionForData(rawSegments, errorCorrectionLevel);
-          }
-          segments = Segments.fromString(data, estimatedVersion || 40);
-        } else
-          throw new Error2("Invalid data");
-        let bestVersion = Version.getBestVersionForData(segments, errorCorrectionLevel);
-        if (!bestVersion)
-          throw new Error2("The amount of data is too big to be stored in a QR Code");
-        if (!version)
-          version = bestVersion;
-        else if (version < bestVersion)
-          throw new Error2(
-            `
-The chosen QR Code version cannot contain this amount of data.
-Minimum version required to store current data is: ` + bestVersion + `.
-`
-          );
-        let dataBits = createData(version, errorCorrectionLevel, segments), moduleCount = Utils.getSymbolSize(version), modules = new BitMatrix(moduleCount);
-        return setupFinderPattern(modules, version), setupTimingPattern(modules), setupAlignmentPattern(modules, version), setupFormatInfo(modules, errorCorrectionLevel, 0), version >= 7 && setupVersionInfo(modules, version), setupData(modules, dataBits), isNaN(maskPattern) && (maskPattern = MaskPattern.getBestMask(
-          modules,
-          setupFormatInfo.bind(null, modules, errorCorrectionLevel)
-        )), MaskPattern.applyMask(maskPattern, modules), setupFormatInfo(modules, errorCorrectionLevel, maskPattern), {
-          modules,
-          version,
-          errorCorrectionLevel,
-          maskPattern,
-          segments
-        };
-      }
-      exports.create = function(data, options) {
-        if (typeof data > "u" || data === "")
-          throw new Error2("No input text");
-        let errorCorrectionLevel = ECLevel.M, version, mask;
-        return typeof options < "u" && (errorCorrectionLevel = ECLevel.from(options.errorCorrectionLevel, ECLevel.M), version = Version.from(options.version), mask = MaskPattern.from(options.maskPattern), options.toSJISFunc && Utils.setToSJISFunction(options.toSJISFunc)), createSymbol(data, version, errorCorrectionLevel, mask);
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/renderer/utils.js
-  var require_utils2 = __commonJS({
-    "node_modules/qrcode/lib/renderer/utils.js"(exports) {
-      init_page_globals();
-      function hex2rgba(hex) {
-        if (typeof hex == "number" && (hex = hex.toString()), typeof hex != "string")
-          throw new Error2("Color should be defined as hex string");
-        let hexCode = hex.slice().replace("#", "").split("");
-        if (hexCode.length < 3 || hexCode.length === 5 || hexCode.length > 8)
-          throw new Error2("Invalid hex color: " + hex);
-        (hexCode.length === 3 || hexCode.length === 4) && (hexCode = Array.prototype.concat.apply([], hexCode.map(function(c) {
-          return [c, c];
-        }))), hexCode.length === 6 && hexCode.push("F", "F");
-        let hexValue = parseInt(hexCode.join(""), 16);
-        return {
-          r: hexValue >> 24 & 255,
-          g: hexValue >> 16 & 255,
-          b: hexValue >> 8 & 255,
-          a: hexValue & 255,
-          hex: "#" + hexCode.slice(0, 6).join("")
-        };
-      }
-      exports.getOptions = function(options) {
-        options || (options = {}), options.color || (options.color = {});
-        let margin = typeof options.margin > "u" || options.margin === null || options.margin < 0 ? 4 : options.margin, width = options.width && options.width >= 21 ? options.width : void 0, scale = options.scale || 4;
-        return {
-          width,
-          scale: width ? 4 : scale,
-          margin,
-          color: {
-            dark: hex2rgba(options.color.dark || "#000000ff"),
-            light: hex2rgba(options.color.light || "#ffffffff")
-          },
-          type: options.type,
-          rendererOpts: options.rendererOpts || {}
-        };
-      };
-      exports.getScale = function(qrSize, opts) {
-        return opts.width && opts.width >= qrSize + opts.margin * 2 ? opts.width / (qrSize + opts.margin * 2) : opts.scale;
-      };
-      exports.getImageWidth = function(qrSize, opts) {
-        let scale = exports.getScale(qrSize, opts);
-        return Math.floor((qrSize + opts.margin * 2) * scale);
-      };
-      exports.qrToImageData = function(imgData, qr, opts) {
-        let size = qr.modules.size, data = qr.modules.data, scale = exports.getScale(size, opts), symbolSize = Math.floor((size + opts.margin * 2) * scale), scaledMargin = opts.margin * scale, palette = [opts.color.light, opts.color.dark];
-        for (let i = 0; i < symbolSize; i++)
-          for (let j = 0; j < symbolSize; j++) {
-            let posDst = (i * symbolSize + j) * 4, pxColor = opts.color.light;
-            if (i >= scaledMargin && j >= scaledMargin && i < symbolSize - scaledMargin && j < symbolSize - scaledMargin) {
-              let iSrc = Math.floor((i - scaledMargin) / scale), jSrc = Math.floor((j - scaledMargin) / scale);
-              pxColor = palette[data[iSrc * size + jSrc] ? 1 : 0];
-            }
-            imgData[posDst++] = pxColor.r, imgData[posDst++] = pxColor.g, imgData[posDst++] = pxColor.b, imgData[posDst] = pxColor.a;
-          }
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/renderer/canvas.js
-  var require_canvas = __commonJS({
-    "node_modules/qrcode/lib/renderer/canvas.js"(exports) {
-      init_page_globals();
-      var Utils = require_utils2();
-      function clearCanvas(ctx, canvas, size) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height), canvas.style || (canvas.style = {}), canvas.height = size, canvas.width = size, canvas.style.height = size + "px", canvas.style.width = size + "px";
-      }
-      function getCanvasElement() {
-        try {
-          return pageDocument.createElement("canvas");
-        } catch {
-          throw new Error2("You need to specify a canvas element");
-        }
-      }
-      exports.render = function(qrData, canvas, options) {
-        let opts = options, canvasEl = canvas;
-        typeof opts > "u" && (!canvas || !canvas.getContext) && (opts = canvas, canvas = void 0), canvas || (canvasEl = getCanvasElement()), opts = Utils.getOptions(opts);
-        let size = Utils.getImageWidth(qrData.modules.size, opts), ctx = canvasEl.getContext("2d"), image = ctx.createImageData(size, size);
-        return Utils.qrToImageData(image.data, qrData, opts), clearCanvas(ctx, canvasEl, size), ctx.putImageData(image, 0, 0), canvasEl;
-      };
-      exports.renderToDataURL = function(qrData, canvas, options) {
-        let opts = options;
-        typeof opts > "u" && (!canvas || !canvas.getContext) && (opts = canvas, canvas = void 0), opts || (opts = {});
-        let canvasEl = exports.render(qrData, canvas, opts), type = opts.type || "image/png", rendererOpts = opts.rendererOpts || {};
-        return canvasEl.toDataURL(type, rendererOpts.quality);
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/renderer/svg-tag.js
-  var require_svg_tag = __commonJS({
-    "node_modules/qrcode/lib/renderer/svg-tag.js"(exports) {
-      init_page_globals();
-      var Utils = require_utils2();
-      function getColorAttrib(color, attrib) {
-        let alpha = color.a / 255, str = attrib + '="' + color.hex + '"';
-        return alpha < 1 ? str + " " + attrib + '-opacity="' + alpha.toFixed(2).slice(1) + '"' : str;
-      }
-      function svgCmd(cmd, x, y) {
-        let str = cmd + x;
-        return typeof y < "u" && (str += " " + y), str;
-      }
-      function qrToPath(data, size, margin) {
-        let path = "", moveBy = 0, newRow = !1, lineLength = 0;
-        for (let i = 0; i < data.length; i++) {
-          let col = Math.floor(i % size), row = Math.floor(i / size);
-          !col && !newRow && (newRow = !0), data[i] ? (lineLength++, i > 0 && col > 0 && data[i - 1] || (path += newRow ? svgCmd("M", col + margin, 0.5 + row + margin) : svgCmd("m", moveBy, 0), moveBy = 0, newRow = !1), col + 1 < size && data[i + 1] || (path += svgCmd("h", lineLength), lineLength = 0)) : moveBy++;
-        }
-        return path;
-      }
-      exports.render = function(qrData, options, cb) {
-        let opts = Utils.getOptions(options), size = qrData.modules.size, data = qrData.modules.data, qrcodesize = size + opts.margin * 2, bg = opts.color.light.a ? "<path " + getColorAttrib(opts.color.light, "fill") + ' d="M0 0h' + qrcodesize + "v" + qrcodesize + 'H0z"/>' : "", path = "<path " + getColorAttrib(opts.color.dark, "stroke") + ' d="' + qrToPath(data, size, opts.margin) + '"/>', viewBox = 'viewBox="0 0 ' + qrcodesize + " " + qrcodesize + '"', svgTag = '<svg xmlns="http://www.w3.org/2000/svg" ' + (opts.width ? 'width="' + opts.width + '" height="' + opts.width + '" ' : "") + viewBox + ' shape-rendering="crispEdges">' + bg + path + `</svg>
-`;
-        return typeof cb == "function" && cb(null, svgTag), svgTag;
-      };
-    }
-  });
-
-  // node_modules/qrcode/lib/browser.js
-  var require_browser = __commonJS({
-    "node_modules/qrcode/lib/browser.js"(exports) {
-      init_page_globals();
-      var canPromise = require_can_promise(), QRCode4 = require_qrcode(), CanvasRenderer = require_canvas(), SvgRenderer = require_svg_tag();
-      function renderCanvas(renderFunc, canvas, text, opts, cb) {
-        let args = [].slice.call(arguments, 1), argsNum = args.length, isLastArgCb = typeof args[argsNum - 1] == "function";
-        if (!isLastArgCb && !canPromise())
-          throw new Error2("Callback required as last argument");
-        if (isLastArgCb) {
-          if (argsNum < 2)
-            throw new Error2("Too few arguments provided");
-          argsNum === 2 ? (cb = text, text = canvas, canvas = opts = void 0) : argsNum === 3 && (canvas.getContext && typeof cb > "u" ? (cb = opts, opts = void 0) : (cb = opts, opts = text, text = canvas, canvas = void 0));
-        } else {
-          if (argsNum < 1)
-            throw new Error2("Too few arguments provided");
-          return argsNum === 1 ? (text = canvas, canvas = opts = void 0) : argsNum === 2 && !canvas.getContext && (opts = text, text = canvas, canvas = void 0), new Promise(function(resolve, reject) {
-            try {
-              let data = QRCode4.create(text, opts);
-              resolve(renderFunc(data, canvas, opts));
-            } catch (e) {
-              reject(e);
-            }
-          });
-        }
-        try {
-          let data = QRCode4.create(text, opts);
-          cb(null, renderFunc(data, canvas, opts));
-        } catch (e) {
-          cb(e);
-        }
-      }
-      exports.create = QRCode4.create;
-      exports.toCanvas = renderCanvas.bind(null, CanvasRenderer.render);
-      exports.toDataURL = renderCanvas.bind(null, CanvasRenderer.renderToDataURL);
-      exports.toString = renderCanvas.bind(null, function(data, _, opts) {
-        return SvgRenderer.render(data, opts);
-      });
-    }
-  });
-
-  // packages/plugin/src/client.ts
-  init_page_globals();
-
-  // packages/plugin/src/remote-upload-client.ts
-  init_page_globals();
+  var page = harnessPage(), pageDocument = page.document ?? (typeof document > "u" ? void 0 : document);
+  var Element = page.Element, KeyboardEvent = page.KeyboardEvent, EventSource = page.EventSource, CustomEvent = page.CustomEvent, MutationObserver = page.MutationObserver, ResizeObserver = page.ResizeObserver, Request = page.Request, Response = page.Response, ReadableStream = page.ReadableStream, Error = page.Error ?? globalThis.Error;
 
   // packages/plugin/src/control-route.ts
-  init_page_globals();
   var CONTROL_RPC_PREFIX = "/ds-harness-remote", STATUS_STREAM_ENDPOINT = "status.events";
   var STATUS_STREAM_PATH = `${CONTROL_RPC_PREFIX}/${STATUS_STREAM_ENDPOINT}`;
 
@@ -1707,15 +46,15 @@ Minimum version required to store current data is: ` + bestVersion + `.
         body: JSON.stringify({ type: "client-request", rpcId, method, payload }),
         signal
       });
-      if (!response.ok) throw new Error2(`Remote upload control failed (HTTP ${response.status}).`);
+      if (!response.ok) throw new Error(`Remote upload control failed (HTTP ${response.status}).`);
       let envelope = await response.json();
       if (envelope.type !== "server-response" || envelope.rpcId !== rpcId || envelope.result?.ok !== !0) {
         let details = envelope.result?.error?.details, bytes = details?.uploadLimitBytes;
         if (t && envelope.rpcId === rpcId && typeof bytes == "number" && Number.isSafeInteger(bytes) && bytes > 0) {
           let size = bytes === 1073741824 ? "1 GiB" : `${bytes / 1048576} MiB`;
-          throw new Error2(t(details?.relay ? "relayUploadTooLarge" : "uploadTooLarge", { size }));
+          throw new Error(t(details?.relay ? "relayUploadTooLarge" : "uploadTooLarge", { size }));
         }
-        throw new Error2(envelope.result?.error?.message ?? "Remote upload requires an updated Host plugin.");
+        throw new Error(envelope.result?.error?.message ?? "Remote upload requires an updated Host plugin.");
       }
       return envelope.result.value;
     };
@@ -1725,11 +64,11 @@ Minimum version required to store current data is: ` + bestVersion + `.
       let source = input instanceof Request ? input : void 0;
       if ((init?.method ?? source?.method ?? "GET").toUpperCase() !== "POST") return original(input, init);
       let signal = AbortSignal.any([init?.signal ?? source?.signal ?? new AbortController().signal, AbortSignal.timeout(6e4)]), status = await control("status", {}, signal);
-      if (status.mode !== "remote" || !status.connected) throw new Error2("Remote Host is disconnected. Reconnect before uploading a file.");
-      if (status.backend !== void 0 && status.backend !== "harness" && status.backend !== "codex") throw new Error2("Remote attachment receipts require a Harness or CodeX session.");
+      if (status.mode !== "remote" || !status.connected) throw new Error("Remote Host is disconnected. Reconnect before uploading a file.");
+      if (status.backend !== void 0 && status.backend !== "harness" && status.backend !== "codex") throw new Error("Remote attachment receipts require a Harness or CodeX session.");
       let sessionId = url.searchParams.get("sessionId"), mediaType = url.searchParams.get("mediaType");
       if (!sessionId || mediaType !== null && !["image/png", "image/jpeg", "image/webp", "image/gif"].includes(mediaType))
-        throw new Error2("A Session and a supported image media type, when provided, are required.");
+        throw new Error("A Session and a supported image media type, when provided, are required.");
       let reader = (source ? new Request(source, init) : new Request(url, init)).body?.getReader(), abortRead = () => {
         reader?.cancel(signal.reason).catch(() => {
         });
@@ -1741,7 +80,7 @@ Minimum version required to store current data is: ` + bestVersion + `.
           signal.throwIfAborted();
           let next = await reader.read();
           if (next.done) break;
-          if (size += next.value.byteLength, size > REMOTE_UPLOAD_MAX_BYTES) throw new Error2("Remote upload exceeds the Remote transfer safety limit.");
+          if (size += next.value.byteLength, size > REMOTE_UPLOAD_MAX_BYTES) throw new Error("Remote upload exceeds the Remote transfer safety limit.");
           chunks.push(next.value);
         }
       } finally {
@@ -1765,7 +104,6 @@ Minimum version required to store current data is: ` + bestVersion + `.
   }
 
   // packages/plugin/src/client/portal.ts
-  init_page_globals();
   function renderBodyPortal(portal, children) {
     if (typeof portal != "function" || typeof pageDocument > "u" || pageDocument === null) return children;
     let body = pageDocument.body;
@@ -1778,7 +116,6 @@ Minimum version required to store current data is: ` + bestVersion + `.
   }
 
   // packages/plugin/src/client-locale.ts
-  init_page_globals();
   var localeNamespace = "ds-harness-remote", en = {
     downloadRemoteOriginal: "Download remote original",
     downloadRemoteOriginalFailed: "Could not download the remote original.",
@@ -1786,34 +123,8 @@ Minimum version required to store current data is: ` + bestVersion + `.
     relayUploadTooLarge: "The file exceeds the current upload limit of {size}. Relay and TURN allow 20 MiB per file, or 100 MiB on connections with member upload support.",
     serverSavedLive: "Server address saved and applied.",
     saveServerBeforeLogin: "Save the Server address before continuing sign-in or pairing.",
-    pairingLoginTab: "DSH Go",
-    pairingTitle: "Pair with DSH Go",
-    pairingHint: `Click below to generate a pairing QR code, then scan it in DSH Go.
-This Host accepts connections only; use another sign-in method to control other devices.`,
     pairingHostOnly: "New Hosts accept connections only. Pairing does not enable control of other devices.",
     pairingHostOnlyDetail: "DSH Go QR pairing supports one device at a time and accepts connections only. To switch devices or control other Hosts, sign out below and pair again or use account sign-in.",
-    pairingSaveServer: "Save the Server address before pairing.",
-    pairingScan: `Scan this QR code in DSH Go and confirm on your phone.
-This Host accepts connections only; use another sign-in method to control other devices.`,
-    pairingEnter: "Check the requesting phone, then enter its code.",
-    pairingComplete: `Paired. DSH Go can now connect to this Host.
-DSH Go QR pairing supports one device at a time. To switch devices or control other Hosts, sign out and pair again or use account sign-in.`,
-    pairingPending: "Recover the original submission without changing the code.",
-    pairingClosed: "Pairing ended. Generate a new QR code to start again.",
-    pairingQr: "One-time DSH Go pairing QR code",
-    pairingExpires: "Expires in {time}",
-    pairingExpired: "Expired",
-    pairingCode: "8-digit code shown on your phone",
-    pairingWarning: "Only one submission is allowed. A wrong code invalidates this QR code; scan a new one.",
-    pairingConfirm: "Confirm binding",
-    pairingRetry: "Recover original submission",
-    pairingCancel: "Cancel pairing",
-    pairingStart: "Generate pairing QR code",
-    pairingDone: "Done",
-    pairingBusy: "Please wait\u2026",
-    pairingUnsupported: "This Server does not support device pairing.",
-    pairingError: `Could not finish pairing. Check the connection.
-If a code was sent, recover the original submission without changing it.`,
     remoteTools: "Inject Remote Tools",
     remoteToolsHint: "Enabled by default. Sessions start with remote_list_hosts. Finding a Host or sending a Host mention loads all 15 tools in that session (~8,000 characters of definitions). Harness versions without on-demand support load all tools at startup. Restart the Host after changing this setting.",
     remoteToolsSaved: "Remote Tools setting saved.",
@@ -1866,7 +177,6 @@ If a code was sent, recover the original submission without changing it.`,
     client: "Client",
     authorization: "Authorization",
     account: "Account",
-    hostRegistrationCode: "One-time device authorization code",
     ownedDeviceAuthorization: "Owned device",
     authorizedOn: "{role} is authorized on {serverUrl}.",
     readOnly: "This DSH profile does not provide writable user settings.",
@@ -1892,7 +202,6 @@ If a code was sent, recover the original submission without changing it.`,
     authorizationMethod: "Authorization method",
     accountPassword: "Account password",
     registrationCode: "Device authorization code",
-    registrationCodeHint: "Generate it after signing in on the Server website. Use it once to connect this device.",
     accountHint: "The account must belong to the selected Server.",
     password: "Password",
     twoFactorCode: "Verification or recovery code",
@@ -1901,7 +210,6 @@ If a code was sent, recover the original submission without changing it.`,
     modeSavedNeedsAuthorization: "Mode saved. Authorize {role} before connecting. Existing registrations were kept.",
     modeSavedReused: "Mode saved. Existing registration reused. Restart Harness to apply.",
     modeSavedOwnedRole: "Mode saved. This owned device was authorized automatically. Restart Harness to apply.",
-    enterRegistrationCode: "Enter the device authorization code.",
     enterAccountPassword: "Enter the Server account and password.",
     associationSaved: "Associated. Restart Harness to apply.",
     signedOut: "Signed out and disconnected from Remote.",
@@ -1969,10 +277,6 @@ If a code was sent, recover the original submission without changing it.`,
     serverAccountPassword: "Server account password",
     signInRegisterHost: "Sign in and register Host",
     signingIn: "Signing in\u2026",
-    loginWaitingAuthorization: "Waiting for authorization",
-    loginLoadingDevices: "Signed in. Loading devices",
-    loginLoadingSettings: "Signed in. Loading settings",
-    useRegistrationCode: "Use connection code",
     registering: "Registering\u2026",
     remoteEntry: "Remote",
     remoteTitle: "DS Harness Remote - Remote Workspace",
@@ -2164,25 +468,11 @@ If a code was sent, recover the original submission without changing it.`,
     membershipPlans: "Membership plans",
     membershipPlansIntro: "Want more speed and power? Explore ",
     membershipPlansOutro: ".",
-    githubLogin: "Github",
-    providerLogin: "{provider}",
-    scanWithProvider: "Scan to continue with {provider}",
-    loadingLoginProviders: "Loading sign-in methods\u2026",
-    retryLoginProviders: "Retry loading sign-in methods",
     serverApplied: "Server address applied.",
-    noLoginProviders: "QR sign-in is unavailable. Use email and password.",
-    zhihuLogin: "Zhihu",
-    scanWithGitHub: "Scan to continue with GitHub",
-    scanWithZhihu: "Scan to continue with Zhihu",
-    openInBrowser: "Continue in browser",
-    scanLoginHint: "Authorize on your phone. This window will continue automatically.",
     currentServiceAddress: "Authorization service domain:",
     editServiceAddress: "Edit service address",
     restoreDefaultServiceAddress: "Restore default",
     cancelServiceAddressEdit: "Cancel",
-    accountPasswordLogin: "Password",
-    qrLoginExpired: "This QR code expired. Refresh it to continue.",
-    refreshQrCode: "Refresh QR code",
     codexVirtualWorkspace: "CodeX virtual workspace",
     cursorVirtualWorkspace: "Cursor virtual workspace",
     antigravityVirtualWorkspace: "Antigravity virtual workspace",
@@ -2234,34 +524,8 @@ If a code was sent, recover the original submission without changing it.`,
     relayUploadTooLarge: "\u6587\u4EF6\u8D85\u8FC7\u5F53\u524D\u8FDE\u63A5\u7684\u5355\u6587\u4EF6\u4E0A\u4F20\u4E0A\u9650\uFF08{size}\uFF09\u3002Relay \u548C TURN \u4E0A\u4F20\u65F6\uFF0C\u666E\u901A\u7528\u6237\u6BCF\u4E2A\u6587\u4EF6\u6700\u591A 20 MiB\uFF0C\u652F\u6301\u4F1A\u5458\u989D\u5EA6\u7684\u8FDE\u63A5\u6700\u591A 100 MiB\u3002",
     serverSavedLive: "\u670D\u52A1\u5668\u5730\u5740\u5DF2\u4FDD\u5B58\u5E76\u751F\u6548\u3002",
     saveServerBeforeLogin: "\u8BF7\u5148\u4FDD\u5B58\u670D\u52A1\u5668\u5730\u5740\uFF0C\u518D\u7EE7\u7EED\u767B\u5F55\u6216\u914D\u5BF9\u3002",
-    pairingLoginTab: "DSH Go",
-    pairingTitle: "\u4E0E DSH Go \u914D\u5BF9",
-    pairingHint: `\u70B9\u51FB\u4E0B\u65B9\u751F\u6210\u914D\u5BF9\u4E8C\u7EF4\u7801\uFF0C\u518D\u7528 DSH Go \u626B\u7801\u5E76\u786E\u8BA4\u3002
-\u5F53\u524D\u4E3B\u673A\u4EC5\u88AB\u63A7\uFF0C\u5982\u9700\u63A7\u5236\u5176\u4ED6\u8BBE\u5907\u8BF7\u4F7F\u7528\u5176\u4ED6\u767B\u5F55\u65B9\u5F0F\u3002`,
     pairingHostOnly: "\u6B64\u6388\u6743\u4E3B\u673A\u53EA\u5141\u8BB8\u88AB\u63A7\uFF0C\u65E0\u6CD5\u63A7\u5236\u5176\u4ED6\u8BBE\u5907\u3002",
     pairingHostOnlyDetail: "DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\uFF0C\u5F53\u524D\u4E3B\u673A\u4EC5\u63A5\u53D7\u5DF2\u914D\u5BF9\u624B\u673A\u63A5\u5165\u3002\u5982\u9700\u66F4\u6362\u8BBE\u5907\u6216\u63A7\u5236\u5176\u4ED6\u4E3B\u673A\uFF0C\u8BF7\u70B9\u51FB\u53F3\u4E0B\u89D2\u300C\u9000\u51FA\u8D26\u53F7\u300D\u540E\u91CD\u65B0\u914D\u5BF9\u6216\u6539\u7528\u6388\u6743\u767B\u5F55\u3002",
-    pairingSaveServer: "\u8BF7\u5148\u4FDD\u5B58\u670D\u52A1\u5668\u5730\u5740\uFF0C\u518D\u5F00\u59CB\u914D\u5BF9\u3002",
-    pairingScan: `\u8BF7\u4F7F\u7528 DSH Go \u626B\u63CF\u6B64\u4E8C\u7EF4\u7801\u5E76\u5728\u624B\u673A\u4E0A\u786E\u8BA4\u3002
-\u5F53\u524D\u4E3B\u673A\u4EC5\u88AB\u63A7\uFF0C\u5982\u9700\u63A7\u5236\u5176\u4ED6\u8BBE\u5907\u8BF7\u4F7F\u7528\u5176\u4ED6\u767B\u5F55\u65B9\u5F0F\u3002`,
-    pairingEnter: "\u8BF7\u6838\u5B9E\u7533\u8BF7\u624B\u673A",
-    pairingComplete: `\u914D\u5BF9\u5B8C\u6210\uFF0CDSH Go \u73B0\u5728\u53EF\u4EE5\u8FDE\u63A5\u6B64 Host\u3002
-DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\uFF1B\u5982\u9700\u66F4\u6362\u8BBE\u5907\u6216\u63A7\u5236\u5176\u4ED6\u4E3B\u673A\uFF0C\u8BF7\u9000\u51FA\u540E\u91CD\u65B0\u914D\u5BF9\u6216\u6539\u7528\u8D26\u53F7\u6388\u6743\u767B\u5F55\u3002`,
-    pairingPending: "\u8BF7\u6062\u590D\u539F\u63D0\u4EA4\u7ED3\u679C\uFF0C\u4E0D\u8981\u66F4\u6362\u9A8C\u8BC1\u7801\u3002",
-    pairingClosed: "\u914D\u5BF9\u5DF2\u7ED3\u675F\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210\u4E8C\u7EF4\u7801\u3002",
-    pairingQr: "DSH Go \u4E00\u6B21\u6027\u914D\u5BF9\u4E8C\u7EF4\u7801",
-    pairingExpires: "\u5269\u4F59 {time}",
-    pairingExpired: "\u5DF2\u8FC7\u671F",
-    pairingCode: "\u624B\u673A\u663E\u793A\u7684 8 \u4F4D\u9A8C\u8BC1\u7801",
-    pairingWarning: "\u4EC5\u5141\u8BB8\u63D0\u4EA4\u4E00\u6B21\u3002\u9A8C\u8BC1\u7801\u9519\u8BEF\u540E\uFF0C\u672C\u4E8C\u7EF4\u7801\u7ACB\u5373\u5931\u6548\uFF0C\u5FC5\u987B\u91CD\u65B0\u626B\u7801\u3002",
-    pairingConfirm: "\u786E\u8BA4\u7ED1\u5B9A",
-    pairingRetry: "\u6062\u590D\u539F\u63D0\u4EA4\u7ED3\u679C",
-    pairingCancel: "\u53D6\u6D88\u914D\u5BF9",
-    pairingStart: "\u751F\u6210\u914D\u5BF9\u4E8C\u7EF4\u7801",
-    pairingDone: "\u5B8C\u6210",
-    pairingBusy: "\u8BF7\u7A0D\u5019\u2026",
-    pairingUnsupported: "\u5F53\u524D\u670D\u52A1\u5668\u4E0D\u652F\u6301\u8BBE\u5907\u626B\u7801\u914D\u5BF9\u3002",
-    pairingError: `\u6682\u65F6\u65E0\u6CD5\u5B8C\u6210\u914D\u5BF9\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u3002
-\u82E5\u5DF2\u63D0\u4EA4\u9A8C\u8BC1\u7801\uFF0C\u8BF7\u6062\u590D\u539F\u63D0\u4EA4\uFF0C\u4E0D\u8981\u66F4\u6362\u9A8C\u8BC1\u7801\u3002`,
     remoteTools: "\u6CE8\u5165 Remote Tools",
     remoteToolsHint: "\u9ED8\u8BA4\u5F00\u542F\u3002\u4F1A\u8BDD\u8D77\u521D\u53EA\u52A0\u8F7D remote_list_hosts\u3002\u53D1\u73B0\u5728\u7EBF\u4E3B\u673A\u6216\u53D1\u9001\u300C@\u4E3B\u673A\u300D\u540E\uFF0C\u5F53\u524D\u4F1A\u8BDD\u52A0\u8F7D\u5168\u90E8 15 \u4E2A\u5DE5\u5177\uFF08\u5B9A\u4E49\u7EA6 8 \u5343\u5B57\u7B26\uFF09\u3002\u4E0D\u652F\u6301\u6309\u9700\u52A0\u8F7D\u7684\u65E7\u7248 Harness \u4F1A\u76F4\u63A5\u52A0\u8F7D\u5168\u90E8\u5DE5\u5177\u3002\u66F4\u6539\u8BBE\u7F6E\u540E\u91CD\u542F Host \u751F\u6548\u3002",
     remoteToolsSaved: "Remote Tools \u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002",
@@ -2314,7 +578,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     client: "Client",
     authorization: "\u6388\u6743",
     account: "\u8D26\u53F7",
-    hostRegistrationCode: "\u4E00\u6B21\u6027\u8BBE\u5907\u6388\u6743\u7801",
     ownedDeviceAuthorization: "\u81EA\u6709\u8BBE\u5907",
     authorizedOn: "{role}\u5DF2\u7ECF\u5728 {serverUrl} \u5B8C\u6210\u6388\u6743\u3002",
     readOnly: "\u6B64 DSH profile \u4E0D\u63D0\u4F9B\u53EF\u5199\u7684\u7528\u6237\u8BBE\u7F6E\u3002",
@@ -2340,7 +603,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     authorizationMethod: "\u6388\u6743\u65B9\u5F0F",
     accountPassword: "\u8D26\u53F7\u5BC6\u7801",
     registrationCode: "\u8BBE\u5907\u6388\u6743\u7801",
-    registrationCodeHint: "\u767B\u5F55 Server \u7F51\u9875\u540E\u751F\u6210\uFF0C\u7528\u4E00\u6B21\u5373\u53EF\u8FDE\u63A5\u8FD9\u53F0\u8BBE\u5907\u3002",
     accountHint: "\u8D26\u53F7\u5FC5\u987B\u5C5E\u4E8E\u6240\u9009 Server\u3002",
     password: "\u5BC6\u7801",
     twoFactorCode: "\u9A8C\u8BC1\u7801\u6216\u6062\u590D\u7801",
@@ -2349,7 +611,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     modeSavedNeedsAuthorization: "\u6A21\u5F0F\u5DF2\u4FDD\u5B58\u3002\u8FDE\u63A5\u524D\u8BF7\u5148\u6388\u6743 {role}\uFF1B\u5DF2\u6709\u6CE8\u518C\u4FE1\u606F\u5DF2\u4FDD\u7559\u3002",
     modeSavedReused: "\u6A21\u5F0F\u5DF2\u4FDD\u5B58\u5E76\u590D\u7528\u5DF2\u6709\u6CE8\u518C\u4FE1\u606F\u3002\u91CD\u542F Harness \u540E\u751F\u6548\u3002",
     modeSavedOwnedRole: "\u6A21\u5F0F\u5DF2\u4FDD\u5B58\uFF0C\u5E76\u5DF2\u81EA\u52A8\u6388\u6743\u6B64\u81EA\u6709\u8BBE\u5907\u3002\u91CD\u542F Harness \u540E\u751F\u6548\u3002",
-    enterRegistrationCode: "\u8BF7\u8F93\u5165\u8BBE\u5907\u6388\u6743\u7801\u3002",
     enterAccountPassword: "\u8BF7\u8F93\u5165 Server \u8D26\u53F7\u548C\u5BC6\u7801\u3002",
     associationSaved: "\u5173\u8054\u6210\u529F\u3002\u91CD\u542F Harness \u540E\u751F\u6548\u3002",
     signedOut: "\u5DF2\u9000\u51FA\u8D26\u53F7\u5E76\u65AD\u5F00 Remote \u8FDE\u63A5\u3002",
@@ -2417,10 +678,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     serverAccountPassword: "Server \u8D26\u53F7\u5BC6\u7801",
     signInRegisterHost: "\u767B\u5F55\u5E76\u6CE8\u518C Host",
     signingIn: "\u6B63\u5728\u767B\u5F55\u2026",
-    loginWaitingAuthorization: "\u6B63\u5728\u7B49\u5F85\u6388\u6743\u7ED3\u679C",
-    loginLoadingDevices: "\u767B\u5F55\u6210\u529F\uFF0C\u6B63\u5728\u52A0\u8F7D\u8BBE\u5907",
-    loginLoadingSettings: "\u767B\u5F55\u6210\u529F\uFF0C\u6B63\u5728\u52A0\u8F7D\u8BBE\u7F6E",
-    useRegistrationCode: "\u4F7F\u7528\u8FDE\u63A5\u7801",
     registering: "\u6B63\u5728\u6CE8\u518C\u2026",
     remoteEntry: "Remote",
     remoteTitle: "DS Harness Remote - \u8FDC\u7A0B\u5DE5\u4F5C\u53F0",
@@ -2612,25 +869,11 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     membershipPlans: "\u4F1A\u5458\u65B9\u6848",
     membershipPlansIntro: "\u66F4\u5FEB\u66F4\u5F3A\uFF1F\u8BF7\u67E5\u9605\u300C",
     membershipPlansOutro: "\u300D\u3002",
-    githubLogin: "Github",
-    providerLogin: "{provider}",
-    scanWithProvider: "\u4F7F\u7528 {provider} \u626B\u7801\u767B\u5F55",
-    loadingLoginProviders: "\u6B63\u5728\u83B7\u53D6\u767B\u5F55\u65B9\u5F0F\u2026",
-    retryLoginProviders: "\u91CD\u65B0\u83B7\u53D6\u767B\u5F55\u65B9\u5F0F",
     serverApplied: "Server \u5730\u5740\u5DF2\u751F\u6548\u3002",
-    noLoginProviders: "\u6682\u65E0\u53EF\u7528\u7684\u626B\u7801\u767B\u5F55\u65B9\u5F0F\uFF0C\u8BF7\u4F7F\u7528\u90AE\u7BB1\u548C\u5BC6\u7801\u3002",
-    zhihuLogin: "\u77E5\u4E4E",
-    scanWithGitHub: "\u4F7F\u7528 GitHub \u626B\u7801\u767B\u5F55",
-    scanWithZhihu: "\u4F7F\u7528\u77E5\u4E4E\u626B\u7801\u767B\u5F55",
-    openInBrowser: "\u5728\u6D4F\u89C8\u5668\u4E2D\u7EE7\u7EED",
-    scanLoginHint: "\u8BF7\u5728\u624B\u673A\u4E0A\u5B8C\u6210\u6388\u6743\uFF0C\u6B64\u7A97\u53E3\u4F1A\u81EA\u52A8\u7EE7\u7EED\u3002",
     currentServiceAddress: "\u6388\u6743\u670D\u52A1\u57DF\u540D\uFF1A",
     editServiceAddress: "\u4FEE\u6539\u670D\u52A1\u5730\u5740",
     restoreDefaultServiceAddress: "\u6062\u590D\u9ED8\u8BA4",
     cancelServiceAddressEdit: "\u53D6\u6D88",
-    accountPasswordLogin: "\u8D26\u53F7\u5BC6\u7801",
-    qrLoginExpired: "\u4E8C\u7EF4\u7801\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002",
-    refreshQrCode: "\u5237\u65B0\u4E8C\u7EF4\u7801",
     codexVirtualWorkspace: "CodeX \u5DE5\u4F5C\u533A",
     cursorVirtualWorkspace: "Cursor \u5DE5\u4F5C\u533A",
     antigravityVirtualWorkspace: "Antigravity \u5DE5\u4F5C\u533A",
@@ -2682,34 +925,8 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     relayUploadTooLarge: "\u0424\u0430\u0439\u043B \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 \u0442\u0435\u043A\u0443\u0449\u0438\u0439 \u043B\u0438\u043C\u0438\u0442 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438 ({size}). \u0427\u0435\u0440\u0435\u0437 Relay \u0438 TURN \u043B\u0438\u043C\u0438\u0442 \u0441\u043E\u0441\u0442\u0430\u0432\u043B\u044F\u0435\u0442 20 \u041C\u0438\u0411 \u043D\u0430 \u0444\u0430\u0439\u043B \u0438\u043B\u0438 100 \u041C\u0438\u0411, \u0435\u0441\u043B\u0438 \u0441\u043E\u0435\u0434\u0438\u043D\u0435\u043D\u0438\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 \u043B\u0438\u043C\u0438\u0442 \u043F\u043E\u0434\u043F\u0438\u0441\u043A\u0438.",
     serverSavedLive: "\u0410\u0434\u0440\u0435\u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D \u0438 \u043F\u0440\u0438\u043C\u0435\u043D\u0451\u043D.",
     saveServerBeforeLogin: "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0435 \u0430\u0434\u0440\u0435\u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u0430, \u043F\u0440\u0435\u0436\u0434\u0435 \u0447\u0435\u043C \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0432\u0445\u043E\u0434 \u0438\u043B\u0438 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435.",
-    pairingLoginTab: "DSH Go",
-    pairingTitle: "\u0421\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u0441 DSH Go",
-    pairingHint: `\u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043A\u043D\u043E\u043F\u043A\u0443 \u043D\u0438\u0436\u0435, \u0447\u0442\u043E\u0431\u044B \u0441\u043E\u0437\u0434\u0430\u0442\u044C QR-\u043A\u043E\u0434 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F, \u0437\u0430\u0442\u0435\u043C \u043E\u0442\u0441\u043A\u0430\u043D\u0438\u0440\u0443\u0439\u0442\u0435 \u0435\u0433\u043E \u0432 DSH Go.
-\u042D\u0442\u043E\u0442 \u0445\u043E\u0441\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0440\u0438\u043D\u0438\u043C\u0430\u0435\u0442 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F; \u0434\u043B\u044F \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0434\u0440\u0443\u0433\u0438\u043C\u0438 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430\u043C\u0438 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0434\u0440\u0443\u0433\u043E\u0439 \u0441\u043F\u043E\u0441\u043E\u0431 \u0432\u0445\u043E\u0434\u0430.`,
     pairingHostOnly: "\u041D\u043E\u0432\u044B\u0435 \u0445\u043E\u0441\u0442\u044B \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0440\u0438\u043D\u0438\u043C\u0430\u044E\u0442 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F. \u0421\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u043D\u0435 \u0434\u0430\u0451\u0442 \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C \u0434\u0440\u0443\u0433\u0438\u043C\u0438 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430\u043C\u0438.",
     pairingHostOnlyDetail: "\u0421\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u043F\u043E QR-\u043A\u043E\u0434\u0443 DSH Go \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043E\u0434\u043D\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u0438 \u043F\u0440\u0438\u043D\u0438\u043C\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u0432\u0445\u043E\u0434\u044F\u0449\u0438\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F. \u0427\u0442\u043E\u0431\u044B \u0441\u043C\u0435\u043D\u0438\u0442\u044C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u0438\u043B\u0438 \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C \u0434\u0440\u0443\u0433\u0438\u043C\u0438 \u0445\u043E\u0441\u0442\u0430\u043C\u0438, \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u0412\u044B\u0439\u0442\u0438\xBB \u043D\u0438\u0436\u0435 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u0438\u043B\u0438 \u0432\u043E\u0439\u0434\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 \u0430\u043A\u043A\u0430\u0443\u043D\u0442.",
-    pairingSaveServer: "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0435 \u0430\u0434\u0440\u0435\u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u0430 \u043F\u0435\u0440\u0435\u0434 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435\u043C.",
-    pairingScan: `\u041E\u0442\u0441\u043A\u0430\u043D\u0438\u0440\u0443\u0439\u0442\u0435 \u044D\u0442\u043E\u0442 QR-\u043A\u043E\u0434 \u0432 DSH Go \u0438 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435.
-\u042D\u0442\u043E\u0442 \u0445\u043E\u0441\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0440\u0438\u043D\u0438\u043C\u0430\u0435\u0442 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F; \u0434\u043B\u044F \u0443\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0434\u0440\u0443\u0433\u0438\u043C\u0438 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430\u043C\u0438 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0434\u0440\u0443\u0433\u043E\u0439 \u0441\u043F\u043E\u0441\u043E\u0431 \u0432\u0445\u043E\u0434\u0430.`,
-    pairingEnter: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0442\u0435\u043B\u0435\u0444\u043E\u043D, \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0432\u0448\u0438\u0439 \u0437\u0430\u043F\u0440\u043E\u0441, \u0438 \u0432\u0432\u0435\u0434\u0438\u0442\u0435 \u0435\u0433\u043E \u043A\u043E\u0434.",
-    pairingComplete: `\u0421\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u043E. \u0422\u0435\u043F\u0435\u0440\u044C DSH Go \u043C\u043E\u0436\u0435\u0442 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0430\u0442\u044C\u0441\u044F \u043A \u044D\u0442\u043E\u043C\u0443 \u0445\u043E\u0441\u0442\u0443.
-\u0421\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u043F\u043E QR-\u043A\u043E\u0434\u0443 DSH Go \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043E\u0434\u043D\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E; \u0447\u0442\u043E\u0431\u044B \u0441\u043C\u0435\u043D\u0438\u0442\u044C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u0438\u043B\u0438 \u0443\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C \u0434\u0440\u0443\u0433\u0438\u043C\u0438 \u0445\u043E\u0441\u0442\u0430\u043C\u0438, \u0432\u044B\u0439\u0434\u0438\u0442\u0435 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u0438\u043B\u0438 \u0432\u043E\u0439\u0434\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437 \u0430\u043A\u043A\u0430\u0443\u043D\u0442.`,
-    pairingPending: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0438\u0441\u0445\u043E\u0434\u043D\u0443\u044E \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443, \u043D\u0435 \u043C\u0435\u043D\u044F\u044F \u043A\u043E\u0434.",
-    pairingClosed: "\u0421\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u043E. \u0427\u0442\u043E\u0431\u044B \u043D\u0430\u0447\u0430\u0442\u044C \u0437\u0430\u043D\u043E\u0432\u043E, \u0441\u043E\u0437\u0434\u0430\u0439\u0442\u0435 \u043D\u043E\u0432\u044B\u0439 QR-\u043A\u043E\u0434.",
-    pairingQr: "\u041E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u044B\u0439 QR-\u043A\u043E\u0434 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F DSH Go",
-    pairingExpires: "\u0418\u0441\u0442\u0435\u043A\u0430\u0435\u0442 \u0447\u0435\u0440\u0435\u0437 {time}",
-    pairingExpired: "\u0421\u0440\u043E\u043A \u0438\u0441\u0442\u0451\u043A",
-    pairingCode: "8-\u0437\u043D\u0430\u0447\u043D\u044B\u0439 \u043A\u043E\u0434 \u0441 \u044D\u043A\u0440\u0430\u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0430",
-    pairingWarning: "\u041E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u043A\u043E\u0434 \u043C\u043E\u0436\u043D\u043E \u0442\u043E\u043B\u044C\u043A\u043E \u043E\u0434\u0438\u043D \u0440\u0430\u0437. \u041D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 \u043A\u043E\u0434 \u0430\u043D\u043D\u0443\u043B\u0438\u0440\u0443\u0435\u0442 \u044D\u0442\u043E\u0442 QR-\u043A\u043E\u0434 \u2014 \u043E\u0442\u0441\u043A\u0430\u043D\u0438\u0440\u0443\u0439\u0442\u0435 \u043D\u043E\u0432\u044B\u0439.",
-    pairingConfirm: "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u044C \u043F\u0440\u0438\u0432\u044F\u0437\u043A\u0443",
-    pairingRetry: "\u0412\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0438\u0441\u0445\u043E\u0434\u043D\u0443\u044E \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443",
-    pairingCancel: "\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435",
-    pairingStart: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C QR-\u043A\u043E\u0434 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F",
-    pairingDone: "\u0413\u043E\u0442\u043E\u0432\u043E",
-    pairingBusy: "\u041F\u043E\u0434\u043E\u0436\u0434\u0438\u0442\u0435\u2026",
-    pairingUnsupported: "\u042D\u0442\u043E\u0442 \u0441\u0435\u0440\u0432\u0435\u0440 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432.",
-    pairingError: `\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044C \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u0435. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435.
-\u0415\u0441\u043B\u0438 \u043A\u043E\u0434 \u0443\u0436\u0435 \u0431\u044B\u043B \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D, \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0438\u0441\u0445\u043E\u0434\u043D\u0443\u044E \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0443, \u043D\u0435 \u043C\u0435\u043D\u044F\u044F \u0435\u0433\u043E.`,
     remoteTools: "\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0430\u0442\u044C Remote Tools",
     remoteToolsHint: "\u041F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E \u0432\u043A\u043B\u044E\u0447\u0435\u043D\u043E. \u0412 \u043D\u0430\u0447\u0430\u043B\u0435 \u0441\u0435\u0430\u043D\u0441\u0430 \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D remote_list_hosts. \u041A\u043E\u0433\u0434\u0430 \u043D\u0430\u0439\u0434\u0435\u043D \u0445\u043E\u0441\u0442 \u0438\u043B\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E \u0435\u0433\u043E @\u0443\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0435, \u0432 \u044D\u0442\u043E\u043C \u0441\u0435\u0430\u043D\u0441\u0435 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B \u0432\u0441\u0435 15 \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u043E\u0432 (\u043E\u043A\u043E\u043B\u043E 8 000 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432 \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0435\u043D\u0438\u0439). \u0421\u0442\u0430\u0440\u044B\u0435 \u0432\u0435\u0440\u0441\u0438\u0438 Harness \u0431\u0435\u0437 \u044D\u0442\u043E\u0439 \u0444\u0443\u043D\u043A\u0446\u0438\u0438 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u044E\u0442 \u0432\u0441\u0435 \u0438\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u044B \u0441\u0440\u0430\u0437\u0443. \u041F\u043E\u0441\u043B\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u0445\u043E\u0441\u0442.",
     remoteToolsSaved: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430 Remote Tools \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430.",
@@ -2762,7 +979,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     client: "\u041A\u043B\u0438\u0435\u043D\u0442",
     authorization: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F",
     account: "\u0410\u043A\u043A\u0430\u0443\u043D\u0442",
-    hostRegistrationCode: "\u041E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u044B\u0439 \u043A\u043E\u0434 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u0438 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
     ownedDeviceAuthorization: "\u0421\u043E\u0431\u0441\u0442\u0432\u0435\u043D\u043D\u043E\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E",
     authorizedOn: "{role}: \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044F \u043D\u0430 {serverUrl} \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0430.",
     readOnly: "\u042D\u0442\u043E\u0442 \u043F\u0440\u043E\u0444\u0438\u043B\u044C DSH \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u0442 \u0437\u0430\u043F\u0438\u0441\u044C \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0445 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A.",
@@ -2788,7 +1004,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     authorizationMethod: "\u0421\u043F\u043E\u0441\u043E\u0431 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u0438",
     accountPassword: "\u041F\u0430\u0440\u043E\u043B\u044C \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0430",
     registrationCode: "\u041A\u043E\u0434 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u0438 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430",
-    registrationCodeHint: "\u0421\u043E\u0437\u0434\u0430\u0439\u0442\u0435 \u0435\u0433\u043E \u043F\u043E\u0441\u043B\u0435 \u0432\u0445\u043E\u0434\u0430 \u043D\u0430 \u0441\u0430\u0439\u0442\u0435 \u0441\u0435\u0440\u0432\u0435\u0440\u0430. \u041A\u043E\u0434 \u043E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u044B\u0439 \u0438 \u0441\u043B\u0443\u0436\u0438\u0442 \u0434\u043B\u044F \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F \u044D\u0442\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430.",
     accountHint: "\u0410\u043A\u043A\u0430\u0443\u043D\u0442 \u0434\u043E\u043B\u0436\u0435\u043D \u043F\u0440\u0438\u043D\u0430\u0434\u043B\u0435\u0436\u0430\u0442\u044C \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u043C\u0443 \u0441\u0435\u0440\u0432\u0435\u0440\u0443.",
     password: "\u041F\u0430\u0440\u043E\u043B\u044C",
     twoFactorCode: "\u041A\u043E\u0434 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u044F \u0438\u043B\u0438 \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u044F",
@@ -2797,7 +1012,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     modeSavedNeedsAuthorization: "\u0420\u0435\u0436\u0438\u043C \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D. \u041F\u0435\u0440\u0435\u0434 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435\u043C \u0432\u044B\u043F\u043E\u043B\u043D\u0438\u0442\u0435 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044E ({role}). \u0421\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0438\u0435 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B.",
     modeSavedReused: "\u0420\u0435\u0436\u0438\u043C \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D, \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043D\u0430 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0430\u044F \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044F. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 Harness, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C.",
     modeSavedOwnedRole: "\u0420\u0435\u0436\u0438\u043C \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D. \u042D\u0442\u043E \u0441\u043E\u0431\u0441\u0442\u0432\u0435\u043D\u043D\u043E\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043E \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 Harness, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C.",
-    enterRegistrationCode: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043A\u043E\u0434 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u0438 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430.",
     enterAccountPassword: "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0430\u043A\u043A\u0430\u0443\u043D\u0442 \u0438 \u043F\u0430\u0440\u043E\u043B\u044C \u0441\u0435\u0440\u0432\u0435\u0440\u0430.",
     associationSaved: "\u041F\u0440\u0438\u0432\u044F\u0437\u043A\u0430 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0430. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 Harness, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C.",
     signedOut: "\u0412\u044B \u0432\u044B\u0448\u043B\u0438 \u0438\u0437 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0430 \u0438 \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u043B\u0438\u0441\u044C \u043E\u0442 Remote.",
@@ -2865,10 +1079,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     serverAccountPassword: "\u041F\u0430\u0440\u043E\u043B\u044C \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430",
     signInRegisterHost: "\u0412\u043E\u0439\u0442\u0438 \u0438 \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0445\u043E\u0441\u0442",
     signingIn: "\u0412\u0445\u043E\u0434\u2026",
-    loginWaitingAuthorization: "\u041E\u0436\u0438\u0434\u0430\u043D\u0438\u0435 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u0438",
-    loginLoadingDevices: "\u0412\u0445\u043E\u0434 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D. \u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432",
-    loginLoadingSettings: "\u0412\u0445\u043E\u0434 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D. \u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A",
-    useRegistrationCode: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C \u043A\u043E\u0434 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F",
     registering: "\u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044F\u2026",
     remoteEntry: "Remote",
     remoteTitle: "DS Harness Remote \u2014 \u0443\u0434\u0430\u043B\u0451\u043D\u043D\u0430\u044F \u0440\u0430\u0431\u043E\u0447\u0430\u044F \u043E\u0431\u043B\u0430\u0441\u0442\u044C",
@@ -3060,25 +1270,11 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     membershipPlans: "\u0422\u0430\u0440\u0438\u0444\u044B \u043F\u043E\u0434\u043F\u0438\u0441\u043A\u0438",
     membershipPlansIntro: "\u0425\u043E\u0442\u0438\u0442\u0435 \u0431\u043E\u043B\u044C\u0448\u0435 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u0438 \u0438 \u0432\u043E\u0437\u043C\u043E\u0436\u043D\u043E\u0441\u0442\u0435\u0439? \u041F\u043E\u0441\u043C\u043E\u0442\u0440\u0438\u0442\u0435 \xAB",
     membershipPlansOutro: "\xBB.",
-    githubLogin: "Github",
-    providerLogin: "{provider}",
-    scanWithProvider: "\u041E\u0442\u0441\u043A\u0430\u043D\u0438\u0440\u0443\u0439\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0447\u0435\u0440\u0435\u0437 {provider}",
-    loadingLoginProviders: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0441\u043F\u043E\u0441\u043E\u0431\u043E\u0432 \u0432\u0445\u043E\u0434\u0430\u2026",
-    retryLoginProviders: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0443 \u0441\u043F\u043E\u0441\u043E\u0431\u043E\u0432 \u0432\u0445\u043E\u0434\u0430",
     serverApplied: "\u0410\u0434\u0440\u0435\u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u0430 \u043F\u0440\u0438\u043C\u0435\u043D\u0451\u043D.",
-    noLoginProviders: "\u0412\u0445\u043E\u0434 \u043F\u043E QR-\u043A\u043E\u0434\u0443 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D. \u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439\u0442\u0435 email \u0438 \u043F\u0430\u0440\u043E\u043B\u044C.",
-    zhihuLogin: "Zhihu",
-    scanWithGitHub: "\u041E\u0442\u0441\u043A\u0430\u043D\u0438\u0440\u0443\u0439\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0447\u0435\u0440\u0435\u0437 GitHub",
-    scanWithZhihu: "\u041E\u0442\u0441\u043A\u0430\u043D\u0438\u0440\u0443\u0439\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0447\u0435\u0440\u0435\u0437 Zhihu",
-    openInBrowser: "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435",
-    scanLoginHint: "\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u044E \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435. \u042D\u0442\u043E \u043E\u043A\u043D\u043E \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442 \u0440\u0430\u0431\u043E\u0442\u0443 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438.",
     currentServiceAddress: "\u0414\u043E\u043C\u0435\u043D \u0441\u0435\u0440\u0432\u0438\u0441\u0430 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0438\u0438:",
     editServiceAddress: "\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0430\u0434\u0440\u0435\u0441 \u0441\u0435\u0440\u0432\u0438\u0441\u0430",
     restoreDefaultServiceAddress: "\u041F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E",
     cancelServiceAddressEdit: "\u041E\u0442\u043C\u0435\u043D\u0430",
-    accountPasswordLogin: "\u041F\u0430\u0440\u043E\u043B\u044C",
-    qrLoginExpired: "\u0421\u0440\u043E\u043A \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044F QR-\u043A\u043E\u0434\u0430 \u0438\u0441\u0442\u0451\u043A. \u041E\u0431\u043D\u043E\u0432\u0438\u0442\u0435 \u0435\u0433\u043E, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C.",
-    refreshQrCode: "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C QR-\u043A\u043E\u0434",
     codexVirtualWorkspace: "\u0412\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u0430\u044F \u0440\u0430\u0431\u043E\u0447\u0430\u044F \u043E\u0431\u043B\u0430\u0441\u0442\u044C CodeX",
     cursorVirtualWorkspace: "\u0412\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u0430\u044F \u0440\u0430\u0431\u043E\u0447\u0430\u044F \u043E\u0431\u043B\u0430\u0441\u0442\u044C Cursor",
     antigravityVirtualWorkspace: "\u0412\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u0430\u044F \u0440\u0430\u0431\u043E\u0447\u0430\u044F \u043E\u0431\u043B\u0430\u0441\u0442\u044C Antigravity",
@@ -3130,34 +1326,8 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     relayUploadTooLarge: "\u0424\u0430\u0439\u043B \u043F\u0435\u0440\u0435\u0432\u0438\u0449\u0443\u0454 \u043F\u043E\u0442\u043E\u0447\u043D\u0438\u0439 \u043B\u0456\u043C\u0456\u0442 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F ({size}). \u0427\u0435\u0440\u0435\u0437 Relay \u0456 TURN \u043B\u0456\u043C\u0456\u0442 \u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C 20 \u041C\u0456\u0411 \u043D\u0430 \u0444\u0430\u0439\u043B \u0430\u0431\u043E 100 \u041C\u0456\u0411, \u044F\u043A\u0449\u043E \u0437\u2019\u0454\u0434\u043D\u0430\u043D\u043D\u044F \u043F\u0456\u0434\u0442\u0440\u0438\u043C\u0443\u0454 \u043B\u0456\u043C\u0456\u0442 \u043F\u0435\u0440\u0435\u0434\u043F\u043B\u0430\u0442\u0438.",
     serverSavedLive: "\u0410\u0434\u0440\u0435\u0441\u0443 \u0441\u0435\u0440\u0432\u0435\u0440\u0430 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043D\u043E \u0439 \u0437\u0430\u0441\u0442\u043E\u0441\u043E\u0432\u0430\u043D\u043E.",
     saveServerBeforeLogin: "\u0417\u0431\u0435\u0440\u0435\u0436\u0456\u0442\u044C \u0430\u0434\u0440\u0435\u0441\u0443 \u0441\u0435\u0440\u0432\u0435\u0440\u0430, \u043F\u0435\u0440\u0448 \u043D\u0456\u0436 \u043F\u0440\u043E\u0434\u043E\u0432\u0436\u0438\u0442\u0438 \u0432\u0445\u0456\u0434 \u0430\u0431\u043E \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F.",
-    pairingLoginTab: "DSH Go",
-    pairingTitle: "\u0421\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F \u0437 DSH Go",
-    pairingHint: `\u041D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \u043A\u043D\u043E\u043F\u043A\u0443 \u043D\u0438\u0436\u0447\u0435, \u0449\u043E\u0431 \u0437\u0433\u0435\u043D\u0435\u0440\u0443\u0432\u0430\u0442\u0438 QR-\u043A\u043E\u0434 \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F, \u0430 \u043F\u043E\u0442\u0456\u043C \u0432\u0456\u0434\u0441\u043A\u0430\u043D\u0443\u0439\u0442\u0435 \u0439\u043E\u0433\u043E \u0432 DSH Go.
-\u0426\u0435\u0439 \u0445\u043E\u0441\u0442 \u043B\u0438\u0448\u0435 \u043F\u0440\u0438\u0439\u043C\u0430\u0454 \u0437\u02BC\u0454\u0434\u043D\u0430\u043D\u043D\u044F; \u0449\u043E\u0431 \u043A\u0435\u0440\u0443\u0432\u0430\u0442\u0438 \u0456\u043D\u0448\u0438\u043C\u0438 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044F\u043C\u0438, \u0441\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u0439\u0442\u0435\u0441\u044F \u0456\u043D\u0448\u0438\u043C \u0441\u043F\u043E\u0441\u043E\u0431\u043E\u043C \u0432\u0445\u043E\u0434\u0443.`,
     pairingHostOnly: "\u041D\u043E\u0432\u0456 \u0445\u043E\u0441\u0442\u0438 \u043B\u0438\u0448\u0435 \u043F\u0440\u0438\u0439\u043C\u0430\u044E\u0442\u044C \u0437\u02BC\u0454\u0434\u043D\u0430\u043D\u043D\u044F. \u0421\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F \u043D\u0435 \u0434\u0430\u0454 \u0437\u043C\u043E\u0433\u0438 \u043A\u0435\u0440\u0443\u0432\u0430\u0442\u0438 \u0456\u043D\u0448\u0438\u043C\u0438 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044F\u043C\u0438.",
     pairingHostOnlyDetail: "\u0421\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F \u0437\u0430 QR-\u043A\u043E\u0434\u043E\u043C DSH Go \u043F\u0456\u0434\u0442\u0440\u0438\u043C\u0443\u0454 \u043B\u0438\u0448\u0435 \u043E\u0434\u0438\u043D \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439 \u0456 \u043F\u0440\u0438\u0439\u043C\u0430\u0454 \u043B\u0438\u0448\u0435 \u0432\u0445\u0456\u0434\u043D\u0456 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F. \u0429\u043E\u0431 \u0437\u043C\u0456\u043D\u0438\u0442\u0438 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439 \u0430\u0431\u043E \u043A\u0435\u0440\u0443\u0432\u0430\u0442\u0438 \u0456\u043D\u0448\u0438\u043C\u0438 \u0445\u043E\u0441\u0442\u0430\u043C\u0438, \u043D\u0430\u0442\u0438\u0441\u043D\u0456\u0442\u044C \xAB\u0412\u0438\u0439\u0442\u0438\xBB \u043D\u0438\u0436\u0447\u0435 \u0442\u0430 \u043F\u043E\u0432\u0442\u043E\u0440\u0456\u0442\u044C \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F \u0430\u0431\u043E \u0443\u0432\u0456\u0439\u0434\u0456\u0442\u044C \u0447\u0435\u0440\u0435\u0437 \u043E\u0431\u043B\u0456\u043A\u043E\u0432\u0438\u0439 \u0437\u0430\u043F\u0438\u0441.",
-    pairingSaveServer: "\u0417\u0431\u0435\u0440\u0435\u0436\u0456\u0442\u044C \u0430\u0434\u0440\u0435\u0441\u0443 \u0441\u0435\u0440\u0432\u0435\u0440\u0430 \u043F\u0435\u0440\u0435\u0434 \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F\u043C.",
-    pairingScan: `\u0412\u0456\u0434\u0441\u043A\u0430\u043D\u0443\u0439\u0442\u0435 \u0446\u0435\u0439 QR-\u043A\u043E\u0434 \u0443 DSH Go \u0456 \u043F\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u044C\u0442\u0435 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0456.
-\u0426\u0435\u0439 \u0445\u043E\u0441\u0442 \u043B\u0438\u0448\u0435 \u043F\u0440\u0438\u0439\u043C\u0430\u0454 \u0437\u02BC\u0454\u0434\u043D\u0430\u043D\u043D\u044F; \u0449\u043E\u0431 \u043A\u0435\u0440\u0443\u0432\u0430\u0442\u0438 \u0456\u043D\u0448\u0438\u043C\u0438 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044F\u043C\u0438, \u0441\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u0439\u0442\u0435\u0441\u044F \u0456\u043D\u0448\u0438\u043C \u0441\u043F\u043E\u0441\u043E\u0431\u043E\u043C \u0432\u0445\u043E\u0434\u0443.`,
-    pairingEnter: "\u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u0442\u0435\u043B\u0435\u0444\u043E\u043D, \u0449\u043E \u043D\u0430\u0434\u0456\u0441\u043B\u0430\u0432 \u0437\u0430\u043F\u0438\u0442, \u0456 \u0432\u0432\u0435\u0434\u0456\u0442\u044C \u0439\u043E\u0433\u043E \u043A\u043E\u0434.",
-    pairingComplete: `\u0421\u043F\u0430\u0440\u0435\u043D\u043E. \u0422\u0435\u043F\u0435\u0440 DSH Go \u043C\u043E\u0436\u0435 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0430\u0442\u0438\u0441\u044F \u0434\u043E \u0446\u044C\u043E\u0433\u043E \u0445\u043E\u0441\u0442\u0430.
-\u0421\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F \u0437\u0430 QR-\u043A\u043E\u0434\u043E\u043C DSH Go \u043F\u0456\u0434\u0442\u0440\u0438\u043C\u0443\u0454 \u043B\u0438\u0448\u0435 \u043E\u0434\u0438\u043D \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439; \u0449\u043E\u0431 \u0437\u043C\u0456\u043D\u0438\u0442\u0438 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439 \u0430\u0431\u043E \u043A\u0435\u0440\u0443\u0432\u0430\u0442\u0438 \u0456\u043D\u0448\u0438\u043C\u0438 \u0445\u043E\u0441\u0442\u0430\u043C\u0438, \u0432\u0438\u0439\u0434\u0456\u0442\u044C \u0456 \u043F\u043E\u0432\u0442\u043E\u0440\u0456\u0442\u044C \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F \u0430\u0431\u043E \u0443\u0432\u0456\u0439\u0434\u0456\u0442\u044C \u0447\u0435\u0440\u0435\u0437 \u043E\u0431\u043B\u0456\u043A\u043E\u0432\u0438\u0439 \u0437\u0430\u043F\u0438\u0441.`,
-    pairingPending: "\u0412\u0456\u0434\u043D\u043E\u0432\u0456\u0442\u044C \u043F\u043E\u0447\u0430\u0442\u043A\u043E\u0432\u0435 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u043D\u043D\u044F, \u043D\u0435 \u0437\u043C\u0456\u043D\u044E\u044E\u0447\u0438 \u043A\u043E\u0434.",
-    pairingClosed: "\u0421\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043D\u043E. \u0417\u0433\u0435\u043D\u0435\u0440\u0443\u0439\u0442\u0435 \u043D\u043E\u0432\u0438\u0439 QR-\u043A\u043E\u0434, \u0449\u043E\u0431 \u043F\u043E\u0447\u0430\u0442\u0438 \u0437\u043D\u043E\u0432\u0443.",
-    pairingQr: "\u041E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u0438\u0439 QR-\u043A\u043E\u0434 \u0434\u043B\u044F \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F \u0437 DSH Go",
-    pairingExpires: "\u0421\u043F\u043B\u0438\u0432\u0430\u0454 \u0447\u0435\u0440\u0435\u0437 {time}",
-    pairingExpired: "\u0422\u0435\u0440\u043C\u0456\u043D \u0434\u0456\u0457 \u043C\u0438\u043D\u0443\u0432",
-    pairingCode: "8-\u0437\u043D\u0430\u0447\u043D\u0438\u0439 \u043A\u043E\u0434, \u043F\u043E\u043A\u0430\u0437\u0430\u043D\u0438\u0439 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0456",
-    pairingWarning: "\u0414\u043E\u0437\u0432\u043E\u043B\u0435\u043D\u043E \u043B\u0438\u0448\u0435 \u043E\u0434\u043D\u0435 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u043D\u043D\u044F. \u041D\u0435\u043F\u0440\u0430\u0432\u0438\u043B\u044C\u043D\u0438\u0439 \u043A\u043E\u0434 \u0440\u043E\u0431\u0438\u0442\u044C \u0446\u0435\u0439 QR-\u043A\u043E\u0434 \u043D\u0435\u0434\u0456\u0439\u0441\u043D\u0438\u043C; \u0432\u0456\u0434\u0441\u043A\u0430\u043D\u0443\u0439\u0442\u0435 \u043D\u043E\u0432\u0438\u0439.",
-    pairingConfirm: "\u041F\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0438 \u043F\u0440\u0438\u0432\u02BC\u044F\u0437\u043A\u0443",
-    pairingRetry: "\u0412\u0456\u0434\u043D\u043E\u0432\u0438\u0442\u0438 \u043F\u043E\u0447\u0430\u0442\u043A\u043E\u0432\u0435 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u043D\u043D\u044F",
-    pairingCancel: "\u0421\u043A\u0430\u0441\u0443\u0432\u0430\u0442\u0438 \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F",
-    pairingStart: "\u0417\u0433\u0435\u043D\u0435\u0440\u0443\u0432\u0430\u0442\u0438 QR-\u043A\u043E\u0434 \u0434\u043B\u044F \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F",
-    pairingDone: "\u0413\u043E\u0442\u043E\u0432\u043E",
-    pairingBusy: "\u0417\u0430\u0447\u0435\u043A\u0430\u0439\u0442\u0435\u2026",
-    pairingUnsupported: "\u0426\u0435\u0439 \u0441\u0435\u0440\u0432\u0435\u0440 \u043D\u0435 \u043F\u0456\u0434\u0442\u0440\u0438\u043C\u0443\u0454 \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457\u0432.",
-    pairingError: `\u041D\u0435 \u0432\u0434\u0430\u043B\u043E\u0441\u044F \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u0438 \u0441\u043F\u0430\u0440\u044E\u0432\u0430\u043D\u043D\u044F. \u041F\u0435\u0440\u0435\u0432\u0456\u0440\u0442\u0435 \u0437\u02BC\u0454\u0434\u043D\u0430\u043D\u043D\u044F.
-\u042F\u043A\u0449\u043E \u043A\u043E\u0434 \u0443\u0436\u0435 \u043D\u0430\u0434\u0456\u0441\u043B\u0430\u043D\u043E, \u0432\u0456\u0434\u043D\u043E\u0432\u0456\u0442\u044C \u043F\u043E\u0447\u0430\u0442\u043A\u043E\u0432\u0435 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u043D\u043D\u044F, \u043D\u0435 \u0437\u043C\u0456\u043D\u044E\u044E\u0447\u0438 \u0439\u043E\u0433\u043E.`,
     remoteTools: "\u0412\u043F\u0440\u043E\u0432\u0430\u0434\u0436\u0443\u0432\u0430\u0442\u0438 Remote Tools",
     remoteToolsHint: "\u0422\u0438\u043F\u043E\u0432\u043E \u0432\u0432\u0456\u043C\u043A\u043D\u0435\u043D\u043E. \u041D\u0430 \u043F\u043E\u0447\u0430\u0442\u043A\u0443 \u0441\u0435\u0430\u043D\u0441\u0443 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u0439 remote_list_hosts. \u041A\u043E\u043B\u0438 \u0437\u043D\u0430\u0439\u0434\u0435\u043D\u043E \u0445\u043E\u0441\u0442 \u0430\u0431\u043E \u043D\u0430\u0434\u0456\u0441\u043B\u0430\u043D\u043E \u0439\u043E\u0433\u043E @\u0437\u0433\u0430\u0434\u043A\u0443, \u0443 \u0446\u044C\u043E\u043C\u0443 \u0441\u0435\u0430\u043D\u0441\u0456 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0456 \u0432\u0441\u0456 15 \u0456\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u0456\u0432 (\u0431\u043B\u0438\u0437\u044C\u043A\u043E 8 000 \u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432 \u0432\u0438\u0437\u043D\u0430\u0447\u0435\u043D\u044C). \u0421\u0442\u0430\u0440\u0456 \u0432\u0435\u0440\u0441\u0456\u0457 Harness \u0431\u0435\u0437 \u0446\u0456\u0454\u0457 \u0444\u0443\u043D\u043A\u0446\u0456\u0457 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0443\u044E\u0442\u044C \u0443\u0441\u0456 \u0456\u043D\u0441\u0442\u0440\u0443\u043C\u0435\u043D\u0442\u0438 \u043E\u0434\u0440\u0430\u0437\u0443. \u041F\u0456\u0441\u043B\u044F \u0437\u043C\u0456\u043D\u0438 \u043D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u043D\u044F \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0456\u0442\u044C \u0445\u043E\u0441\u0442.",
     remoteToolsSaved: "\u041D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u043D\u044F Remote Tools \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043D\u043E.",
@@ -3210,7 +1380,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     client: "\u041A\u043B\u0456\u0454\u043D\u0442",
     authorization: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0456\u044F",
     account: "\u041E\u0431\u043B\u0456\u043A\u043E\u0432\u0438\u0439 \u0437\u0430\u043F\u0438\u0441",
-    hostRegistrationCode: "\u041E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u0438\u0439 \u043A\u043E\u0434 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0456\u0457 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E",
     ownedDeviceAuthorization: "\u0412\u043B\u0430\u0441\u043D\u0438\u0439 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439",
     authorizedOn: "{role} \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043E \u043D\u0430 {serverUrl}.",
     readOnly: "\u0426\u0435\u0439 \u043F\u0440\u043E\u0444\u0456\u043B\u044C DSH \u043D\u0435 \u043C\u0430\u0454 \u043D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u044C \u043A\u043E\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0430, \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u0445 \u0434\u043B\u044F \u0437\u0430\u043F\u0438\u0441\u0443.",
@@ -3236,7 +1405,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     authorizationMethod: "\u0421\u043F\u043E\u0441\u0456\u0431 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0456\u0457",
     accountPassword: "\u041F\u0430\u0440\u043E\u043B\u044C \u043E\u0431\u043B\u0456\u043A\u043E\u0432\u043E\u0433\u043E \u0437\u0430\u043F\u0438\u0441\u0443",
     registrationCode: "\u041A\u043E\u0434 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0456\u0457 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E",
-    registrationCodeHint: "\u0417\u0433\u0435\u043D\u0435\u0440\u0443\u0439\u0442\u0435 \u0439\u043E\u0433\u043E \u043F\u0456\u0441\u043B\u044F \u0432\u0445\u043E\u0434\u0443 \u043D\u0430 \u0441\u0430\u0439\u0442\u0456 \u0441\u0435\u0440\u0432\u0435\u0440\u0430. \u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u0439\u0442\u0435 \u043E\u0434\u0438\u043D \u0440\u0430\u0437, \u0449\u043E\u0431 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0438\u0442\u0438 \u0446\u0435\u0439 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439.",
     accountHint: "\u041E\u0431\u043B\u0456\u043A\u043E\u0432\u0438\u0439 \u0437\u0430\u043F\u0438\u0441 \u043C\u0430\u0454 \u043D\u0430\u043B\u0435\u0436\u0430\u0442\u0438 \u0434\u043E \u0432\u0438\u0431\u0440\u0430\u043D\u043E\u0433\u043E \u0441\u0435\u0440\u0432\u0435\u0440\u0430.",
     password: "\u041F\u0430\u0440\u043E\u043B\u044C",
     twoFactorCode: "\u041A\u043E\u0434 \u043F\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0436\u0435\u043D\u043D\u044F \u0430\u0431\u043E \u0432\u0456\u0434\u043D\u043E\u0432\u043B\u0435\u043D\u043D\u044F",
@@ -3245,7 +1413,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     modeSavedNeedsAuthorization: "\u0420\u0435\u0436\u0438\u043C \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043D\u043E. \u0410\u0432\u0442\u043E\u0440\u0438\u0437\u0443\u0439\u0442\u0435 {role} \u043F\u0435\u0440\u0435\u0434 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F\u043C. \u041D\u0430\u044F\u0432\u043D\u0456 \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u0457 \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043D\u043E.",
     modeSavedReused: "\u0420\u0435\u0436\u0438\u043C \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043D\u043E. \u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u043D\u043E \u043D\u0430\u044F\u0432\u043D\u0443 \u0440\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044E. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0456\u0442\u044C Harness, \u0449\u043E\u0431 \u0437\u0430\u0441\u0442\u043E\u0441\u0443\u0432\u0430\u0442\u0438.",
     modeSavedOwnedRole: "\u0420\u0435\u0436\u0438\u043C \u0437\u0431\u0435\u0440\u0435\u0436\u0435\u043D\u043E. \u0426\u0435\u0439 \u0432\u043B\u0430\u0441\u043D\u0438\u0439 \u043F\u0440\u0438\u0441\u0442\u0440\u0456\u0439 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u043E\u0432\u0430\u043D\u043E \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u043D\u043E. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0456\u0442\u044C Harness, \u0449\u043E\u0431 \u0437\u0430\u0441\u0442\u043E\u0441\u0443\u0432\u0430\u0442\u0438.",
-    enterRegistrationCode: "\u0412\u0432\u0435\u0434\u0456\u0442\u044C \u043A\u043E\u0434 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0456\u0457 \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u044E.",
     enterAccountPassword: "\u0412\u0432\u0435\u0434\u0456\u0442\u044C \u043E\u0431\u043B\u0456\u043A\u043E\u0432\u0438\u0439 \u0437\u0430\u043F\u0438\u0441 \u0456 \u043F\u0430\u0440\u043E\u043B\u044C \u0441\u0435\u0440\u0432\u0435\u0440\u0430.",
     associationSaved: "\u041F\u0440\u0438\u0432\u02BC\u044F\u0437\u0430\u043D\u043E. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0456\u0442\u044C Harness, \u0449\u043E\u0431 \u0437\u0430\u0441\u0442\u043E\u0441\u0443\u0432\u0430\u0442\u0438.",
     signedOut: "\u0412\u0438 \u0432\u0438\u0439\u0448\u043B\u0438 \u0437 \u043E\u0431\u043B\u0456\u043A\u043E\u0432\u043E\u0433\u043E \u0437\u0430\u043F\u0438\u0441\u0443 \u0439 \u0432\u0456\u0434\u043A\u043B\u044E\u0447\u0438\u043B\u0438\u0441\u044F \u0432\u0456\u0434 Remote.",
@@ -3313,10 +1480,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     serverAccountPassword: "\u041F\u0430\u0440\u043E\u043B\u044C \u043E\u0431\u043B\u0456\u043A\u043E\u0432\u043E\u0433\u043E \u0437\u0430\u043F\u0438\u0441\u0443 \u0441\u0435\u0440\u0432\u0435\u0440\u0430",
     signInRegisterHost: "\u0423\u0432\u0456\u0439\u0442\u0438 \u0439 \u0437\u0430\u0440\u0435\u0454\u0441\u0442\u0440\u0443\u0432\u0430\u0442\u0438 \u0445\u043E\u0441\u0442",
     signingIn: "\u0412\u0445\u0456\u0434\u2026",
-    loginWaitingAuthorization: "\u041E\u0447\u0456\u043A\u0443\u0432\u0430\u043D\u043D\u044F \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0456\u0457",
-    loginLoadingDevices: "\u0412\u0445\u0456\u0434 \u0432\u0438\u043A\u043E\u043D\u0430\u043D\u043E. \u0417\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F \u043F\u0440\u0438\u0441\u0442\u0440\u043E\u0457\u0432",
-    loginLoadingSettings: "\u0412\u0445\u0456\u0434 \u0432\u0438\u043A\u043E\u043D\u0430\u043D\u043E. \u0417\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F \u043D\u0430\u043B\u0430\u0448\u0442\u0443\u0432\u0430\u043D\u044C",
-    useRegistrationCode: "\u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u0442\u0438 \u043A\u043E\u0434 \u043F\u0456\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u044F",
     registering: "\u0420\u0435\u0454\u0441\u0442\u0440\u0430\u0446\u0456\u044F\u2026",
     remoteEntry: "Remote",
     remoteTitle: "DS Harness Remote \u2014 \u0432\u0456\u0434\u0434\u0430\u043B\u0435\u043D\u0438\u0439 \u0440\u043E\u0431\u043E\u0447\u0438\u0439 \u043F\u0440\u043E\u0441\u0442\u0456\u0440",
@@ -3508,25 +1671,11 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     membershipPlans: "\u041F\u043B\u0430\u043D\u0438 \u043F\u0456\u0434\u043F\u0438\u0441\u043A\u0438",
     membershipPlansIntro: "\u0425\u043E\u0447\u0435\u0442\u0435 \u0431\u0456\u043B\u044C\u0448\u0435 \u0448\u0432\u0438\u0434\u043A\u043E\u0441\u0442\u0456 \u0439 \u043C\u043E\u0436\u043B\u0438\u0432\u043E\u0441\u0442\u0435\u0439? \u041F\u0435\u0440\u0435\u0433\u043B\u044F\u043D\u044C\u0442\u0435 \xAB",
     membershipPlansOutro: "\xBB.",
-    githubLogin: "Github",
-    providerLogin: "{provider}",
-    scanWithProvider: "\u0412\u0456\u0434\u0441\u043A\u0430\u043D\u0443\u0439\u0442\u0435, \u0449\u043E\u0431 \u043F\u0440\u043E\u0434\u043E\u0432\u0436\u0438\u0442\u0438 \u0447\u0435\u0440\u0435\u0437 {provider}",
-    loadingLoginProviders: "\u0417\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F \u0441\u043F\u043E\u0441\u043E\u0431\u0456\u0432 \u0432\u0445\u043E\u0434\u0443\u2026",
-    retryLoginProviders: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0438 \u0437\u0430\u0432\u0430\u043D\u0442\u0430\u0436\u0435\u043D\u043D\u044F \u0441\u043F\u043E\u0441\u043E\u0431\u0456\u0432 \u0432\u0445\u043E\u0434\u0443",
     serverApplied: "\u0410\u0434\u0440\u0435\u0441\u0443 \u0441\u0435\u0440\u0432\u0435\u0440\u0430 \u0437\u0430\u0441\u0442\u043E\u0441\u043E\u0432\u0430\u043D\u043E.",
-    noLoginProviders: "\u0412\u0445\u0456\u0434 \u0447\u0435\u0440\u0435\u0437 QR-\u043A\u043E\u0434 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0438\u0439. \u0412\u0438\u043A\u043E\u0440\u0438\u0441\u0442\u0430\u0439\u0442\u0435 \u0435\u043B. \u043F\u043E\u0448\u0442\u0443 \u0439 \u043F\u0430\u0440\u043E\u043B\u044C.",
-    zhihuLogin: "Zhihu",
-    scanWithGitHub: "\u0412\u0456\u0434\u0441\u043A\u0430\u043D\u0443\u0439\u0442\u0435, \u0449\u043E\u0431 \u043F\u0440\u043E\u0434\u043E\u0432\u0436\u0438\u0442\u0438 \u0447\u0435\u0440\u0435\u0437 GitHub",
-    scanWithZhihu: "\u0412\u0456\u0434\u0441\u043A\u0430\u043D\u0443\u0439\u0442\u0435, \u0449\u043E\u0431 \u043F\u0440\u043E\u0434\u043E\u0432\u0436\u0438\u0442\u0438 \u0447\u0435\u0440\u0435\u0437 Zhihu",
-    openInBrowser: "\u041F\u0440\u043E\u0434\u043E\u0432\u0436\u0438\u0442\u0438 \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0456",
-    scanLoginHint: "\u0410\u0432\u0442\u043E\u0440\u0438\u0437\u0443\u0439\u0442\u0435\u0441\u044F \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0456. \u0426\u0435 \u0432\u0456\u043A\u043D\u043E \u043F\u0440\u043E\u0434\u043E\u0432\u0436\u0438\u0442\u044C \u0440\u043E\u0431\u043E\u0442\u0443 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u043D\u043E.",
     currentServiceAddress: "\u0414\u043E\u043C\u0435\u043D \u0441\u0435\u0440\u0432\u0456\u0441\u0443 \u0430\u0432\u0442\u043E\u0440\u0438\u0437\u0430\u0446\u0456\u0457:",
     editServiceAddress: "\u0417\u043C\u0456\u043D\u0438\u0442\u0438 \u0430\u0434\u0440\u0435\u0441\u0443 \u0441\u0435\u0440\u0432\u0456\u0441\u0443",
     restoreDefaultServiceAddress: "\u0412\u0456\u0434\u043D\u043E\u0432\u0438\u0442\u0438 \u0442\u0438\u043F\u043E\u0432\u0443",
     cancelServiceAddressEdit: "\u0421\u043A\u0430\u0441\u0443\u0432\u0430\u0442\u0438",
-    accountPasswordLogin: "\u041F\u0430\u0440\u043E\u043B\u044C",
-    qrLoginExpired: "\u0422\u0435\u0440\u043C\u0456\u043D \u0434\u0456\u0457 \u0446\u044C\u043E\u0433\u043E QR-\u043A\u043E\u0434\u0443 \u043C\u0438\u043D\u0443\u0432. \u041E\u043D\u043E\u0432\u0456\u0442\u044C \u0439\u043E\u0433\u043E, \u0449\u043E\u0431 \u043F\u0440\u043E\u0434\u043E\u0432\u0436\u0438\u0442\u0438.",
-    refreshQrCode: "\u041E\u043D\u043E\u0432\u0438\u0442\u0438 QR-\u043A\u043E\u0434",
     codexVirtualWorkspace: "\u0412\u0456\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u0438\u0439 \u0440\u043E\u0431\u043E\u0447\u0438\u0439 \u043F\u0440\u043E\u0441\u0442\u0456\u0440 CodeX",
     cursorVirtualWorkspace: "\u0412\u0456\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u0438\u0439 \u0440\u043E\u0431\u043E\u0447\u0438\u0439 \u043F\u0440\u043E\u0441\u0442\u0456\u0440 Cursor",
     antigravityVirtualWorkspace: "\u0412\u0456\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u0438\u0439 \u0440\u043E\u0431\u043E\u0447\u0438\u0439 \u043F\u0440\u043E\u0441\u0442\u0456\u0440 Antigravity",
@@ -3573,11 +1722,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     modelShareBorrowStatusHostDisabled: "\u041F\u0440\u0438\u0441\u0442\u0440\u0456\u0439 \u043D\u0435 \u0434\u0456\u043B\u0438\u0442\u044C\u0441\u044F \u043C\u043E\u0434\u0435\u043B\u044F\u043C\u0438. \u041F\u043E\u043F\u0440\u043E\u0441\u0456\u0442\u044C \u0432\u043B\u0430\u0441\u043D\u0438\u043A\u0430 \u0432\u0432\u0456\u043C\u043A\u043D\u0443\u0442\u0438 \u0432\u0456\u0434\u0434\u0430\u043B\u0435\u043D\u0435 \u043A\u0435\u0440\u0443\u0432\u0430\u043D\u043D\u044F \u0439 \u0441\u043F\u0456\u043B\u044C\u043D\u0438\u0439 \u0434\u043E\u0441\u0442\u0443\u043F \u0434\u043E \u043C\u043E\u0434\u0435\u043B\u0435\u0439, \u0434\u043E\u0434\u0430\u0442\u0438 \u043C\u043E\u0434\u0435\u043B\u044C, \u0430 \u043F\u043E\u0442\u0456\u043C \u043E\u043D\u043E\u0432\u0456\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A."
   };
 
-  // packages/plugin/src/client/header.ts
-  init_page_globals();
-
   // packages/plugin/src/client/server-notice.ts
-  init_page_globals();
   function createServerNotice(React) {
     return function(props) {
       let { offline, linked, expiresAt, t } = props, wasOffline = React.useRef(!1), hadLink = React.useRef(linked), [restored, setRestored] = React.useState(!1), [now, setNow] = React.useState(Date.now());
@@ -3605,7 +1750,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client/presentation.ts
-  init_page_globals();
   var defaultPreferredTransports = ["lan", "p2p", "turn", "relay"];
   function normalizedPreferredTransports(value) {
     return value === void 0 || value.length === 0 ? [...defaultPreferredTransports] : [...value];
@@ -3757,7 +1901,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       if (reason.code === "SERVER_CREDENTIALS_LOCK_DIRECTORY") return t("connectionCredentialsLockDirectory");
       if (reason.code === "SERVER_CREDENTIALS_LOCK_UNSUPPORTED") return t("connectionCredentialsLockUnsupported");
     }
-    return reason instanceof Error2 ? reason.message : String(reason);
+    return reason instanceof Error ? reason.message : String(reason);
   }
   function formatPlatform(value) {
     let normalized = value.toLowerCase();
@@ -4006,7 +2150,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client/account-verification.ts
-  init_page_globals();
   function useAccountVerification(React, scope) {
     let [pending, setPending] = React.useState(void 0), [code, setCode] = React.useState(""), clear = () => {
       setPending(void 0), setCode("");
@@ -4040,8 +2183,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client/control-result.ts
-  init_page_globals();
-  var ControlRouteUnavailableError = class extends Error2 {
+  var ControlRouteUnavailableError = class extends Error {
     constructor(message) {
       super(message), this.name = "ControlRouteUnavailableError";
     }
@@ -4049,30 +2191,24 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   function unwrapControlResult(result, fallbackMessage) {
     if (!result.ok) {
       let remoteCode = result.error?.details?.remoteCode;
-      throw Object.assign(new Error2(result.error?.message ?? fallbackMessage), {
+      throw Object.assign(new Error(result.error?.message ?? fallbackMessage), {
         code: typeof remoteCode == "string" ? remoteCode : result.error?.code,
         details: result.error?.details
       });
     }
     return result.value;
   }
-  function isNonRetryableControlError(reason) {
-    if (typeof reason != "object" || reason === null || !("details" in reason)) return !1;
-    let details = reason.details;
-    return typeof details == "object" && details !== null && details.retryable === !1;
-  }
 
   // packages/plugin/src/client/navigation.ts
-  init_page_globals();
   var pendingWorkspaceSelectionKey = "dsh-remote:pending-workspace-selection";
   function storedWorkspaceSelection() {
     let raw = page.sessionStorage.getItem(pendingWorkspaceSelectionKey);
     if (raw !== null)
       try {
         let value = JSON.parse(raw);
-        if (typeof value.targetDeviceId != "string" || typeof value.workspaceId != "string") throw new Error2("invalid");
-        if (value.backend !== void 0 && value.backend !== "harness" && value.backend !== "codex" && (typeof value.backend != "string" || !/^[a-z0-9][a-z0-9_-]{0,31}$/i.test(value.backend) || value.backend.toLowerCase() === "acp")) throw new Error2("invalid");
-        if (value.sessionId !== void 0 && typeof value.sessionId != "string") throw new Error2("invalid");
+        if (typeof value.targetDeviceId != "string" || typeof value.workspaceId != "string") throw new Error("invalid");
+        if (value.backend !== void 0 && value.backend !== "harness" && value.backend !== "codex" && (typeof value.backend != "string" || !/^[a-z0-9][a-z0-9_-]{0,31}$/i.test(value.backend) || value.backend.toLowerCase() === "acp")) throw new Error("invalid");
+        if (value.sessionId !== void 0 && typeof value.sessionId != "string") throw new Error("invalid");
         return value;
       } catch {
         page.sessionStorage.removeItem(pendingWorkspaceSelectionKey);
@@ -4083,11 +2219,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     return snapshot.baselinesReady === !0 || snapshot.phase === "ready";
   }
 
-  // packages/plugin/src/client/host-mention.ts
-  init_page_globals();
-
   // packages/plugin/src/host-mention-text.ts
-  init_page_globals();
   function formatRemoteHostMention(label, deviceId) {
     return `@${label} (Remote hostId=${JSON.stringify(deviceId)}) `;
   }
@@ -4225,7 +2357,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client/progress.ts
-  init_page_globals();
   function createRemoteProgressView(React) {
     function RemoteProgressView(props) {
       let progress = props.progress;
@@ -4304,203 +2435,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     }
   }
 
-  // packages/plugin/src/client/settings.ts
-  init_page_globals();
-
-  // packages/plugin/src/client/pairing.ts
-  init_page_globals();
-  var import_qrcode = __toESM(require_browser(), 1);
-  function createHostPairingPanel(React) {
-    return function(props) {
-      let { t } = props, [view, setView] = React.useState(void 0), [image, setImage] = React.useState(void 0), [now, setNow] = React.useState(Date.now()), [code, setCode] = React.useState(""), [busy, setBusy] = React.useState(!1), [locked, setLocked] = React.useState(!1), [error, setError] = React.useState(void 0), mounted = React.useRef(!1), flight = React.useRef(!1), epoch = React.useRef(0), hydratedServer = React.useRef(void 0), prevServerUrl = React.useRef(props.serverUrl), attempts = React.useRef(/* @__PURE__ */ new Set()), completed = React.useRef(void 0), completing = React.useRef(void 0), completion = React.useRef(props.onComplete);
-      completion.current = props.onComplete;
-      let runComplete = async () => {
-        let pending = completing.current ?? (async () => completion.current())();
-        completing.current = pending;
-        try {
-          await pending;
-        } finally {
-          completing.current === pending && (completing.current = void 0);
-        }
-      }, triggerComplete = async (sessionId) => {
-        if (completed.current === sessionId) return;
-        completed.current = sessionId;
-        let currentEpoch = epoch.current;
-        try {
-          await runComplete();
-        } catch (reason) {
-          completed.current === sessionId && (completed.current = void 0), mounted.current && currentEpoch === epoch.current && setError(messageOf(reason, t));
-        }
-      }, apply = (next) => {
-        mounted.current && (next && !["created", "claimed", "approved"].includes(next.state) && attempts.current.delete(next.sessionId), setView(next), setLocked(next?.canRetry === !0 || next !== void 0 && attempts.current.has(next.sessionId)), next?.localSaved && triggerComplete(next.sessionId));
-      };
-      React.useEffect(() => (mounted.current = !0, () => {
-        mounted.current = !1;
-      }), []), React.useEffect(() => {
-        prevServerUrl.current !== props.serverUrl && (prevServerUrl.current = props.serverUrl, hydratedServer.current = void 0, epoch.current += 1, completed.current = void 0, completing.current = void 0, attempts.current.clear(), setView(void 0), setLocked(!1), setCode(""), setError(void 0));
-      }, [props.serverUrl]), React.useEffect(() => {
-        if (props.disabled || !props.serverUrl || hydratedServer.current === props.serverUrl) return;
-        let cancelled = !1, currentEpoch = epoch.current;
-        return (async () => {
-          if (!flight.current)
-            try {
-              let next = await props.control("host.pairing.status");
-              if (cancelled || !mounted.current || currentEpoch !== epoch.current) return;
-              hydratedServer.current = props.serverUrl, apply(next);
-            } catch {
-            }
-        })(), () => {
-          cancelled = !0;
-        };
-      }, [props.serverUrl, props.disabled]);
-      let active = view !== void 0 && ["created", "claimed", "approved"].includes(view.state);
-      React.useEffect(() => {
-        if (!active || props.disabled || !props.serverUrl) return;
-        let cancelled = !1, timer, schedulePoll = () => {
-          cancelled || !mounted.current || (timer = setTimeout(() => {
-            poll();
-          }, 2500));
-        }, poll = async () => {
-          if (!(cancelled || !mounted.current)) {
-            if (!flight.current) {
-              let currentEpoch = epoch.current;
-              try {
-                let next = await props.control("host.pairing.status");
-                !cancelled && mounted.current && currentEpoch === epoch.current && apply(next);
-              } catch {
-              }
-            }
-            schedulePoll();
-          }
-        };
-        return schedulePoll(), () => {
-          cancelled = !0, timer !== void 0 && clearTimeout(timer);
-        };
-      }, [active, props.serverUrl, props.disabled]), React.useEffect(() => {
-        let current = !0;
-        return setImage(void 0), view?.qrPayload && import_qrcode.default.toDataURL(view.qrPayload, { width: 184, margin: 1, errorCorrectionLevel: "L" }).then((value) => {
-          current && setImage(value);
-        }).catch(() => {
-          current && setError(t("pairingError"));
-        }), () => {
-          current = !1;
-        };
-      }, [view?.qrPayload]);
-      let run = async (action, retry2 = !1) => {
-        if (flight.current) return;
-        flight.current = !0;
-        let currentEpoch = ++epoch.current;
-        setBusy(!0), setError(void 0), action === "confirm" && (view && attempts.current.add(view.sessionId), setLocked(!0), setCode(""));
-        try {
-          let next = await props.control("host.pairing." + action, action === "start" ? {} : {
-            sessionId: view?.sessionId,
-            ...action === "confirm" && !retry2 ? { verificationCode: code } : {}
-          });
-          if (!mounted.current || currentEpoch !== epoch.current) return;
-          hydratedServer.current = props.serverUrl, apply(next);
-        } catch (reason) {
-          if (mounted.current && currentEpoch === epoch.current) {
-            let e = reason;
-            setError(t(e.code === "PAIRING_UNSUPPORTED" || e.details?.remoteCode === "PAIRING_UNSUPPORTED" ? "pairingUnsupported" : "pairingError"));
-          }
-        } finally {
-          flight.current = !1, mounted.current && setBusy(!1);
-        }
-      }, finish = async () => {
-        if (flight.current) return;
-        flight.current = !0;
-        let currentEpoch = ++epoch.current;
-        setBusy(!0), setError(void 0);
-        try {
-          if (await runComplete(), !mounted.current || currentEpoch !== epoch.current) return;
-          completed.current = void 0, setView(void 0), setLocked(!1), setCode("");
-        } catch (reason) {
-          mounted.current && currentEpoch === epoch.current && setError(messageOf(reason, t));
-        } finally {
-          flight.current = !1, mounted.current && setBusy(!1);
-        }
-      };
-      React.useEffect(() => {
-        if (!active) return;
-        setNow(Date.now());
-        let timer = setInterval(() => setNow(Date.now()), 1e3);
-        return () => clearInterval(timer);
-      }, [active, view?.expiresAt]);
-      let remaining = view === void 0 ? 0 : Math.max(0, Math.ceil((new Date(view.expiresAt).getTime() - now) / 1e3)), remainingText = `${Math.floor(remaining / 60).toString().padStart(2, "0")}:${(remaining % 60).toString().padStart(2, "0")}`, retry = locked || view?.canRetry || view?.state === "approved", status = view === void 0 ? "pairingHint" : view.state === "created" ? "pairingScan" : view.state === "claimed" ? "pairingEnter" : view.state === "completed" ? "pairingComplete" : view.state === "approved" ? "pairingPending" : "pairingClosed", instructionLines = t(status).split(`
-`), countdown = active ? React.createElement("span", { className: "dshRemotePairingCountdown", role: "timer" }, remaining > 0 ? t("pairingExpires", { time: remainingText }) : t("pairingExpired")) : null;
-      return React.createElement(
-        "section",
-        { className: "dshRemotePairing", "aria-label": t("pairingTitle") },
-        React.createElement(
-          "div",
-          { className: "dshRemotePairingHeading" },
-          React.createElement("p", { role: "status", "aria-live": "polite", className: "dshRemotePairingInstructions" }, ...instructionLines.flatMap((line, lineIndex) => [React.createElement("span", { key: lineIndex, className: lineIndex === 0 ? "dshRemotePairingInstructionPrimary" : "dshRemotePairingInstructionSecondary" }, ...line.split("DSH Go").flatMap((part, index) => index === 0 ? [part] : [React.createElement("a", { key: index, href: "https://github.com/ccch1mneyyy/dsh-go", target: "_blank", rel: "noopener noreferrer" }, "DSH Go"), part])), lineIndex < instructionLines.length - 1 ? React.createElement("br", { key: `break-${lineIndex}` }) : null])),
-          active && view?.state !== "created" ? countdown : null
-        ),
-        props.disabled ? React.createElement("p", null, t("pairingSaveServer")) : null,
-        image === void 0 ? null : React.createElement("img", { src: image, width: 200, height: 200, alt: t("pairingQr"), className: "dshRemotePairingQr" }),
-        view?.state !== "created" ? null : React.createElement(
-          "div",
-          { className: "dshRemotePairingQrActions" },
-          countdown,
-          React.createElement("button", {
-            type: "button",
-            className: "dshRemoteDiscard",
-            disabled: busy || props.disabled,
-            onClick: () => void run("cancel")
-          }, t(busy ? "pairingBusy" : "pairingCancel"))
-        ),
-        view?.mobile === void 0 ? null : React.createElement("p", { className: "dshRemotePairingIdentity" }, React.createElement("strong", null, view.mobile.name), React.createElement("br"), React.createElement("code", null, view.mobile.fingerprint)),
-        view?.state !== "claimed" || retry ? null : React.createElement(
-          "form",
-          { className: "dshRemotePairingCodeForm", onSubmit: (event) => {
-            event.preventDefault(), event.nativeEvent?.isTrusted && /^[0-9]{8}$/.test(code) && run("confirm");
-          } },
-          React.createElement("label", null, t("pairingCode"), React.createElement("input", {
-            type: "text",
-            inputMode: "numeric",
-            autoComplete: "off",
-            pattern: "[0-9]{8}",
-            maxLength: 8,
-            value: code,
-            disabled: busy,
-            onChange: (event) => setCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 8))
-          })),
-          React.createElement("p", { className: "dshRemotePairingCodeWarning" }, t("pairingWarning")),
-          React.createElement("div", { className: "dshRemotePairingCodeActions" }, React.createElement("button", { type: "submit", className: "dshRemoteSave", disabled: busy || props.disabled || !/^[0-9]{8}$/.test(code) }, t("pairingConfirm")), React.createElement("button", { type: "button", className: "dshRemoteDiscard", disabled: busy || props.disabled, onClick: () => void run("cancel") }, t("pairingCancel")))
-        ),
-        error === void 0 ? null : React.createElement("p", { role: "alert", className: "dshRemoteError" }, error),
-        React.createElement(
-          "div",
-          { className: "dshRemotePairingActions" },
-          active && retry ? React.createElement("button", {
-            type: "button",
-            disabled: busy || props.disabled,
-            className: "dshRemoteSave",
-            onClick: (event) => {
-              event.nativeEvent?.isTrusted && run("confirm", !0);
-            }
-          }, t("pairingRetry")) : null,
-          active && retry ? React.createElement("button", { type: "button", className: "dshRemoteDiscard", disabled: busy || props.disabled, onClick: () => void run("cancel") }, t("pairingCancel")) : null,
-          view?.state === "completed" ? React.createElement("button", {
-            type: "button",
-            className: "dshRemoteSave",
-            disabled: busy || props.disabled,
-            onClick: () => void finish()
-          }, t(busy ? "pairingBusy" : "pairingDone")) : null,
-          active || view?.state === "completed" ? null : React.createElement("button", {
-            type: "button",
-            className: "dshRemoteSave",
-            disabled: busy || props.disabled || !props.serverUrl,
-            onClick: () => void run(active ? "cancel" : "start")
-          }, t(busy ? "pairingBusy" : active ? "pairingCancel" : "pairingStart"))
-        )
-      );
-    };
-  }
-
   // packages/plugin/src/client/model-sharing.ts
-  init_page_globals();
   var ROUTE_SEPARATOR = "::";
   function Chevron(React) {
     return React.createElement("svg", {
@@ -4862,7 +2797,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client/settings.ts
-  var import_qrcode2 = __toESM(require_browser(), 1);
   var sidebarEntryChoices = [
     { value: "standard", label: "sidebarEntryStandard" },
     { value: "compact", label: "sidebarEntryCompact" }
@@ -4877,7 +2811,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     kimi: { name: "Kimi", implementation: "Kimi Code CLI (kimi acp)" }
   }, BUILTIN_ACP_SCAN_ONLY = /* @__PURE__ */ new Set(["cursor", "antigravity", "hermes"]);
   function createRemotePluginOptions(React) {
-    let ServerNotice = createServerNotice(React), HostPairingPanel = createHostPairingPanel(React), ModelSharingSection = createModelSharingSection(React);
+    let ServerNotice = createServerNotice(React), ModelSharingSection = createModelSharingSection(React);
     function RemotePluginOptions(props) {
       let { t } = props, subscribeStatus = typeof props.statusFeed?.subscribe == "function" ? props.statusFeed.subscribe : () => () => {
       }, getStatusSnapshot = typeof props.statusFeed?.getSnapshot == "function" ? props.statusFeed.getSnapshot : () => {
@@ -4887,15 +2821,11 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         getStatusSnapshot
       ), [open, setOpen] = React.useState(props.view === "page"), [serverUrl, setServerUrl] = React.useState(""), [savingServer, setSavingServer] = React.useState(!1), [editingServer, setEditingServer] = React.useState(!1), serverDraftEdited = React.useRef(!1), [remoteToolsBusy, setRemoteToolsBusy] = React.useState(!1), [remoteToolsEnabled, setRemoteToolsEnabled] = React.useState(() => props.remoteTools?.read?.() ?? !0), [associations, setAssociations] = React.useState({}), [loaded, setLoaded] = React.useState(!1), [writable, setWritable] = React.useState(!1), [busy, setBusy] = React.useState(!1), [terminalEnabled, setTerminalEnabled] = React.useState(!1), [debugBusy, setDebugBusy] = React.useState(!1), [debugLogging, setDebugLogging] = React.useState(!1), [logsOpen, setLogsOpen] = React.useState(!1), [logsFilter, setLogsFilter] = React.useState("all"), [logsLoading, setLogsLoading] = React.useState(!1), [logsClearing, setLogsClearing] = React.useState(!1), [logsSnapshot, setLogsSnapshot] = React.useState(void 0), [logsError, setLogsError] = React.useState(void 0), [logsCopyState, setLogsCopyState] = React.useState("idle"), logsRequestRun = React.useRef(0), logsCopyTimer = React.useRef(void 0), logsViewportRef = React.useRef(null), [resetBusy, setResetBusy] = React.useState(!1), [retryStartupBusy, setRetryStartupBusy] = React.useState(!1), [terminalBusy, setTerminalBusy] = React.useState(!1), [sidebarEntry, setSidebarEntry] = React.useState(() => props.sidebarEntry?.read?.() ?? "standard"), [sidebarEntryBusy, setSidebarEntryBusy] = React.useState(!1), [acpBackends, setAcpBackends] = React.useState([]), [acpAvailability, setAcpAvailability] = React.useState({}), [acpDiagnostics, setAcpDiagnostics] = React.useState({}), [acpChecking, setAcpChecking] = React.useState({}), [acpInstalling, setAcpInstalling] = React.useState({}), [acpCheckResults, setAcpCheckResults] = React.useState({}), [newAcpId, setNewAcpId] = React.useState(""), [newAcpCommand, setNewAcpCommand] = React.useState(""), [newAcpArgs, setNewAcpArgs] = React.useState("acp"), [addingAcp, setAddingAcp] = React.useState(!1), [addAcpFormOpen, setAddAcpFormOpen] = React.useState(!1), [reconnectBusy, setReconnectBusy] = React.useState(!1), [hostStatus, setHostStatus] = React.useState(void 0), [hostName, setHostName] = React.useState(""), [hostDeviceId, setHostDeviceId] = React.useState(""), [notice, setNotice] = React.useState(void 0), [failure, setError] = React.useState(void 0), error = failure instanceof ControlRouteUnavailableError ? t("remoteControlUnavailable") : failure, reportError = (reason) => {
         setError(reason instanceof ControlRouteUnavailableError ? reason : messageOf(reason, t));
-      }, [settingsView, setSettingsView] = React.useState(void 0), [signInOpen, setSignInOpen] = React.useState(!1), [loginEmail, setLoginEmail] = React.useState(""), [loginPassword, setLoginPassword] = React.useState(""), [loginMethod, setLoginMethod] = React.useState("password"), [oauthProviders, setOAuthProviders] = React.useState([]), [providersLoading, setProvidersLoading] = React.useState(!1), [providersFailed, setProvidersFailed] = React.useState(!1), [pairingServerUrl, setPairingServerUrl] = React.useState(void 0), [qrSession, setQrSession] = React.useState(void 0), [qrImage, setQrImage] = React.useState(void 0), [qrExpired, setQrExpired] = React.useState(!1), [qrFailed, setQrFailed] = React.useState(!1), [qrBusy, setQrBusy] = React.useState(!1), [qrCompleted, setQrCompleted] = React.useState(!1), [providerReload, setProviderReload] = React.useState(0), [completionReload, setCompletionReload] = React.useState(0), qrFlowRun = React.useRef(0), providerRequestRun = React.useRef(0), loginMethodManuallySelected = React.useRef(!1), associationReadRun = React.useRef(0), association = associations.client ?? associations.host;
+      }, [settingsView, setSettingsView] = React.useState(void 0), [signInOpen, setSignInOpen] = React.useState(!1), [loginEmail, setLoginEmail] = React.useState(""), [loginPassword, setLoginPassword] = React.useState(""), associationReadRun = React.useRef(0), association = associations.client ?? associations.host;
       React.useEffect(() => {
         association !== void 0 && setSignInOpen(!1);
       }, [association]);
-      let savedServerUrl = settingsView?.config.serverUrl, pairingAvailable = pairingServerUrl !== void 0 && pairingServerUrl === savedServerUrl, serverDirty = savedServerUrl === void 0 || serverUrl.trim() !== savedServerUrl;
-      React.useEffect(() => {
-        setPairingServerUrl(void 0), setLoginMethod((current) => current === "device_pairing" ? "password" : current);
-      }, [savedServerUrl]);
-      let applyAssociations = (view) => {
+      let savedServerUrl = settingsView?.config.serverUrl, serverDirty = savedServerUrl === void 0 || serverUrl.trim() !== savedServerUrl, applyAssociations = (view) => {
         setAssociations(view.associations ?? (view.association === void 0 ? {} : { host: view.association }));
       }, applyView = (view, updateAssociations = !0) => {
         setError((current) => current instanceof ControlRouteUnavailableError ? void 0 : current), setSettingsView(view), serverDraftEdited.current || setServerUrl(view.config.serverUrl ?? "https://dsh.r2049.cn"), setTerminalEnabled(view.config.terminal?.enabled ?? !0), setDebugLogging(view.config.logLevel === "debug");
@@ -4957,83 +2887,21 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         return () => {
           active = !1, unsubscribe();
         };
-      }, [props.statusFeed]), React.useEffect(() => {
-        if (!signInOpen || savingServer || serverDirty) return;
-        let active = !0, run = ++providerRequestRun.current;
-        return qrFlowRun.current += 1, setQrSession(void 0), setQrImage(void 0), setQrExpired(!1), setQrFailed(!1), setQrBusy(!1), setQrCompleted(!1), setOAuthProviders([]), setProvidersLoading(!0), setProvidersFailed(!1), props.control("client.account.providers").then((items) => {
-          if (!active || run !== providerRequestRun.current) return;
-          let pairingSupported = items.some((item) => item.devicePairing === !0);
-          setPairingServerUrl(pairingSupported ? savedServerUrl : void 0);
-          let available = items.filter((item) => item.qrStartUrl != null);
-          setOAuthProviders(available), setLoginMethod((current) => {
-            if (loginMethodManuallySelected.current && (current === "password" || current === "device_pairing" && pairingSupported || available.some((item) => `oauth:${item.id}` === current))) return current;
-            let preferred = available.find((item) => item.id === props.preferredQrProvider) ?? available[0];
-            return preferred === void 0 ? "password" : `oauth:${preferred.id}`;
-          });
-        }).catch(() => {
-          !active || run !== providerRequestRun.current || (setProvidersFailed(!0), setLoginMethod((current) => loginMethodManuallySelected.current && current === "device_pairing" ? current : "password"));
-        }).finally(() => {
-          active && run === providerRequestRun.current && setProvidersLoading(!1);
-        }), () => {
-          active = !1;
-        };
-      }, [signInOpen, props.preferredQrProvider, providerReload, savingServer, serverDirty, savedServerUrl]), React.useEffect(() => {
-        if (!signInOpen || savingServer || serverDirty || providersLoading || !loginMethod.startsWith("oauth:") || !oauthProviders.some((item) => `oauth:${item.id}` === loginMethod) || qrSession !== void 0 || qrExpired || qrFailed || qrCompleted) return;
-        let active = !0, run = ++qrFlowRun.current;
-        return setQrBusy(!0), setQrFailed(!1), setError(void 0), setQrExpired(!1), props.control("client.account.qr.start", { provider: loginMethod.slice(6) }).then(async (session) => {
-          if (!active || run !== qrFlowRun.current) return;
-          let image = await import_qrcode2.default.toDataURL(session.scanUrl, {
-            width: 184,
-            margin: 1,
-            errorCorrectionLevel: "L"
-          });
-          !active || run !== qrFlowRun.current || (setQrSession(session), setQrImage(image));
-        }).catch((reason) => {
-          !active || run !== qrFlowRun.current || (setQrFailed(!0), reportError(reason));
-        }).finally(() => {
-          active && run === qrFlowRun.current && setQrBusy(!1);
-        }), () => {
-          active = !1;
-        };
-      }, [signInOpen, providersLoading, oauthProviders, loginMethod, qrSession, qrExpired, qrFailed, providerReload, savingServer, serverDirty]), React.useEffect(() => {
-        if (!signInOpen || savingServer || serverDirty || !loginMethod.startsWith("oauth:") || qrSession === void 0) return;
-        let active = !0, polling = !1, settled = !1, run = qrFlowRun.current, timer, poll = () => {
-          polling || settled || !active || run !== qrFlowRun.current || (polling = !0, props.control("client.account.qr.poll", { qrId: qrSession.qrId }).then((result) => {
-            !active || settled || run !== qrFlowRun.current || (result.status === "complete" ? (settled = !0, timer !== void 0 && clearInterval(timer), setError(void 0), setQrExpired(!1), setQrCompleted(!0), setQrSession(void 0), setQrImage(void 0), setQrBusy(!1)) : result.status === "expired" && (settled = !0, timer !== void 0 && clearInterval(timer), setQrExpired(!0), setQrSession(void 0), setQrImage(void 0), setQrBusy(!1)));
-          }).catch((reason) => {
-            !active || settled || run !== qrFlowRun.current || (isNonRetryableControlError(reason) && (settled = !0, timer !== void 0 && clearInterval(timer), setQrFailed(!0), setQrSession(void 0), setQrImage(void 0), setQrBusy(!1)), reportError(reason));
-          }).finally(() => {
-            polling = !1;
-          }));
-        };
-        return poll(), timer = setInterval(poll, 1500), () => {
-          active = !1, settled = !0, timer !== void 0 && clearInterval(timer);
-        };
-      }, [signInOpen, loginMethod, qrSession, savingServer, serverDirty]), React.useEffect(() => {
-        if (!signInOpen || savingServer || serverDirty || !qrCompleted) return;
-        let active = !0;
-        return setError(void 0), props.control("settings.get").then((view) => {
-          active && (applyView(view), setSignInOpen(!1), setQrCompleted(!1), setLoginPassword(""), setNotice({ key: "authorizationComplete" }));
-        }).catch((reason) => {
-          active && reportError(reason);
-        }), () => {
-          active = !1;
-        };
-      }, [signInOpen, qrCompleted, completionReload, savingServer, serverDirty]);
+      }, [props.statusFeed]);
       let saveLoginServer = async (serverUrlOverride) => {
         let nextServerUrl = (serverUrlOverride ?? serverUrl).trim();
         if (!(busy || savingServer || !writable || nextServerUrl === "" || serverUrlOverride === void 0 && !serverDirty)) {
-          setSavingServer(!0), setBusy(!0), setError(void 0), setNotice(void 0), qrFlowRun.current += 1, providerRequestRun.current += 1, setQrSession(void 0), setQrImage(void 0), setQrCompleted(!1), setQrFailed(!1), setQrExpired(!1), setQrBusy(!1);
+          setSavingServer(!0), setBusy(!0), setError(void 0), setNotice(void 0);
           try {
             let view = await props.control("settings.server.set", { serverUrl: nextServerUrl });
-            serverDraftEdited.current = !1, setEditingServer(!1), applyView(view), setLoginPassword(""), setLoginEmail(""), setHostStatus(void 0), setProviderReload((value) => value + 1), setNotice({ key: view.applies === "live" ? "serverSavedLive" : "serverSaved" });
+            serverDraftEdited.current = !1, setEditingServer(!1), applyView(view), setLoginPassword(""), setLoginEmail(""), setHostStatus(void 0), setNotice({ key: view.applies === "live" ? "serverSavedLive" : "serverSaved" });
           } catch (reason) {
             reportError(reason);
           } finally {
             setSavingServer(!1), setBusy(!1);
           }
         }
-      }, verification = useAccountVerification(React, signInOpen && loginMethod === "password" ? serverUrl : void 0), signInClient = async () => {
+      }, verification = useAccountVerification(React, signInOpen ? serverUrl : void 0), signInClient = async () => {
         if (!(savingServer || serverDirty || (verification.pending ? !verification.ready : loginEmail.trim() === "" || loginPassword === ""))) {
           setBusy(!0), setError(void 0);
           try {
@@ -5051,8 +2919,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
             setBusy(!1);
           }
         }
-      }, selectLoginMethod = (method) => {
-        loginMethodManuallySelected.current = !0, method !== loginMethod && (qrFlowRun.current += 1, setLoginMethod(method), setQrSession(void 0), setQrImage(void 0), setQrExpired(!1), setQrFailed(!1), setQrBusy(!1), setQrCompleted(!1), setError(void 0));
       }, logout = async () => {
         let run = ++associationReadRun.current;
         setBusy(!0), setError(void 0), setNotice(void 0);
@@ -5663,78 +3529,19 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         }, `+ ${t("addCustomAcp")}`) : null
       );
       if (props.view === "summary") return React.createElement("span", null, t("pluginDescription"));
-      let orderedQrProviders = [...oauthProviders].sort((a, b) => +(b.id === props.preferredQrProvider) - +(a.id === props.preferredQrProvider)), selectedProvider = oauthProviders.find((item) => `oauth:${item.id}` === loginMethod), scanLabel = t("scanWithProvider", { provider: selectedProvider?.displayName ?? "" }), passwordVisible = !savingServer && !serverDirty && loginMethod === "password" && (loginMethodManuallySelected.current || !providersLoading && oauthProviders.length === 0), qrLoginTab = (provider) => React.createElement("button", {
-        key: provider.id,
-        type: "button",
-        role: "tab",
-        id: `dsh-remote-settings-oauth:${provider.id}-tab`,
-        "aria-selected": loginMethod === `oauth:${provider.id}`,
-        "aria-controls": `dsh-remote-settings-oauth:${provider.id}-panel`,
-        className: loginMethod === `oauth:${provider.id}` ? "isActive" : "",
-        disabled: busy,
-        onClick: () => selectLoginMethod(`oauth:${provider.id}`)
-      }, provider.displayName), inlineSignIn = !signInOpen || association !== void 0 ? null : React.createElement(
+      let inlineSignIn = !signInOpen || association !== void 0 ? null : React.createElement(
         "div",
         {
           id: "dsh-remote-inline-signin",
           className: "dshRemoteInlineSignIn"
         },
-        serverDirty && loginMethod !== "device_pairing" ? React.createElement("p", { className: "dshRemoteSettingsState", role: "status" }, t("saveServerBeforeLogin")) : null,
-        React.createElement(
-          "div",
-          { className: "dshRemoteLoginTabs", role: "tablist", "aria-label": t("signInAccount") },
-          pairingAvailable ? React.createElement("button", {
-            type: "button",
-            role: "tab",
-            id: "dsh-remote-settings-device-pairing-tab",
-            "aria-selected": loginMethod === "device_pairing",
-            "aria-controls": "dsh-remote-settings-device-pairing-panel",
-            className: loginMethod === "device_pairing" ? "isActive" : "",
-            disabled: busy,
-            onClick: () => selectLoginMethod("device_pairing")
-          }, t("pairingLoginTab")) : null,
-          ...orderedQrProviders.map(qrLoginTab),
-          React.createElement("button", {
-            type: "button",
-            role: "tab",
-            id: "dsh-remote-settings-password-tab",
-            "aria-selected": passwordVisible,
-            "aria-controls": "dsh-remote-settings-password-panel",
-            className: passwordVisible ? "isActive" : "",
-            disabled: busy,
-            onClick: () => selectLoginMethod("password")
-          }, t("accountPasswordLogin"))
-        ),
+        serverDirty ? React.createElement("p", { className: "dshRemoteSettingsState", role: "status" }, t("saveServerBeforeLogin")) : null,
         React.createElement(
           "div",
           { className: "dshRemoteLoginContent" },
-          providersLoading && loginMethod !== "device_pairing" ? React.createElement("p", { className: "dshRemoteSettingsState", role: "status" }, t("loadingLoginProviders")) : null,
-          providersFailed ? React.createElement(
-            "p",
-            { className: "dshRemoteSettingsState", role: "status" },
-            t("noLoginProviders"),
-            " ",
-            React.createElement("button", {
-              type: "button",
-              disabled: busy || savingServer || serverDirty,
-              onClick: () => setProviderReload((value) => value + 1)
-            }, t("retryLoginProviders"))
-          ) : null,
-          loginMethod === "device_pairing" && pairingAvailable ? React.createElement(
+          !savingServer && !serverDirty ? React.createElement(
             "div",
-            { role: "tabpanel", id: "dsh-remote-settings-device-pairing-panel", "aria-labelledby": "dsh-remote-settings-device-pairing-tab" },
-            React.createElement(HostPairingPanel, { key: settingsView?.config.serverUrl ?? "", control: props.control, serverUrl: settingsView?.config.serverUrl ?? "", disabled: busy || !writable || serverDirty, t, onComplete: async () => {
-              let view = await props.control("settings.get");
-              applyView(view), setSignInOpen(!1), props.onSignIn?.();
-            } })
-          ) : passwordVisible ? React.createElement(
-            "div",
-            {
-              className: "dshRemoteClientLogin",
-              role: "tabpanel",
-              id: "dsh-remote-settings-password-panel",
-              "aria-labelledby": "dsh-remote-settings-password-tab"
-            },
+            { className: "dshRemoteClientLogin" },
             verification.fields(
               t,
               busy,
@@ -5763,84 +3570,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
               onClick: () => void signInClient()
             }, t(busy ? "signingIn" : "startSignIn")),
             React.createElement("p", { className: "dshRemotePasswordHint" }, t("passwordHint"))
-          ) : !savingServer && !serverDirty && selectedProvider !== void 0 ? React.createElement(
-            "div",
-            {
-              className: "dshRemoteQrLogin",
-              role: "tabpanel",
-              id: `dsh-remote-settings-${loginMethod}-panel`,
-              "aria-labelledby": `dsh-remote-settings-${loginMethod}-tab`
-            },
-            qrCompleted ? React.createElement(
-              "div",
-              { className: "dshRemoteInlineSignInQrState" },
-              React.createElement(
-                "div",
-                { className: "dshRemoteLoginProgress", role: "status", "aria-live": "polite" },
-                React.createElement("span", { className: "dshRemoteLoginSpinner", "aria-hidden": !0 }),
-                t("loginLoadingSettings")
-              ),
-              React.createElement("button", {
-                type: "button",
-                className: "dshRemoteReconnect",
-                disabled: busy,
-                onClick: () => {
-                  setError(void 0), setCompletionReload((v) => v + 1);
-                }
-              }, t("retryLoginProviders"))
-            ) : qrFailed ? React.createElement(
-              "div",
-              { className: "dshRemoteInlineSignInQrState" },
-              React.createElement("p", null, t("retryLoginProviders")),
-              React.createElement("button", {
-                type: "button",
-                className: "dshRemoteReconnect",
-                disabled: qrBusy,
-                onClick: () => {
-                  setQrFailed(!1), setQrExpired(!1), setQrSession(void 0), setQrImage(void 0);
-                }
-              }, t("retryLoginProviders"))
-            ) : qrExpired ? React.createElement(
-              "div",
-              { className: "dshRemoteInlineSignInQrState" },
-              React.createElement("p", null, t("qrLoginExpired")),
-              React.createElement("button", {
-                type: "button",
-                className: "dshRemoteReconnect",
-                disabled: qrBusy,
-                onClick: () => {
-                  setQrExpired(!1), setQrFailed(!1), setQrSession(void 0), setQrImage(void 0);
-                }
-              }, t("refreshQrCode"))
-            ) : qrImage === void 0 ? React.createElement(
-              "div",
-              { className: "dshRemoteQrPlaceholder", "aria-busy": qrBusy },
-              React.createElement("span", null, t("checkingConnection"))
-            ) : qrSession !== void 0 ? React.createElement(
-              "a",
-              {
-                className: "dshRemoteQrOpen",
-                href: qrSession.scanUrl,
-                target: "_blank",
-                rel: "noopener noreferrer",
-                "aria-label": t("openInBrowser")
-              },
-              React.createElement("img", {
-                src: qrImage,
-                width: 184,
-                height: 184,
-                alt: scanLabel
-              }),
-              React.createElement("span", null, t("openInBrowser"), " \u2197")
-            ) : null,
-            React.createElement("strong", null, scanLabel),
-            React.createElement("p", null, t("scanLoginHint")),
-            !qrCompleted && !qrFailed && !qrExpired && (qrBusy || qrSession !== void 0) ? React.createElement(
-              "div",
-              { className: "dshRemoteLoginProgress", role: "status", "aria-live": "polite" },
-              React.createElement("span", { className: "dshRemoteLoginSpinner", "aria-hidden": !0 }),
-              t("loginWaitingAuthorization")
-            ) : null
           ) : null
         ),
         React.createElement(
@@ -6122,7 +3851,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client/shell.ts
-  init_page_globals();
   function installStyle(clientModuleId2) {
     let style = pageDocument.createElement("style");
     return style.dataset.plugin = clientModuleId2, style.dataset.pluginCss = "dsh-remote", style.textContent = [
@@ -6468,11 +4196,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     };
   }
 
-  // packages/plugin/src/client/workspaces.ts
-  init_page_globals();
-
   // packages/plugin/src/client/account-entry.ts
-  init_page_globals();
   var NATIVE_ROW_SELECTOR = '[class*="settingsArea"] [class*="triggerRow"]', accountRowSelectors = [NATIVE_ROW_SELECTOR], accountRowRetry = { intervalMs: 50, attempts: 40 }, MISSING_ANCHOR_WARNING = 'ds-harness-remote: Compact sidebar entry found no account row ([class*="settingsArea"] [class*="triggerRow"]). This host exposes no Compact slot; the Standard entry stays in the sidebar footer.', warned = /* @__PURE__ */ new Set();
   function reportMissingAnchor() {
     warned.has(MISSING_ANCHOR_WARNING) || (warned.add(MISSING_ANCHOR_WARNING), console.warn(MISSING_ANCHOR_WARNING));
@@ -6504,7 +4228,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client/footer-lane.ts
-  init_page_globals();
   var NO_FACTS = { row: null, lane: !1, wrapped: !1, count: 0, rowWidth: Number.NaN };
   function footerRequiredWidth(count) {
     return count <= 0 ? 0 : count * 112 + (count - 1) * 4 + 16;
@@ -6570,11 +4293,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     };
   }
 
-  // packages/plugin/src/client/workspaces.ts
-  var import_qrcode3 = __toESM(require_browser(), 1);
-
   // packages/plugin/src/version-compare.ts
-  init_page_globals();
   var VERSION_PATTERN = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
   function parseVersion(value) {
     let match = VERSION_PATTERN.exec(value.trim().replace(/^v/, ""));
@@ -6608,11 +4327,9 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client/icons.ts
-  init_page_globals();
   var deepSeekWorkspaceIcon = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAACVBMVEUAAADy8vXx8fUsA3vyAAAAAXRSTlMAQObYZgAAAOxJREFUWMPtlsEOwyAMQxP+/6OnTZMGxHGcot3wDYgfhkJbs6urprzveGtu9d1NgEdto8w93GuA7zPS2RFg7ynsCOAokbtAmLr2YaeKgJ6fxpT8jCAC0qSqPyNoO5DXdvyouj4ClFAdYaDxK09uiBDCIYBf6CxLesnR0uF2pG+JmhCqrUb0AOvjjoQaYDTCEAAgMg5grhAeAQIB+/M15IcKlnUIp4CkTCd0AKb4zVsRSJVGYEVzT0agK107IMGMEurvromEpaX4wzk/IKw378kq4LafED6Oowxfk7AP2q8W16EdM3p29Eyvrv6vF0WIBfBziKyCAAAAAElFTkSuQmCC", gptWorkspaceIcon = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAclBMVEX////v7+++wMf////s7O3k5OTExcrX2Ny6vMTv8PPW19yXmqRqboJmaHd3eoaqrLPs7fGMjpfb3eKlpq1eYXOxs7pWWWd+gY5HSVdRVGVub3k+QU74+Pg4OkcvMT1ISlUoKjUiIy4fICueoKkaGyUSFB21Bp+qAAAAAXRSTlMAQObYZgAABChJREFUWMPtl916qjoQhlsdEwIECEgMYCBxx/u/xT1DrFUL1LO1DtY8LSLJvPnmB4gfH//sr7TPDfvdebf/xXZbkE/4zZ0MVhGHd9zJDsv+7F3//Z69tT5wljAu3tXw+TIlzXKJlhflYmJ+5uF5WpWhb54X+C/zZCmT2wJA4dJZwus0UYjIGqWyMhVbEp4yKNRRqlv0opW5PJLJ4rFJXvP4JKDRMqturBZjkMVJFYjR6iHQDQDI4+k2k51wZbWrqwp4mR/1CVYATyko9TFGxBUqL5IvMbXSWt0T8bkGgFLqgqZBI/Uxbx5UAxLaNcCNLBpttM7wbCc1pmJOpWAsDtey68UaQMyrFgb9uxLPjqg3+nGluyKN0XUdWw0BJ0NvTFFqgzpr9J+Dh4w0Ga1qkqBNswagxdRgFPAbgHRQG5jumGWyMxrTIaRRa4AzFs0YrNMXgI4MJWnsKYFhGNMnIh/mBOPsV8CZBFjN9w8ArowxnZzDr5IcvxTaKpxJCVsoI3SWysz1UM4AqQdzlCgho1IKrK+x1mKFzisANtgEU8E7GwHDgOqxe4w9tnM166wbaA2xBMBLrTWcAGYGdCiYVUJUrMCF+7l6gklrW1RwPi8ByjuActANqhKzVWoYrFGcCFzbDgNaBrTWpncFQMcI2DfWoAiDqRCiHcYM/ZdCEKkZqfR8spj4F0CiJjv2gHL6URNoCQDaYacL6O1oFDO2eQDUFP7AKdCRdC4CRDZaNifbjA41l/uYb/SZMAFNTBGzY7sG4J2jTsJgToOzIzXF3HZqBpSOAGduXbkGEKV1OqVGqRJpRxtvwbSw5IqAiUJItwBCOT9R32FCGo3nCkAN3t0UTBRC6zDONcBeOee9pr4T+ASbnDOdc5OmtREwEEB5w8Wqgt4bOV5c7Lt9iiK8zdP/IsBbutUGX4gNwEVCqd3FUt/xYnRWt7BvPBYQjwjAGXa3ASguHVAZ/WXKlA3eZDX1wRegFsr7E2wAlB9xFbx/7MV70kFT8aqNgLL3F8nFBmA3hrn/IJHjKJOK2oj1WI4Z4FzwN/81AOhgYD6v2xbIvaZIurLC9AfvB1WLTYAoXejF1xeBL5cpBIyEbmxkZymIXwDQh1BAfOrhI1lfwtgz8tozF5T4ttf3+32AyxC6klwAgw/YVTHpoK82xYt3wLP/Bw4AAI4D7/01TLKXBj9NEz2wEuGiKpoy68S/FwCLMQAZ3gXhihaCa25vQo6RyToOz9PE6wYjJgGi1YnqZX8qMIK+TDlnargGzSv4NvFjlwXf/nfLLMrAB4O/Xl3BH0d+RIASFgDA8IYMIXgr2+cBsbDdPSwAAHjSZFmb3txETCKIxc0uWwI8rxsLJcTiVndNwyMgKljbbNN2/zcEAja2+4RgIDYN2Bu/WtAOaEodnu2dnzz/7I/Y/w/LaEcX/MdfAAAAAElFTkSuQmCC";
 
   // packages/plugin/src/client/plugin-upgrade.ts
-  init_page_globals();
   var DEFAULTS = {
     intervalMs: 1e3,
     unreachableDeadlineMs: 6e4,
@@ -6641,7 +4358,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   // packages/plugin/src/client/workspaces.ts
   var hostedServerUrl = "https://dsh.r2049.cn";
   function createRemoteWorkspaceAction(React, portal) {
-    let ServerNotice = createServerNotice(React), HostPairingPanel = createHostPairingPanel(React), RemoteProgressView = createRemoteProgressView(React);
+    let ServerNotice = createServerNotice(React), RemoteProgressView = createRemoteProgressView(React);
     function useFooterLane(wide) {
       let [form, setForm] = React.useState(wide ? "label" : "icon"), [node, setNode] = React.useState(null);
       return React.useEffect(() => {
@@ -6668,7 +4385,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
           if (typeof code == "string") return connectionErrorMessage(code, translate);
         }
         return messageOf(reason, translate);
-      }, [open, setOpen] = React.useState(!1), [status, setStatus] = React.useState(void 0), [devices, setDevices] = React.useState([]), [discoveryUnavailable, setDiscoveryUnavailable] = React.useState(!1), [selectedHost, setSelectedHost] = React.useState(void 0), [connectingHost, setConnectingHost] = React.useState(void 0), [workspaces, setWorkspaces] = React.useState([]), [codexWorkspaces, setCodexWorkspaces] = React.useState([]), [cursorWorkspaces, setCursorWorkspaces] = React.useState([]), [antigravityWorkspaces, setAntigravityWorkspaces] = React.useState([]), [piWorkspaces, setPiWorkspaces] = React.useState([]), [opencodeWorkspaces, setOpencodeWorkspaces] = React.useState([]), [claudeWorkspaces, setClaudeWorkspaces] = React.useState([]), [hermesWorkspaces, setHermesWorkspaces] = React.useState([]), [kimiWorkspaces, setKimiWorkspaces] = React.useState([]), [customAcpWorkspaces, setCustomAcpWorkspaces] = React.useState({}), [workspaceBackend, setWorkspaceBackend] = React.useState("harness"), [codexWorkspaceId, setCodexWorkspaceId] = React.useState(void 0), [cursorWorkspaceId, setCursorWorkspaceId] = React.useState(void 0), [antigravityWorkspaceId, setAntigravityWorkspaceId] = React.useState(void 0), [piWorkspaceId, setPiWorkspaceId] = React.useState(void 0), [opencodeWorkspaceId, setOpencodeWorkspaceId] = React.useState(void 0), [claudeWorkspaceId, setClaudeWorkspaceId] = React.useState(void 0), [hermesWorkspaceId, setHermesWorkspaceId] = React.useState(void 0), [kimiWorkspaceId, setKimiWorkspaceId] = React.useState(void 0), [customAcpWorkspaceIds, setCustomAcpWorkspaceIds] = React.useState({}), [directory, setDirectory] = React.useState(void 0), [path, setPath] = React.useState(""), [previewPath, setPreviewPath] = React.useState(void 0), [addingWorkspace, setAddingWorkspace] = React.useState(!1), [showAllWorkspaces, setShowAllWorkspaces] = React.useState(!1), [showAllCodexWorkspaces, setShowAllCodexWorkspaces] = React.useState(!1), [devicesOpen, setDevicesOpen] = React.useState(!1), [upgradePhase, setUpgradePhase] = React.useState("idle"), [upgradeError, setUpgradeError] = React.useState(void 0), [showAllCursorWorkspaces, setShowAllCursorWorkspaces] = React.useState(!1), [showAllAntigravityWorkspaces, setShowAllAntigravityWorkspaces] = React.useState(!1), [showAllPiWorkspaces, setShowAllPiWorkspaces] = React.useState(!1), [showAllOpencodeWorkspaces, setShowAllOpencodeWorkspaces] = React.useState(!1), [showAllClaudeWorkspaces, setShowAllClaudeWorkspaces] = React.useState(!1), [showAllHermesWorkspaces, setShowAllHermesWorkspaces] = React.useState(!1), [showAllKimiWorkspaces, setShowAllKimiWorkspaces] = React.useState(!1), [showAllCustomAcpWorkspaces, setShowAllCustomAcpWorkspaces] = React.useState({}), workspaceListId = "dsh-remote-workspace-list", codexWorkspaceHeadingId = "dsh-remote-codex-workspace-heading", codexWorkspaceListId = "dsh-remote-codex-workspace-list", cursorWorkspaceHeadingId = "dsh-remote-cursor-workspace-heading", cursorWorkspaceListId = "dsh-remote-cursor-workspace-list", antigravityWorkspaceHeadingId = "dsh-remote-antigravity-workspace-heading", piWorkspaceHeadingId = "dsh-remote-pi-workspace-heading", opencodeWorkspaceHeadingId = "dsh-remote-opencode-workspace-heading", claudeWorkspaceHeadingId = "dsh-remote-claude-workspace-heading", hermesWorkspaceHeadingId = "dsh-remote-hermes-workspace-heading", kimiWorkspaceHeadingId = "dsh-remote-kimi-workspace-heading", antigravityWorkspaceListId = "dsh-remote-antigravity-workspace-list", piWorkspaceListId = "dsh-remote-pi-workspace-list", opencodeWorkspaceListId = "dsh-remote-opencode-workspace-list", claudeWorkspaceListId = "dsh-remote-claude-workspace-list", hermesWorkspaceListId = "dsh-remote-hermes-workspace-list", kimiWorkspaceListId = "dsh-remote-kimi-workspace-list", [busy, setBusy] = React.useState(!1), [refreshingHosts, setRefreshingHosts] = React.useState(!1), [needsAuthorization, setNeedsAuthorization] = React.useState(void 0), [email, setEmail] = React.useState(""), [password, setPassword] = React.useState(""), [loginServerUrl, setLoginServerUrl] = React.useState(hostedServerUrl), [editingServer, setEditingServer] = React.useState(!1), [savingServer, setSavingServer] = React.useState(!1), serverDirty = loginServerUrl.trim() !== (status?.serverUrl ?? ""), [loginMethod, setLoginMethod] = React.useState("password"), loginMethodManuallySelected = React.useRef(!1), [oauthProviders, setOAuthProviders] = React.useState([]), [providersLoading, setProvidersLoading] = React.useState(!1), [providersFailed, setProvidersFailed] = React.useState(!1), [pairingServerUrl, setPairingServerUrl] = React.useState(void 0), pairingAvailable = pairingServerUrl !== void 0 && pairingServerUrl === status?.serverUrl, [providerReload, setProviderReload] = React.useState(0), providerRequestRun = React.useRef(0), [qrSession, setQrSession] = React.useState(void 0), [qrImage, setQrImage] = React.useState(void 0), [qrExpired, setQrExpired] = React.useState(!1), [qrFailed, setQrFailed] = React.useState(!1), [hostEmail, setHostEmail] = React.useState(""), [hostPassword, setHostPassword] = React.useState(""), [hostRegistrationCode, setHostRegistrationCode] = React.useState(""), [progress, setProgress] = React.useState(void 0), progressRun = React.useRef(0), qrFlowRun = React.useRef(0), pageRef = React.useRef(null), [notice, setNotice] = React.useState(void 0), [error, setError] = React.useState(void 0), [sidebarEntry, setSidebarEntry] = React.useState(() => props.sidebarEntry.read());
+      }, [open, setOpen] = React.useState(!1), [status, setStatus] = React.useState(void 0), [devices, setDevices] = React.useState([]), [discoveryUnavailable, setDiscoveryUnavailable] = React.useState(!1), [selectedHost, setSelectedHost] = React.useState(void 0), [connectingHost, setConnectingHost] = React.useState(void 0), [workspaces, setWorkspaces] = React.useState([]), [codexWorkspaces, setCodexWorkspaces] = React.useState([]), [cursorWorkspaces, setCursorWorkspaces] = React.useState([]), [antigravityWorkspaces, setAntigravityWorkspaces] = React.useState([]), [piWorkspaces, setPiWorkspaces] = React.useState([]), [opencodeWorkspaces, setOpencodeWorkspaces] = React.useState([]), [claudeWorkspaces, setClaudeWorkspaces] = React.useState([]), [hermesWorkspaces, setHermesWorkspaces] = React.useState([]), [kimiWorkspaces, setKimiWorkspaces] = React.useState([]), [customAcpWorkspaces, setCustomAcpWorkspaces] = React.useState({}), [workspaceBackend, setWorkspaceBackend] = React.useState("harness"), [codexWorkspaceId, setCodexWorkspaceId] = React.useState(void 0), [cursorWorkspaceId, setCursorWorkspaceId] = React.useState(void 0), [antigravityWorkspaceId, setAntigravityWorkspaceId] = React.useState(void 0), [piWorkspaceId, setPiWorkspaceId] = React.useState(void 0), [opencodeWorkspaceId, setOpencodeWorkspaceId] = React.useState(void 0), [claudeWorkspaceId, setClaudeWorkspaceId] = React.useState(void 0), [hermesWorkspaceId, setHermesWorkspaceId] = React.useState(void 0), [kimiWorkspaceId, setKimiWorkspaceId] = React.useState(void 0), [customAcpWorkspaceIds, setCustomAcpWorkspaceIds] = React.useState({}), [directory, setDirectory] = React.useState(void 0), [path, setPath] = React.useState(""), [previewPath, setPreviewPath] = React.useState(void 0), [addingWorkspace, setAddingWorkspace] = React.useState(!1), [showAllWorkspaces, setShowAllWorkspaces] = React.useState(!1), [showAllCodexWorkspaces, setShowAllCodexWorkspaces] = React.useState(!1), [devicesOpen, setDevicesOpen] = React.useState(!1), [upgradePhase, setUpgradePhase] = React.useState("idle"), [upgradeError, setUpgradeError] = React.useState(void 0), [showAllCursorWorkspaces, setShowAllCursorWorkspaces] = React.useState(!1), [showAllAntigravityWorkspaces, setShowAllAntigravityWorkspaces] = React.useState(!1), [showAllPiWorkspaces, setShowAllPiWorkspaces] = React.useState(!1), [showAllOpencodeWorkspaces, setShowAllOpencodeWorkspaces] = React.useState(!1), [showAllClaudeWorkspaces, setShowAllClaudeWorkspaces] = React.useState(!1), [showAllHermesWorkspaces, setShowAllHermesWorkspaces] = React.useState(!1), [showAllKimiWorkspaces, setShowAllKimiWorkspaces] = React.useState(!1), [showAllCustomAcpWorkspaces, setShowAllCustomAcpWorkspaces] = React.useState({}), workspaceListId = "dsh-remote-workspace-list", codexWorkspaceHeadingId = "dsh-remote-codex-workspace-heading", codexWorkspaceListId = "dsh-remote-codex-workspace-list", cursorWorkspaceHeadingId = "dsh-remote-cursor-workspace-heading", cursorWorkspaceListId = "dsh-remote-cursor-workspace-list", antigravityWorkspaceHeadingId = "dsh-remote-antigravity-workspace-heading", piWorkspaceHeadingId = "dsh-remote-pi-workspace-heading", opencodeWorkspaceHeadingId = "dsh-remote-opencode-workspace-heading", claudeWorkspaceHeadingId = "dsh-remote-claude-workspace-heading", hermesWorkspaceHeadingId = "dsh-remote-hermes-workspace-heading", kimiWorkspaceHeadingId = "dsh-remote-kimi-workspace-heading", antigravityWorkspaceListId = "dsh-remote-antigravity-workspace-list", piWorkspaceListId = "dsh-remote-pi-workspace-list", opencodeWorkspaceListId = "dsh-remote-opencode-workspace-list", claudeWorkspaceListId = "dsh-remote-claude-workspace-list", hermesWorkspaceListId = "dsh-remote-hermes-workspace-list", kimiWorkspaceListId = "dsh-remote-kimi-workspace-list", [busy, setBusy] = React.useState(!1), [refreshingHosts, setRefreshingHosts] = React.useState(!1), [needsAuthorization, setNeedsAuthorization] = React.useState(void 0), [email, setEmail] = React.useState(""), [password, setPassword] = React.useState(""), [loginServerUrl, setLoginServerUrl] = React.useState(hostedServerUrl), [editingServer, setEditingServer] = React.useState(!1), [savingServer, setSavingServer] = React.useState(!1), serverDirty = loginServerUrl.trim() !== (status?.serverUrl ?? ""), [hostEmail, setHostEmail] = React.useState(""), [hostPassword, setHostPassword] = React.useState(""), [progress, setProgress] = React.useState(void 0), progressRun = React.useRef(0), pageRef = React.useRef(null), [notice, setNotice] = React.useState(void 0), [error, setError] = React.useState(void 0), [sidebarEntry, setSidebarEntry] = React.useState(() => props.sidebarEntry.read());
       React.useEffect(
         () => props.sidebarEntry.subscribe(() => setSidebarEntry(props.sidebarEntry.read())),
         [props.sidebarEntry]
@@ -6676,7 +4393,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         props.control("settings.get").then((view) => props.sidebarEntry.publish(view.config.sidebar?.entry ?? "standard")).catch(() => {
         });
       }, [props.control, props.sidebarEntry]), React.useEffect(() => {
-        open || (setDevicesOpen(!1), qrFlowRun.current += 1, setQrSession(void 0), setQrImage(void 0), setQrExpired(!1), setQrFailed(!1), setBusy(!1));
+        open || (setDevicesOpen(!1), setBusy(!1));
       }, [open]), React.useEffect(() => {
         if (!open) return;
         let frame = page.requestAnimationFrame(() => pageRef.current?.focus());
@@ -6706,98 +4423,14 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         props.control("status").then(setStatus).catch(() => {
         });
       }, []), React.useEffect(() => {
-        status?.serverUrl !== void 0 && setLoginServerUrl(status.serverUrl), setPairingServerUrl(void 0), setLoginMethod((current) => current === "device_pairing" ? "password" : current);
+        status?.serverUrl !== void 0 && setLoginServerUrl(status.serverUrl);
       }, [status?.serverUrl]), React.useEffect(() => {
         let remoteActive2 = status?.mode === "remote";
         return pageDocument.documentElement.classList.toggle("dshRemoteTargetActive", remoteActive2), () => {
           remoteActive2 && pageDocument.documentElement.classList.remove("dshRemoteTargetActive");
         };
       }, [status?.mode]);
-      let startQrLogin = async (provider) => {
-        let run = ++qrFlowRun.current;
-        setBusy(!0), setError(void 0), setQrExpired(!1), setQrFailed(!1);
-        try {
-          let session = await props.control("client.account.qr.start", { provider }), image = await import_qrcode3.default.toDataURL(session.scanUrl, {
-            width: 184,
-            margin: 1,
-            errorCorrectionLevel: "L"
-          });
-          if (run !== qrFlowRun.current) return;
-          setQrSession(session), setQrImage(image);
-        } catch (reason) {
-          run === qrFlowRun.current && (setQrFailed(!0), setError(messageOf(reason, t)));
-        } finally {
-          run === qrFlowRun.current && setBusy(!1);
-        }
-      };
-      React.useEffect(() => {
-        if (!open || !needsAuthorization || savingServer || serverDirty) return;
-        let active = !0, run = ++providerRequestRun.current;
-        return qrFlowRun.current += 1, setBusy(!1), setQrSession(void 0), setQrImage(void 0), setQrExpired(!1), setQrFailed(!1), setOAuthProviders([]), setProvidersLoading(!0), setProvidersFailed(!1), props.control("client.account.providers").then((items) => {
-          if (!active || run !== providerRequestRun.current) return;
-          let pairingSupported = items.some((item) => item.devicePairing === !0);
-          setPairingServerUrl(pairingSupported ? status?.serverUrl : void 0);
-          let available = items.filter((item) => item.qrStartUrl != null);
-          setOAuthProviders(available), setLoginMethod((current) => {
-            if (loginMethodManuallySelected.current && (current === "password" || current === "device_pairing" && pairingSupported || available.some((item) => `oauth:${item.id}` === current))) return current;
-            let preferred = available.find((item) => item.id === props.preferredQrProvider) ?? available[0];
-            return preferred === void 0 ? "password" : `oauth:${preferred.id}`;
-          });
-        }).catch(() => {
-          !active || run !== providerRequestRun.current || (setProvidersFailed(!0), setLoginMethod((current) => loginMethodManuallySelected.current && current === "device_pairing" ? current : "password"));
-        }).finally(() => {
-          active && run === providerRequestRun.current && setProvidersLoading(!1);
-        }), () => {
-          active = !1;
-        };
-      }, [open, needsAuthorization, status?.serverUrl, props.preferredQrProvider, providerReload, savingServer, serverDirty]), React.useEffect(() => {
-        !open || !needsAuthorization || savingServer || serverDirty || providersLoading || !loginMethod.startsWith("oauth:") || !oauthProviders.some((item) => `oauth:${item.id}` === loginMethod) || qrSession !== void 0 || qrExpired || qrFailed || startQrLogin(loginMethod.slice(6));
-      }, [open, needsAuthorization, providersLoading, oauthProviders, loginMethod, qrSession, qrExpired, qrFailed, savingServer, serverDirty]), React.useEffect(() => {
-        if (!open || !needsAuthorization || savingServer || serverDirty || !loginMethod.startsWith("oauth:") || qrSession === void 0) return;
-        let active = !0, polling = !1, settled = !1, run = qrFlowRun.current, timer, poll = () => {
-          polling || settled || (polling = !0, props.control("client.account.qr.poll", { qrId: qrSession.qrId }).then(async (result) => {
-            if (!(!active || settled || run !== qrFlowRun.current))
-              if (result.status === "complete") {
-                settled = !0, timer !== void 0 && page.clearInterval(timer), setBusy(!0), setError(void 0), setQrExpired(!1), setQrFailed(!1), setNeedsAuthorization(!1);
-                try {
-                  let [statusResult, devicesResult] = await Promise.allSettled([
-                    props.control("status"),
-                    props.control("devices")
-                  ]);
-                  if (active && run === qrFlowRun.current)
-                    if (statusResult.status === "fulfilled" && setStatus(statusResult.value), devicesResult.status === "fulfilled")
-                      setDevices(devicesResult.value), setDiscoveryUnavailable(!1);
-                    else {
-                      let reason = devicesResult.reason;
-                      (typeof reason == "object" && reason !== null && "code" in reason ? String(reason.code) : "") === "CONNECTION_FAILED" || messageOf(reason, t) === t("serverUnavailableError") ? setDiscoveryUnavailable(!0) : setError(connectionErrorMessageFor(reason, t));
-                    }
-                } finally {
-                  run === qrFlowRun.current && (setQrSession(void 0), setQrImage(void 0), setBusy(!1));
-                }
-              } else result.status === "expired" && (settled = !0, timer !== void 0 && page.clearInterval(timer), setQrExpired(!0), setQrSession(void 0), setQrImage(void 0));
-          }).catch((reason) => {
-            !active || settled || run !== qrFlowRun.current || (isNonRetryableControlError(reason) && (settled = !0, timer !== void 0 && page.clearInterval(timer), setQrFailed(!0), setQrSession(void 0), setQrImage(void 0)), setError(messageOf(reason, t)));
-          }).finally(() => {
-            polling = !1;
-          }));
-        };
-        return poll(), timer = page.setInterval(poll, 1500), () => {
-          active = !1, timer !== void 0 && page.clearInterval(timer);
-        };
-      }, [open, loginMethod, qrSession, savingServer, serverDirty]);
-      let selectLoginMethod = (method) => {
-        loginMethodManuallySelected.current = !0, method !== loginMethod && (qrFlowRun.current += 1, setLoginMethod(method), setQrSession(void 0), setQrImage(void 0), setQrExpired(!1), setQrFailed(!1), setError(void 0));
-      }, orderedQrProviders = [...oauthProviders].sort((a, b) => +(b.id === props.preferredQrProvider) - +(a.id === props.preferredQrProvider)), selectedProvider = oauthProviders.find((item) => `oauth:${item.id}` === loginMethod), scanLabel = t("scanWithProvider", { provider: selectedProvider?.displayName ?? "" }), passwordVisible = !savingServer && !serverDirty && loginMethod === "password" && (loginMethodManuallySelected.current || !providersLoading && oauthProviders.length === 0), qrLoginTab = (provider) => React.createElement("button", {
-        key: provider.id,
-        type: "button",
-        role: "tab",
-        id: `dsh-remote-oauth:${provider.id}-tab`,
-        "aria-selected": loginMethod === `oauth:${provider.id}`,
-        "aria-controls": `dsh-remote-oauth:${provider.id}-panel`,
-        className: loginMethod === `oauth:${provider.id}` ? "isActive" : "",
-        disabled: busy,
-        onClick: () => selectLoginMethod(`oauth:${provider.id}`)
-      }, t("providerLogin", { provider: provider.displayName })), selectHost = async (host) => {
+      let selectHost = async (host) => {
         setBusy(!0), setError(void 0), setConnectingHost(host), setCodexWorkspaces([]), setCursorWorkspaces([]), setAntigravityWorkspaces([]), setPiWorkspaces([]), setOpencodeWorkspaces([]), setClaudeWorkspaces([]), setHermesWorkspaces([]), setKimiWorkspaces([]), setCustomAcpWorkspaces({}), setShowAllWorkspaces(!1), setShowAllCodexWorkspaces(!1), setShowAllCursorWorkspaces(!1), setShowAllAntigravityWorkspaces(!1), setShowAllPiWorkspaces(!1), setShowAllOpencodeWorkspaces(!1), setShowAllClaudeWorkspaces(!1), setShowAllHermesWorkspaces(!1), setShowAllKimiWorkspaces(!1), setShowAllCustomAcpWorkspaces({});
         try {
           let result = await runConnectHostProgress(
@@ -6913,9 +4546,9 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
           }
           try {
             if (nextStatus.clientAuthRequired)
-              throw Object.assign(new Error2("Sign in again."), { code: "AUTH_INVALID" });
+              throw Object.assign(new Error("Sign in again."), { code: "AUTH_INVALID" });
             if (!(await props.control("client.authorization.status")).hasCredentials)
-              throw Object.assign(new Error2("Remote account authorization is required."), { code: "ACCOUNT_AUTH_REQUIRED" });
+              throw Object.assign(new Error("Remote account authorization is required."), { code: "ACCOUNT_AUTH_REQUIRED" });
             setNeedsAuthorization(!1);
             let nextDevices = await props.control("devices");
             if (setDevices(nextDevices), setDiscoveryUnavailable(!1), selectedHost !== void 0) {
@@ -6951,7 +4584,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
       let chooseAnotherHost = () => {
         setSelectedHost(void 0), setWorkspaces([]), setCodexWorkspaces([]), setCursorWorkspaces([]), setAntigravityWorkspaces([]), setPiWorkspaces([]), setOpencodeWorkspaces([]), setClaudeWorkspaces([]), setHermesWorkspaces([]), setKimiWorkspaces([]), setShowAllWorkspaces(!1), setShowAllCodexWorkspaces(!1), setShowAllCursorWorkspaces(!1), setShowAllAntigravityWorkspaces(!1), setShowAllPiWorkspaces(!1), setShowAllOpencodeWorkspaces(!1), setShowAllClaudeWorkspaces(!1), setShowAllHermesWorkspaces(!1), setShowAllKimiWorkspaces(!1), setWorkspaceBackend("harness"), setCodexWorkspaceId(void 0), setCursorWorkspaceId(void 0), setAntigravityWorkspaceId(void 0), setPiWorkspaceId(void 0), setOpencodeWorkspaceId(void 0), setClaudeWorkspaceId(void 0), setHermesWorkspaceId(void 0), setKimiWorkspaceId(void 0), setDirectory(void 0), setPath(""), setAddingWorkspace(!1), setError(void 0);
       }, resetLoginFlow = () => {
-        providerRequestRun.current += 1, qrFlowRun.current += 1, setQrSession(void 0), setQrImage(void 0), setQrExpired(!1), setQrFailed(!1), setOAuthProviders([]), setPairingServerUrl(void 0), setProvidersFailed(!1), setProvidersLoading(!1), setLoginMethod("password"), loginMethodManuallySelected.current = !1, setPassword(""), setError(void 0), setNotice(void 0);
+        setPassword(""), setError(void 0), setNotice(void 0);
       }, saveLoginServer = async (serverUrlOverride) => {
         let nextServerUrl = (serverUrlOverride ?? loginServerUrl).trim();
         if (!(nextServerUrl === "" || savingServer)) {
@@ -6962,14 +4595,14 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
               return;
             }
             let nextStatus = await props.control("status");
-            setStatus(nextStatus), setLoginServerUrl(nextStatus.serverUrl ?? loginServerUrl.trim()), setEditingServer(!1), setProviderReload((value) => value + 1);
+            setStatus(nextStatus), setLoginServerUrl(nextStatus.serverUrl ?? loginServerUrl.trim()), setEditingServer(!1);
           } catch (reason) {
             setError(messageOf(reason, t));
           } finally {
             setSavingServer(!1), setBusy(!1);
           }
         }
-      }, clientVerification = useAccountVerification(React, open && loginMethod === "password" ? loginServerUrl : void 0), hostVerification = useAccountVerification(React, open ? status?.serverUrl : void 0), signInClient = async () => {
+      }, clientVerification = useAccountVerification(React, open ? loginServerUrl : void 0), hostVerification = useAccountVerification(React, open ? status?.serverUrl : void 0), signInClient = async () => {
         if (!(serverDirty || savingServer || loginServerUrl.trim() === "" || (clientVerification.pending ? !clientVerification.ready : email.trim() === "" || password === ""))) {
           setBusy(!0), setError(void 0);
           try {
@@ -6986,13 +4619,13 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
             setBusy(!1);
           }
         }
-      }, authorizeHost = async (kind) => {
-        if (!(kind === "account" && (hostVerification.pending ? !hostVerification.ready : hostEmail.trim() === "" || hostPassword === "")) && !(kind === "code" && hostRegistrationCode.trim() === "")) {
+      }, authorizeHost = async () => {
+        if (!(hostVerification.pending ? !hostVerification.ready : hostEmail.trim() === "" || hostPassword === "")) {
           setBusy(!0), setError(void 0);
           try {
-            kind === "account" ? (await props.control("host.account.login", { email: hostEmail.trim(), password: hostPassword, verification: hostVerification.verification }), hostVerification.clear(), setHostPassword("")) : (await props.control("host.registration-code.submit", { code: hostRegistrationCode.trim() }), setHostRegistrationCode("")), setStatus(await props.control("status"));
+            await props.control("host.account.login", { email: hostEmail.trim(), password: hostPassword, verification: hostVerification.verification }), hostVerification.clear(), setHostPassword(""), setStatus(await props.control("status"));
           } catch (reason) {
-            kind === "account" && hostVerification.handle(reason) ? setHostPassword("") : setError(connectionErrorMessageFor(reason, t));
+            hostVerification.handle(reason) ? setHostPassword("") : setError(connectionErrorMessageFor(reason, t));
           } finally {
             setBusy(!1);
           }
@@ -7014,9 +4647,9 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
           setBusy(!1);
         }
       }, logoutRemote = async () => {
-        qrFlowRun.current += 1, progressRun.current += 1, setBusy(!0), setError(void 0);
+        progressRun.current += 1, setBusy(!0), setError(void 0);
         try {
-          await props.control("settings.logout"), setDevices([]), setSelectedHost(void 0), setConnectingHost(void 0), setWorkspaces([]), setCodexWorkspaces([]), setCursorWorkspaces([]), setAntigravityWorkspaces([]), setPiWorkspaces([]), setOpencodeWorkspaces([]), setClaudeWorkspaces([]), setHermesWorkspaces([]), setKimiWorkspaces([]), setDirectory(void 0), setPath(""), setPassword(""), setProgress(void 0), setNeedsAuthorization(!0), setQrSession(void 0), setQrImage(void 0), setQrExpired(!1), setQrFailed(!1), setStatus(await props.control("status"));
+          await props.control("settings.logout"), setDevices([]), setSelectedHost(void 0), setConnectingHost(void 0), setWorkspaces([]), setCodexWorkspaces([]), setCursorWorkspaces([]), setAntigravityWorkspaces([]), setPiWorkspaces([]), setOpencodeWorkspaces([]), setClaudeWorkspaces([]), setHermesWorkspaces([]), setKimiWorkspaces([]), setDirectory(void 0), setPath(""), setPassword(""), setProgress(void 0), setNeedsAuthorization(!0), setStatus(await props.control("status"));
         } catch (reason) {
           setError(messageOf(reason, t));
         } finally {
@@ -7295,64 +4928,10 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
                 ),
                 React.createElement(
                   "div",
-                  { className: "dshRemoteLoginTabs", role: "tablist" },
-                  pairingAvailable && status?.hostAuthorizationAvailable ? React.createElement("button", {
-                    type: "button",
-                    role: "tab",
-                    id: "dsh-remote-pairing-tab",
-                    "aria-selected": loginMethod === "device_pairing",
-                    "aria-controls": "dsh-remote-pairing-panel",
-                    className: loginMethod === "device_pairing" ? "isActive" : "",
-                    disabled: busy || savingServer,
-                    onClick: () => selectLoginMethod("device_pairing")
-                  }, t("pairingLoginTab")) : null,
-                  ...orderedQrProviders.map(qrLoginTab),
-                  React.createElement("button", {
-                    type: "button",
-                    role: "tab",
-                    id: "dsh-remote-password-tab",
-                    "aria-selected": passwordVisible,
-                    "aria-controls": "dsh-remote-password-panel",
-                    className: passwordVisible ? "isActive" : "",
-                    disabled: busy || savingServer || serverDirty,
-                    onClick: () => selectLoginMethod("password")
-                  }, t("accountPasswordLogin"))
-                ),
-                React.createElement(
-                  "div",
                   { className: "dshRemoteLoginContent" },
-                  providersLoading && loginMethod !== "device_pairing" ? React.createElement("p", { role: "status" }, t("loadingLoginProviders")) : null,
-                  providersFailed ? React.createElement(
-                    "p",
-                    { role: "status" },
-                    t("noLoginProviders"),
-                    " ",
-                    React.createElement("button", {
-                      type: "button",
-                      disabled: busy || savingServer || serverDirty,
-                      onClick: () => setProviderReload((value) => value + 1)
-                    }, t("retryLoginProviders"))
-                  ) : null,
-                  !savingServer && !serverDirty && !providersLoading && !providersFailed && oauthProviders.length === 0 && loginMethod !== "device_pairing" ? React.createElement("p", { role: "status" }, t("noLoginProviders")) : null,
-                  loginMethod === "device_pairing" && pairingAvailable && status?.hostAuthorizationAvailable ? React.createElement(
+                  !savingServer && !serverDirty ? React.createElement(
                     "div",
-                    { role: "tabpanel", id: "dsh-remote-pairing-panel", "aria-labelledby": "dsh-remote-pairing-tab", className: "dshRemotePanelPairing" },
-                    React.createElement(HostPairingPanel, {
-                      key: status.serverUrl ?? "",
-                      control: props.control,
-                      serverUrl: status.serverUrl ?? "",
-                      disabled: busy || savingServer || serverDirty,
-                      t,
-                      onComplete: () => refreshRemote()
-                    })
-                  ) : passwordVisible ? React.createElement(
-                    "div",
-                    {
-                      className: "dshRemoteClientLogin",
-                      role: "tabpanel",
-                      id: "dsh-remote-password-panel",
-                      "aria-labelledby": "dsh-remote-password-tab"
-                    },
+                    { className: "dshRemoteClientLogin" },
                     clientVerification.fields(
                       t,
                       busy,
@@ -7377,64 +4956,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
                     ),
                     React.createElement("button", { type: "button", disabled: busy || savingServer || serverDirty || loginServerUrl.trim() === "" || (clientVerification.pending ? !clientVerification.ready : email.trim() === "" || password === ""), onClick: () => void signInClient() }, t(busy ? "signingIn" : "startSignIn")),
                     React.createElement("p", { className: "dshRemotePasswordHint" }, t("passwordHint"))
-                  ) : selectedProvider !== void 0 ? React.createElement(
-                    "div",
-                    {
-                      className: "dshRemoteQrLogin",
-                      role: "tabpanel",
-                      id: `dsh-remote-${loginMethod}-panel`,
-                      "aria-labelledby": `dsh-remote-${loginMethod}-tab`
-                    },
-                    qrFailed ? React.createElement(
-                      "div",
-                      { className: "dshRemoteInlineSignInQrState" },
-                      React.createElement("p", null, t("retryLoginProviders")),
-                      React.createElement("button", {
-                        type: "button",
-                        className: "dshRemoteReconnect",
-                        disabled: busy,
-                        onClick: () => {
-                          setError(void 0), setQrFailed(!1), setQrExpired(!1), setQrSession(void 0), setQrImage(void 0);
-                        }
-                      }, t("retryLoginProviders"))
-                    ) : qrImage === void 0 ? React.createElement(
-                      "div",
-                      { className: "dshRemoteQrPlaceholder", "aria-busy": busy },
-                      qrExpired ? React.createElement("p", null, t("qrLoginExpired")) : React.createElement("span", null, t("checkingConnection"))
-                    ) : qrSession !== void 0 ? React.createElement(
-                      "a",
-                      {
-                        className: "dshRemoteQrOpen",
-                        href: qrSession.scanUrl,
-                        target: "_blank",
-                        rel: "noopener noreferrer",
-                        "aria-label": t("openInBrowser")
-                      },
-                      React.createElement("img", {
-                        src: qrImage,
-                        width: 184,
-                        height: 184,
-                        alt: scanLabel
-                      }),
-                      React.createElement("span", null, t("openInBrowser"), " \u2197")
-                    ) : null,
-                    React.createElement("strong", null, scanLabel),
-                    React.createElement("p", null, t("scanLoginHint")),
-                    !qrFailed && !qrExpired && (busy || qrSession !== void 0) ? React.createElement(
-                      "div",
-                      {
-                        className: "dshRemoteLoginProgress",
-                        role: "status",
-                        "aria-live": "polite"
-                      },
-                      React.createElement("span", { className: "dshRemoteLoginSpinner", "aria-hidden": !0 }),
-                      t(busy && qrSession !== void 0 ? "loginLoadingDevices" : "loginWaitingAuthorization")
-                    ) : null,
-                    qrExpired ? React.createElement("button", {
-                      type: "button",
-                      disabled: busy,
-                      onClick: () => setQrExpired(!1)
-                    }, t("refreshQrCode")) : null
                   ) : null
                 ),
                 React.createElement(
@@ -7529,9 +5050,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
                         React.createElement("input", { type: "email", value: hostEmail, disabled: busy, autoComplete: "username", placeholder: t("serverAccountEmail"), "aria-label": t("serverAccountEmail"), onChange: (event) => setHostEmail(event.target.value) }),
                         React.createElement("input", { type: "password", value: hostPassword, disabled: busy, autoComplete: "current-password", placeholder: t("serverAccountPassword"), "aria-label": t("serverAccountPassword"), onChange: (event) => setHostPassword(event.target.value) })
                       ),
-                      React.createElement("button", { type: "button", disabled: busy || (hostVerification.pending ? !hostVerification.ready : hostEmail.trim() === "" || hostPassword === ""), onClick: () => void authorizeHost("account") }, t(busy ? "signingIn" : "signInRegisterHost")),
-                      React.createElement("input", { value: hostRegistrationCode, disabled: busy, autoComplete: "one-time-code", placeholder: t("hostRegistrationCode"), "aria-label": t("hostRegistrationCode"), onChange: (event) => setHostRegistrationCode(event.target.value) }),
-                      React.createElement("button", { type: "button", disabled: busy || hostRegistrationCode.trim() === "", onClick: () => void authorizeHost("code") }, t(busy ? "registering" : "useRegistrationCode"))
+                      React.createElement("button", { type: "button", disabled: busy || (hostVerification.pending ? !hostVerification.ready : hostEmail.trim() === "" || hostPassword === ""), onClick: () => void authorizeHost() }, t(busy ? "signingIn" : "signInRegisterHost"))
                     )
                   ) : null,
                   React.createElement(
@@ -8338,7 +5857,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/status-stream.ts
-  init_page_globals();
   function parseStatus(data) {
     if (typeof data == "string")
       try {
@@ -8393,7 +5911,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client/workspace-download.ts
-  init_page_globals();
   function installWorkspaceDownload(menus, status, control, t) {
     let disposers = ["file", "image"].map((target) => menus.register({
       id: `ds-harness-remote.workspace-download.${target}`,
@@ -8409,7 +5926,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
           failureLabel: t("downloadRemoteOriginalFailed"),
           run: async () => {
             let { ticket } = await control("workspace.download.ticket", { sessionId, path, targetDeviceId });
-            if (!/^[0-9a-f-]{36}$/u.test(ticket)) throw new Error2(t("downloadRemoteOriginalFailed"));
+            if (!/^[0-9a-f-]{36}$/u.test(ticket)) throw new Error(t("downloadRemoteOriginalFailed"));
             let a = pageDocument.createElement("a");
             a.href = new URL(`ds-harness-remote/workspace.download/${ticket}`, pageDocument.baseURI).href, a.download = "", a.referrerPolicy = "no-referrer", pageDocument.body.append(a);
             try {
@@ -8426,11 +5943,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
     };
   }
 
-  // packages/plugin/src/client/message-file-preview.ts
-  init_page_globals();
-
   // packages/plugin/src/message-file-attachment.ts
-  init_page_globals();
   var PREFIX = ".dsh-remote-message-file/", attachmentIdPattern = /^sha256:[a-f0-9]{64}$/;
   function record(value) {
     return typeof value == "object" && value !== null ? value : void 0;
@@ -8488,7 +6001,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/client-recovery.ts
-  init_page_globals();
   function subscribeRemoteRecovery(feed, reconnect) {
     let previous;
     return feed.subscribe((status) => {
@@ -8498,7 +6010,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
   }
 
   // packages/plugin/src/dsh-web-page.ts
-  init_page_globals();
   var hostcPageCookie = "__Host-dsh-remote-hostc-page=1";
 
   // packages/plugin/src/client.ts
@@ -8555,7 +6066,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         "sessions"
       ];
       function RemoteModeAction(props) {
-        let { t } = props, [open, setOpen] = React.useState(!1), [status, setStatus] = React.useState(void 0), [devices, setDevices] = React.useState([]), [hostRegistrationCode, setHostRegistrationCode] = React.useState(""), [email, setEmail] = React.useState(""), [password, setPassword] = React.useState(""), hostVerification = useAccountVerification(React, status?.serverUrl), [busy, setBusy] = React.useState(!1), [progress, setProgress] = React.useState(void 0), progressRun = React.useRef(0), [error, setError] = React.useState(void 0), [supported, setSupported] = React.useState(!0), refresh = async () => {
+        let { t } = props, [open, setOpen] = React.useState(!1), [status, setStatus] = React.useState(void 0), [devices, setDevices] = React.useState([]), [email, setEmail] = React.useState(""), [password, setPassword] = React.useState(""), hostVerification = useAccountVerification(React, status?.serverUrl), [busy, setBusy] = React.useState(!1), [progress, setProgress] = React.useState(void 0), progressRun = React.useRef(0), [error, setError] = React.useState(void 0), [supported, setSupported] = React.useState(!0), refresh = async () => {
           let [nextStatus, nextDevices] = await Promise.all([
             props.control("status"),
             props.control("devices").catch(() => [])
@@ -8598,17 +6109,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
               hostVerification.handle(reason) || setError(messageOf(reason, t));
             } finally {
               setPassword(""), setBusy(!1);
-            }
-          }
-        }, registerHostWithCode = async () => {
-          if (hostRegistrationCode.trim() !== "") {
-            setBusy(!0), setError(void 0);
-            try {
-              await props.control("host.registration-code.submit", { code: hostRegistrationCode.trim() }), setHostRegistrationCode(""), await refreshStatus();
-            } catch (reason) {
-              setError(messageOf(reason, t));
-            } finally {
-              setBusy(!1);
             }
           }
         }, label = status?.mode === "remote" ? t("remoteTarget", { name: status.target?.name ?? t("host") }) : t("local");
@@ -8687,20 +6187,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
                     type: "button",
                     disabled: busy || (hostVerification.pending ? !hostVerification.ready : email.trim() === "" || password === ""),
                     onClick: () => void loginHost()
-                  }, t(busy ? "signingIn" : "signInRegisterHost")),
-                  React.createElement("input", {
-                    value: hostRegistrationCode,
-                    disabled: busy,
-                    autoComplete: "one-time-code",
-                    placeholder: t("hostRegistrationCode"),
-                    "aria-label": t("hostRegistrationCode"),
-                    onChange: (event) => setHostRegistrationCode(event.target.value)
-                  }),
-                  React.createElement("button", {
-                    type: "button",
-                    disabled: busy || hostRegistrationCode.trim() === "",
-                    onClick: () => void registerHostWithCode()
-                  }, t(busy ? "registering" : "useRegistrationCode"))
+                  }, t(busy ? "signingIn" : "signInRegisterHost"))
                 ) : null
               ) : null,
               error === void 0 ? null : React.createElement("p", { className: "dshRemoteError", role: "alert" }, error)
@@ -8792,7 +6279,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
                 else if (typeof ctx.sessions.open == "function")
                   ctx.sessions.open(sessionId);
                 else
-                  throw new Error2("No supported Session open API is available.");
+                  throw new Error("No supported Session open API is available.");
                 page.sessionStorage.removeItem(pendingWorkspaceSelectionKey), await control("workspace.selection.consume", pending).catch(() => {
                 });
               }
@@ -8909,7 +6396,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
             statusFeed,
             subscribeOpen,
             openSettings: void 0,
-            preferredQrProvider: ctx.locale.getLocale().active === "zh" ? "zhihu" : "github",
             sidebarEntry,
             portal
           })
@@ -8921,7 +6407,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
             control,
             statusFeed,
             onSignIn: openRemote,
-            preferredQrProvider: ctx.locale.getLocale().active === "zh" ? "zhihu" : "github",
             sidebarEntry,
             remoteTools
           })
@@ -8933,7 +6418,6 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
             control,
             statusFeed,
             onSignIn: openRemote,
-            preferredQrProvider: ctx.locale.getLocale().active === "zh" ? "zhihu" : "github",
             sidebarEntry,
             remoteTools
           })
@@ -8953,7 +6437,7 @@ DSH Go \u626B\u7801\u6682\u4E0D\u652F\u6301\u591A\u53F0\u8BBE\u5907\u63A7\u5236\
         return typeof name == "string" ? name : void 0;
       }
       function isMissingControlRoute(reason) {
-        return reason instanceof Error2 && reason.message.startsWith(`transport failure for ${CONTROL_RPC_PREFIX}/`) && (reason.message.endsWith(": HTTP 404") || reason.message.endsWith(": HTTP 405"));
+        return reason instanceof Error && reason.message.startsWith(`transport failure for ${CONTROL_RPC_PREFIX}/`) && (reason.message.endsWith(": HTTP 404") || reason.message.endsWith(": HTTP 405"));
       }
       return module.exports.apply = apply, module.exports.inject = inject, module.exports;
     }

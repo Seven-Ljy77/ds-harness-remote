@@ -10,7 +10,6 @@ function createMockContext(overrides: Partial<ClientControlContext> = {}) {
     clearHostAuthorization: vi.fn(async () => undefined),
     authorizeHostAsOwned: vi.fn(async () => ({ ok: true })),
     authorizeHostWithAccount: vi.fn(async () => ({ hostAuthorized: true })),
-    authorizeHostWithCode: vi.fn(async () => ({ registered: true })),
     codexCall: vi.fn(async () => ({ localCodex: true })),
     codexRespond: vi.fn(async () => ({ resolved: true as const })),
     codexOpenStream: vi.fn(async () => ({ streamId: 's1' })),
@@ -22,11 +21,8 @@ function createMockContext(overrides: Partial<ClientControlContext> = {}) {
     devices: vi.fn(async () => []),
     server: {
       hasStoredAuthorization: vi.fn(async () => true),
-      oauthProviders: vi.fn(async () => ['zhihu', 'github']),
     } as never,
     authorizeClientWithAccount: vi.fn(async () => ({ authorized: true })),
-    startClientOAuthQrLogin: vi.fn(async () => ({ qrId: 'qr-session-0123456789' })),
-    pollClientOAuthQrLogin: vi.fn(async () => ({ status: 'pending' })),
     activeRemote: vi.fn(() => undefined),
     preview: undefined,
     listRemoteDirectory: vi.fn(async () => ({ path: '/', home: '/', crumbs: [], entries: [], truncated: false })),
@@ -296,16 +292,16 @@ describe('ClientControl', () => {
     ])
   })
 
-  it('enforces host gating, mode.set allowlist, OAuth validation, and codex.probe fallback semantics', async () => {
+  it('enforces host gating, mode.set allowlist, and codex.probe fallback semantics', async () => {
     const signal = new AbortController().signal
 
     await runScenarios([
       {
-        name: 'host.account.login and host.registration-code.submit fail closed when context.host is undefined',
+        name: 'host.account.login fails closed when context.host is undefined',
         run: async () => {
           const { context } = createMockContext({ host: undefined })
           const control = new ClientControl(context)
-          for (const endpoint of ['host.account.login', 'host.registration-code.submit']) {
+          for (const endpoint of ['host.account.login']) {
             expect(await control.handleControl(endpoint, null, signal)).toMatchObject({
               ok: false,
               error: {
@@ -332,27 +328,6 @@ describe('ClientControl', () => {
             value: { mode: 'remote' },
           })
           expect(context.setMode).toHaveBeenCalledWith('remote', 'h1', signal)
-        },
-      },
-      {
-        name: 'client.account.qr.start validates provider regex and defaults to zhihu; qr.poll requires >=20 chars',
-        run: async () => {
-          const { context } = createMockContext()
-          const control = new ClientControl(context)
-
-          expect(await control.handleControl('client.account.qr.start', {}, signal)).toMatchObject({ ok: true })
-          expect(context.startClientOAuthQrLogin).toHaveBeenCalledWith('zhihu')
-
-          expect(await control.handleControl('client.account.qr.start', { provider: '../evil' }, signal)).toMatchObject({
-            ok: false,
-            error: { message: 'An OAuth provider ID is required.', details: { remoteCode: 'INVALID_MESSAGE' } },
-          })
-
-          expect(await control.handleControl('client.account.qr.poll', { qrId: 'short-id' }, signal)).toMatchObject({
-            ok: false,
-            error: { message: 'A QR login session is required.', details: { remoteCode: 'INVALID_MESSAGE' } },
-          })
-          expect(context.pollClientOAuthQrLogin).not.toHaveBeenCalled()
         },
       },
       {

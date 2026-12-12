@@ -80,7 +80,9 @@ Authorization: Bearer <accountToken>
 
 未注册用户需先在网页或插件 UI 中使用邀请码调用 `POST /api/v1/auth/register`。
 
-### 3.2 OAuth 与扫码登录
+### 3.2 OAuth 与扫码登录（Server 能力；本 fork 的客户端不使用）
+
+> 本 fork 的 Android App 与 DSH 插件仅提供「服务器地址 + 账号密码」登录，不再调用下列 OAuth、扫码接口，也不再提供 `ds-harness-remote login` / `register` 命令与设置页里的一次性设备授权码入口（`scripts/install.sh` 的 Token 安装仍走 `register-with-code` 接口）。Server 仍保留这些端点，供其他官方客户端使用。
 
 客户端先匿名获取当前 Server 可用的 OAuth 列表：
 
@@ -130,10 +132,6 @@ Web token 不进入二维码、手机回调 URL 或日志，并且只能由发�
 插件仅在列表接口返回 404 时回退查询旧的知乎/GitHub状态接口；网络故障、服务端错误和
 无效列表必须显示错误与重试入口，不能假装可用。
 
-插件 Remote 登录页在进入授权页面和 Server 切换时重新获取列表，按语言偏好优先选择
-已启用的知乎或 GitHub，其余条目保留服务端顺序，未启用的偏好不会阻挡其他提供商。
-命令行使用 `ds-harness-remote login list` 查看可用条目，
-随后通过 `login <id>` 登录。未指定 ID 时优先选择可用的知乎，否则选择首个扫码提供商。
 
 新增 OAuth 需要在独立 Server 实现授权、回调与账号绑定，并在其 provider discovery 注册展示名称、入口、配置检查和扫码分发。部署服务端后，已接入列表
 协议的插件会自动展示；新增提供商无需再次修改、构建或发布插件。现有旧插件需先更新一次。

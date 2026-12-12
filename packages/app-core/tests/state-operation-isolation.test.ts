@@ -6,7 +6,7 @@ import type { LoginChannelContext } from '../src/services/login'
 import type { DeviceIdentity, RemoteSession, WorkspaceView } from '../src/types'
 
 const mocks = vi.hoisted(() => ({
-  authenticate: vi.fn(), reconcile: vi.fn(), createContext: vi.fn(), signInWith: vi.fn(), completeRedirect: vi.fn(),
+  authenticate: vi.fn(), reconcile: vi.fn(), createContext: vi.fn(), signInWith: vi.fn(),
   storage: Object.fromEntries([
     'loadTrustedHosts', 'forgetHost', 'clearCodexPermissionPresets', 'clearDeviceCredentials',
     'saveServerConfig', 'saveMemberShortcutScopes', 'clearLocalData', 'loadOrCreateIdentity', 'createDeviceIdentity', 'saveLanguagePreference',
@@ -20,7 +20,7 @@ vi.mock('../src/services/storage', () => mocks.storage)
 vi.mock('../src/services/server-session', () => ({ serverSession: { authenticate: mocks.authenticate } }))
 vi.mock('../src/services/device-directory', () => ({ reconcileTrustedDevices: mocks.reconcile }))
 vi.mock('../src/services/login', () => ({
-  loginFlow: { createContext: mocks.createContext, signInWith: mocks.signInWith, completeRedirect: mocks.completeRedirect },
+  loginFlow: { createContext: mocks.createContext, signInWith: mocks.signInWith },
   passwordLoginChannel: { busyAction: 'login' },
   redirectLoginChannelFor: () => ({ completeBusyAction: 'server' }),
 }))
@@ -110,27 +110,22 @@ describe('account directory operation isolation', () => {
   })
   it('uses the persisted replacement identity when refreshing devices after sign-in', async () => {
     const baseUrl = 'https://example.invalid'
-    const token = 'account-jwt-token-123456'
     const nextIdentity: DeviceIdentity = {
       deviceId: 'replacement-phone', name: 'iPhone', platform: 'ios', publicKey: 'public', privateKey: 'private',
     }
     await runScenarios([
       { name: 'password', login: (state: AppState) => state.configureServer(baseUrl, 'B', 'password') },
-      { name: 'browser OAuth', login: (state: AppState) => state.completeOAuth(token) },
-      { name: 'QR OAuth', login: (state: AppState) => state.completeQrLogin(baseUrl, token, 'oauth') },
     ].map(({ name, login }) => ({ name, run: async () => {
       const store = accountFixture()
-      store.set({ pendingOAuthBaseUrl: baseUrl, pendingOAuthLoginMethod: 'oauth' })
       mocks.storage.createDeviceIdentity!.mockResolvedValue(nextIdentity)
       mocks.createContext.mockImplementation(async (url, identity, recoverIdentity) => ({ baseUrl: url, identity, recoverIdentity }))
       const completeSignIn = async (context: LoginChannelContext) => {
         expect(context.identity).toBe(store.get().identity)
         const replacement = await context.recoverIdentity?.()
         expect(store.get().identity).toBe(replacement)
-        return { account: 'B', loginMethod: name === 'password' ? 'password' : 'oauth' }
+        return { account: 'B', loginMethod: 'password' }
       }
       mocks.signInWith.mockImplementationOnce((_channel, context) => completeSignIn(context))
-      mocks.completeRedirect.mockImplementationOnce((_channel, context) => completeSignIn(context))
       await expect(login(store.get())).resolves.toBe(true)
       expect(store.get().account).toBe('B')
       expect(mocks.storage.createDeviceIdentity).toHaveBeenCalledOnce()
@@ -148,7 +143,6 @@ describe('account directory operation isolation', () => {
         if (name === 'unavailable') health.mockRejectedValue(new Error('unavailable'))
         const store = accountFixture()
         const previous = store.get().config
-        store.set({ pendingOAuthBaseUrl: previous!.baseUrl, pendingOAuthLoginMethod: 'google-oauth' })
         mocks.storage.loadTrustedHosts!.mockResolvedValue([{ deviceId: 'old-host' }])
         const target = name === 'same-server' ? previous!.baseUrl : name === 'invalid' ? 'http://public.example.com' : 'https://new.example.com/'
         const saved = await store.get().selectServer(target)
@@ -160,8 +154,6 @@ describe('account directory operation isolation', () => {
           expect(mocks.storage.forgetHost).toHaveBeenCalledWith('old-host')
           expect(mocks.storage.clearCodexPermissionPresets).toHaveBeenCalledWith('old-host')
           expect(store.get()).toMatchObject({ config: { baseUrl: saved }, reauthRequired: true, devices: [] })
-          expect(store.get().pendingOAuthBaseUrl).toBeUndefined()
-          expect(store.get().pendingOAuthLoginMethod).toBeUndefined()
           expect(store.get().account).toBeUndefined()
         } else {
           expect(saved).toBe(name === 'same-server' ? previous!.baseUrl : undefined)

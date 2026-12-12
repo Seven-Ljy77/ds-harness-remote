@@ -26,27 +26,6 @@ interface WebLoginResponse {
   isAdmin: boolean
 }
 
-export interface OAuthQrSession {
-  qrId: string
-  scanUrl: string
-  expiresIn: number
-}
-
-/** Server-owned opaque provider ID; new integrations need no plugin release. */
-export type OAuthProvider = string
-
-export interface OAuthProviderInfo {
-  id: OAuthProvider
-  displayName: string
-  startUrl: string
-  qrStartUrl?: string | null
-  devicePairing?: true
-}
-
-export type OAuthQrPollResult =
-  | { status: 'pending' | 'expired' }
-  | { status: 'complete'; authorization: DeviceAuthorization }
-
 export interface DeviceAuthorization {
   method: 'account' | 'host_registration_code' | 'owned_device' | 'device_pairing'
   account?: string
@@ -55,8 +34,6 @@ export interface DeviceAuthorization {
 }
 
 export type FetchImplementation = typeof fetch
-
-const TERMINAL_CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/u
 
 export interface ServerHostDevice {
   deviceId: string
@@ -299,115 +276,6 @@ export class HostServerApi {
       account: login.account,
       expiresAt: login.expiresAt,
       isAdmin: login.isAdmin,
-    }
-  }
-
-  async oauthProviders(): Promise<OAuthProviderInfo[]> {
-    let body: unknown
-    try {
-      body = await this.publicRequest<unknown>('/api/v1/auth/oauth/providers', { method: 'GET' })
-    } catch (error) {
-      if (!(error instanceof ServerApiError) || error.status !== 404) throw error
-      // Older servers expose only individual status endpoints. Do not hide
-      // network errors or malformed discovery responses behind this fallback.
-      const legacy = [
-        { id: 'zhihu', displayName: 'Zhihu', startUrl: '/api/v1/auth/oauth/start', statusUrl: '/api/v1/auth/oauth/status' },
-        { id: 'github', displayName: 'GitHub', startUrl: '/api/v1/auth/oauth/github/start', statusUrl: '/api/v1/auth/oauth/github/status' },
-      ]
-      const items = await Promise.all(legacy.map(async ({ statusUrl, ...provider }) => {
-        try {
-          const status = requireRecord(await this.publicRequest<unknown>(statusUrl, { method: 'GET' }), 'OAuth status')
-          if (typeof status.configured !== 'boolean') throw invalidOAuthProviders()
-          return status.configured ? [{ ...provider, qrStartUrl: `/api/v1/auth/oauth/qr/start?provider=${provider.id}` }] : []
-        } catch (reason) {
-          if (reason instanceof ServerApiError && reason.status === 404) return []
-          throw reason
-        }
-      }))
-      return items.flat()
-    }
-    const value = requireRecord(body, 'OAuth providers')
-    if (!Array.isArray(value.items)) throw invalidOAuthProviders()
-    const ids = new Set<string>()
-    const providers: OAuthProviderInfo[] = value.items.map(item => {
-      const provider = requireRecord(item, 'OAuth provider')
-      if (typeof provider.id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(provider.id)
-        || ids.has(provider.id)
-        || typeof provider.displayName !== 'string' || !provider.displayName.trim()
-        || provider.displayName.length > 128 || TERMINAL_CONTROL_CHARACTERS.test(provider.displayName)
-        || !isOAuthEntryPath(provider.startUrl)
-        || (provider.qrStartUrl != null && !isOAuthEntryPath(provider.qrStartUrl))) throw invalidOAuthProviders()
-      ids.add(provider.id)
-      return { id: provider.id, displayName: provider.displayName, startUrl: provider.startUrl,
-        ...(typeof provider.qrStartUrl === 'string' ? { qrStartUrl: provider.qrStartUrl } : {}) }
-    })
-    const capabilities = value.capabilities
-    if (typeof capabilities === 'object' && capabilities !== null
-      && (capabilities as Record<string, unknown>).devicePairing === 'dsh-pairing-v1') {
-      providers.push({ id: 'dsh-go-pairing-v1', displayName: 'DSH-Go', startUrl: '/api/v1/device-pairing', devicePairing: true })
-    }
-    return providers
-  }
-
-  async startOAuthQrLogin(provider: OAuthProvider = 'zhihu'): Promise<OAuthQrSession> {
-    const entry = (await this.oauthProviders()).find(item => item.id === provider)
-    if (entry?.qrStartUrl == null) {
-      throw new ServerApiError('OAUTH_PROVIDER_UNAVAILABLE', 'This OAuth provider is unavailable for QR login.', false)
-    }
-    const value = requireRecord(await this.publicRequest<unknown>(entry.qrStartUrl, {
-      method: 'POST',
-      body: '{}',
-    }), 'QR login')
-    const scanUrl = normalizeOAuthScanUrl(value.scanUrl, this.baseUrl)
-    if (typeof value.qrId !== 'string' || value.qrId.length < 20
-      || scanUrl === undefined
-      || !Number.isSafeInteger(value.expiresIn)
-      || (provider !== 'zhihu' && value.provider !== provider)
-      || (value.provider !== undefined && value.provider !== provider)) {
-      throw new ServerApiError('INVALID_MESSAGE', 'The Server returned an invalid QR login session.', false)
-    }
-    return { qrId: value.qrId, scanUrl, expiresIn: value.expiresIn as number }
-  }
-
-  async pollOAuthQrLogin(
-    identity: HostIdentity,
-    qrId: string,
-    recoverIdentity?: (reset: AuthorizationReset) => Promise<HostIdentity>,
-  ): Promise<OAuthQrPollResult> {
-    this.bindIdentity(identity)
-    const epoch = this.credentialsEpoch
-    const generation = await this.store.authorizationGeneration()
-    const value = requireRecord(await this.publicRequest<unknown>(
-      `/api/v1/auth/oauth/qr/${encodeURIComponent(qrId)}`,
-      { method: 'GET' },
-    ), 'QR login status')
-    if (value.status === 'pending' || value.status === 'expired') return { status: value.status }
-    if (value.status !== 'complete' || typeof value.token !== 'string' || value.token.length < 16) {
-      throw new ServerApiError('INVALID_MESSAGE', 'The Server returned an invalid QR login status.', false)
-    }
-    const account = requireRecord(await this.publicRequest<unknown>(
-      '/api/v1/auth/me',
-      { method: 'GET' },
-      value.token,
-    ), 'account profile')
-    if (typeof account.account !== 'string' || account.account.length === 0 || typeof account.isAdmin !== 'boolean') {
-      throw new ServerApiError('INVALID_MESSAGE', 'The Server returned an invalid account profile.', false)
-    }
-    const authorization = {
-      accountToken: value.token,
-      account: account.account,
-      authorizationMethod: 'account' as const,
-    }
-    try {
-      await this.register(identity, authorization, epoch, generation)
-    } catch (error) {
-      if (!(error instanceof ServerApiError) || error.code !== 'DEVICE_REVOKED' || recoverIdentity === undefined) throw error
-      const replacement = await this.recoverRevokedIdentity(recoverIdentity, epoch, generation)
-      await this.register(replacement.identity, authorization, replacement.epoch, replacement.generation)
-    }
-    return {
-      status: 'complete',
-      authorization: { method: 'account', account: account.account, isAdmin: account.isAdmin },
     }
   }
 
@@ -854,26 +722,6 @@ export class HostServerApi {
   private requireIdentity(): HostIdentity {
     if (this.identity === undefined) throw new ServerApiError('IDENTITY_INVALID', 'The device identity is not loaded.', false)
     return this.identity
-  }
-}
-
-function isOAuthEntryPath(value: unknown): value is string {
-  return typeof value === 'string' && /^\/api\/v1\/auth\/[^\s\\#]*$/.test(value)
-    && !TERMINAL_CONTROL_CHARACTERS.test(value)
-    && !value.split('?')[0]?.split('/').some(segment => segment === '.' || segment === '..' || /%/u.test(segment))
-}
-
-function invalidOAuthProviders(): ServerApiError {
-  return new ServerApiError('INVALID_MESSAGE', 'The Server returned an invalid OAuth provider list.', false)
-}
-
-function normalizeOAuthScanUrl(value: unknown, baseUrl: string): string | undefined {
-  if (typeof value !== 'string' || TERMINAL_CONTROL_CHARACTERS.test(value)) return undefined
-  try {
-    const normalized = new URL(value).href
-    return normalized.startsWith(`${baseUrl}/`) ? normalized : undefined
-  } catch {
-    return undefined
   }
 }
 

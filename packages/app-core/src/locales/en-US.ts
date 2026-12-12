@@ -162,7 +162,6 @@ const enUS = {
   },
   app: {
     credit: 'Powered by GitHub/liguobao',
-    oauthCancelled: 'Authorization was not completed. Please try again.', oauthInvalid: 'Your sign-in information is no longer valid. Please sign in again.',
       bootFailed: 'DSH Remote could not start', secureStorageUnavailable: 'Secure data on this phone is temporarily unavailable. Please try again.',
     deviceUnavailable: 'This device could not be found', deviceNoLongerTrusted: 'It may have been removed or signed out of the current account.', backToDevices: 'Back to devices',
   },
@@ -170,14 +169,9 @@ const enUS = {
   setup: {
     twoFactorCode: "Verification or recovery code",
     twoFactorRestart: "Enter password again",
-    or: 'or',  emailSignIn: 'Sign in with email', emailSignInCollapse: 'Hide email sign-in',
-    title: 'Sign in', signIn: 'Sign in to your account',  lead: 'Choose the same sign-in method as on your remote device to continue your work.',
-    switchServer: "Switch server", saveServer: "Save server", switchServerHint: "Saving disconnects the current connection and requires signing in to the new server.",
-    google: "Continue with Google",
-    qq: "Continue with QQ",
-    qqReturnHint: "Authorize QQ in your browser, then return to this app.",
-    oauth: 'Zhihu', githubOAuth: 'GitHub', passwordMethod: 'Email', zhihu: 'Continue with Zhihu', github: 'Continue with GitHub', oauthHint: 'A browser will open to finish authorization, then return here automatically.',
-    qr: 'Sign in with QR code', qrEntryHint: 'Tap to show the code, then scan it with your phone', qrScanTitle: 'Sign in with your phone', qrScanHint: 'Scan this code with your phone and confirm on the authorization page. This device signs in automatically afterward.', qrWaiting: 'Waiting for your phone…', qrExpired: 'This QR code expired. Refresh and try again.', qrRefresh: 'Refresh code', qrUnsupported: 'This server does not offer QR sign-in. Use another sign-in method.', qrFailed: 'QR sign-in did not complete. Try again.',
+    title: 'Sign in', lead: 'Enter your server address, account and password.',
+    switchServer: "Switch server", 
+    passwordMethod: 'Email', 
     email: 'Email', emailPlaceholder: 'Enter your email', password: 'Password', passwordPlaceholder: 'Enter your password', passwordHint: 'Invite or self-hosted accounts only; not DeepSeek official.',
     server: 'Server address',
   },
@@ -518,9 +512,8 @@ const enUS = {
   },
   validation: { serverRequired: 'Enter a server address.', serverInvalid: 'The server address is invalid. Example: https://remote.example.com', httpsRequired: 'Use an HTTPS address. HTTP is allowed for local development.', serverPartsForbidden: 'Enter only the server address, without account information, query parameters, or a page fragment.' },
   runtime: {
-    googleUnsupported: "This server does not support Google authorization. Try another sign-in method.",
-    qqUnsupported: "This server does not support QQ authorization. Try another sign-in method.",
-    identityNotReady: 'This phone is not ready yet. Please try again shortly.', zhihuUnsupported: 'This server does not support Zhihu authorization. Try another sign-in method.', githubUnsupported: 'This server does not support GitHub authorization. Try another sign-in method.', hostClosed: 'The connection to this device was lost.', openSessionFirst: 'Open a conversation before responding to this request.', networkUnavailable: 'No network is available. The app will try to reconnect when the network returns.', connectHostFirst: 'Connect to your computer first.', codexUnavailable: 'Codex Remote is not enabled on this device, or Codex is currently unavailable.', codexInvalidResponse: 'Codex Remote returned data the app could not recognize.', codexTurnUnavailable: 'This Codex turn belongs to another connection and cannot be stopped from the phone.', codexWorkspaceReadOnly: 'Codex workspaces can be added here, but renaming, reordering, and deletion remain managed by Codex on the computer.', cursorUnavailable: 'Cursor Remote is not enabled on this device, or Cursor ACP is currently unavailable.', piUnavailable: 'Pi Remote is not enabled on this device, or Pi ACP is currently unavailable.', antigravityUnavailable: 'Antigravity Remote is not enabled on this device, or Antigravity ACP is currently unavailable.', opencodeUnavailable: 'OpenCode Remote is not enabled on this device, or OpenCode ACP is currently unavailable.', claudeUnavailable: 'Claude Remote is not enabled on this device, or Claude ACP is currently unavailable.',
+    
+    identityNotReady: 'This phone is not ready yet. Please try again shortly.', hostClosed: 'The connection to this device was lost.', openSessionFirst: 'Open a conversation before responding to this request.', networkUnavailable: 'No network is available. The app will try to reconnect when the network returns.', connectHostFirst: 'Connect to your computer first.', codexUnavailable: 'Codex Remote is not enabled on this device, or Codex is currently unavailable.', codexInvalidResponse: 'Codex Remote returned data the app could not recognize.', codexTurnUnavailable: 'This Codex turn belongs to another connection and cannot be stopped from the phone.', codexWorkspaceReadOnly: 'Codex workspaces can be added here, but renaming, reordering, and deletion remain managed by Codex on the computer.', cursorUnavailable: 'Cursor Remote is not enabled on this device, or Cursor ACP is currently unavailable.', piUnavailable: 'Pi Remote is not enabled on this device, or Pi ACP is currently unavailable.', antigravityUnavailable: 'Antigravity Remote is not enabled on this device, or Antigravity ACP is currently unavailable.', opencodeUnavailable: 'OpenCode Remote is not enabled on this device, or OpenCode ACP is currently unavailable.', claudeUnavailable: 'Claude Remote is not enabled on this device, or Claude ACP is currently unavailable.',
     hermesUnavailable: 'Hermes Remote is not enabled on this device, or Hermes ACP is currently unavailable.', kimiUnavailable: 'Kimi Remote is not enabled on this device, or Kimi ACP is currently unavailable.', cursorTextOnly: 'Cursor Remote currently supports text messages only, not images.', piTextOnly: 'Pi Remote currently supports text messages only, not images.', hostMissingKey: 'This device has no security key. Verify and trust it again.', unexpectedRelayDevice: 'The secure connection does not match the selected device.', secureChannelNotConnected: 'The secure connection has not been established.', secureHandshakeTimedOut: 'The secure connection timed out. Try again.', secureHandshakeOrder: 'The secure connection handshake was out of order.', secureHandshakeIncomplete: 'The secure connection handshake did not complete.', secureHandshakeFailed: 'The secure connection handshake failed.',
   },
   messageActions: {

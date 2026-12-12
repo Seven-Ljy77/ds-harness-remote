@@ -32,10 +32,6 @@ import {
   type AccountVerification,
   type DeviceAuthorization,
   type OwnedRoleSource,
-  type OAuthProvider,
-  type OAuthProviderInfo,
-  type OAuthQrPollResult,
-  type OAuthQrSession,
 } from './server-api.js'
 import { HostServerConnection } from './server-connection.js'
 import { ServerCredentialStore, type AuthorizationReset } from './server-credentials.js'
@@ -535,32 +531,6 @@ export class HostPluginRuntime {
     this.serverConnection.reconnect()
   }
 
-  async hostOAuthProviders(): Promise<OAuthProviderInfo[]> {
-    if (this.serverApi === undefined) {
-      throw new ServerApiError('SERVER_NOT_CONFIGURED', 'Remote Host Server is unavailable.', false)
-    }
-    return this.serverApi.oauthProviders()
-  }
-
-  async startHostOAuthQrLogin(provider: OAuthProvider): Promise<OAuthQrSession> {
-    if (this.serverApi === undefined) {
-      throw new ServerApiError('SERVER_NOT_CONFIGURED', 'Remote Host Server is unavailable.', false)
-    }
-    return this.serverApi.startOAuthQrLogin(provider)
-  }
-
-  async pollHostOAuthQrLogin(qrId: string): Promise<OAuthQrPollResult> {
-    if (this.serverApi === undefined) {
-      throw new ServerApiError('SERVER_NOT_CONFIGURED', 'Remote Host Server is unavailable.', false)
-    }
-    const result = await this.serverApi.pollOAuthQrLogin(this.currentIdentity(), qrId, reset => this.recoverHostIdentity(reset))
-    if (result.status === 'complete') {
-      this.serverConnection?.reconnect()
-      this.logger.info('Host account authorized through OAuth QR login')
-    }
-    return result
-  }
-
   private async recoverHostIdentity(reset: AuthorizationReset): Promise<HostIdentity> {
     const identity = await this.identities.reset(this.config.deviceName, { authorizationReset: reset })
     const oldConnection = this.serverConnection
@@ -618,16 +588,6 @@ export class HostPluginRuntime {
     const result = await this.serverApi.authorizeWithAccount(this.currentIdentity(), email, password, reset => this.recoverHostIdentity(reset), verification)
     this.serverConnection?.resume()
     this.logger.info('Host account authorized')
-    return result
-  }
-
-  async authorizeHostWithCode(code: string): Promise<DeviceAuthorization> {
-    if (this.serverApi === undefined) {
-      throw new ServerApiError('SERVER_NOT_CONFIGURED', 'Configure serverUrl before entering a Host registration code.', false)
-    }
-    const result = await this.serverApi.authorizeHostWithCode(this.currentIdentity(), code)
-    this.serverConnection?.resume()
-    this.logger.info('Host registration code authorized')
     return result
   }
 

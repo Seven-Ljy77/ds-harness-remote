@@ -325,21 +325,6 @@ export class PluginControlRuntime {
         await this.persistHostControlEnabled(true, { onlyIfChanged: true })
         return ok(authorization)
       }
-      if (endpoint === 'host.registration-code.submit') {
-        if (this.client !== undefined) {
-          const result = await this.client.handleControl(endpoint, payload, signal)
-          if (result.ok) await this.persistHostControlEnabled(true, { onlyIfChanged: true })
-          return result
-        }
-        if (this.host === undefined) throw new ClientModeError('METHOD_NOT_ALLOWED', 'This plugin is not running as a Host.')
-        const value = record(payload)
-        if (typeof value.code !== 'string' || value.code.trim() === '') {
-          throw new ClientModeError('INVALID_MESSAGE', 'A Host registration code is required.')
-        }
-        const authorization = await this.host.authorizeHostWithCode(value.code)
-        await this.persistHostControlEnabled(true, { onlyIfChanged: true })
-        return ok(authorization)
-      }
       if (this.client !== undefined) return this.client.handleControl(endpoint, payload, signal)
 
       if (endpoint === 'devices') return ok([])
@@ -387,17 +372,13 @@ export class PluginControlRuntime {
       ? new HostServerApi(next.serverUrl!, new ServerCredentialStore(identities.directory), fetch, 'host', next.httpServerAllowlist)
       : new ClientServerApi(next.serverUrl!, new ServerCredentialStore(identities.directory), fetch, next.httpServerAllowlist)
     let authorization
-    if (value.role === 'host' && typeof value.registrationCode === 'string' && value.registrationCode.trim() !== '') {
-      authorization = await api.authorizeHostWithCode(identity, value.registrationCode)
-    } else {
-      if (typeof value.email !== 'string' || typeof value.password !== 'string') {
-        throw new ClientModeError('INVALID_MESSAGE', 'Email and password are required for account authorization.')
-      }
-      authorization = await api.authorizeWithAccount(identity, value.email, value.password, async authorizationReset => {
-        identity = await identities.reset(hostname(), { authorizationReset })
-        return identity
-      }, readAccountVerification(value.verification))
+    if (typeof value.email !== 'string' || typeof value.password !== 'string') {
+      throw new ClientModeError('INVALID_MESSAGE', 'Email and password are required for account authorization.')
     }
+    authorization = await api.authorizeWithAccount(identity, value.email, value.password, async authorizationReset => {
+      identity = await identities.reset(hostname(), { authorizationReset })
+      return identity
+    }, readAccountVerification(value.verification))
     if (value.role === 'client') {
       await this.client?.syncIdentityIfStarted?.({ reload: true })
       if (resolveConfig(this.settings.get()).hostControl?.enabled !== false) {

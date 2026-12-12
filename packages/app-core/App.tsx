@@ -169,7 +169,6 @@ function AppNavigator() {
   const [inboundSharePickRevision, setInboundSharePickRevision] = useState(
     () => getInboundSharePickState().revision,
   )
-  const [serverEditorOpen, setServerEditorOpen] = useState(false)
   const didChooseInitialRoute = useRef(false)
   const backgrounded = useRef(false)
   const networkRoute = useRef<NetworkRoute | undefined>(undefined)
@@ -569,50 +568,6 @@ function AppNavigator() {
     }
   }, [bootPhase, bootstrapComplete, browseReady, linksReady, devices, pendingDeepLink, reauthRequired, route.name])
 
-  // Zhihu OAuth deep link: dshremote://oauth?token=... completes the
-  // account authorization started from the server setup screen.
-  useEffect(() => {
-    const completeOAuth = useAppStore.getState().completeOAuth
-    const handledOAuthUrl = { current: undefined as string | undefined }
-    const handleOAuthUrl = (url: string) => {
-      // Android may deliver the same deep link through both the activity
-      // event and getInitialURL when returning from the browser. Handle it
-      // once so the login screen does not restart its loading state.
-      if (handledOAuthUrl.current === url) return
-      try {
-        const parsed = new URL(url)
-        if (parsed.protocol !== 'dshremote:' || parsed.hostname !== 'oauth') return
-        handledOAuthUrl.current = url
-        const token = parsed.searchParams.get('token')
-        const error = parsed.searchParams.get('error')
-        if (error !== null) {
-          useAppStore.getState().clearError()
-          useAppStore.setState({ error: zhCN.app.oauthCancelled, pendingOAuthBaseUrl: undefined, pendingOAuthLoginMethod: undefined, busyAction: undefined })
-          return
-        }
-        if (token === null || token.length < 16) {
-          useAppStore.getState().clearError()
-          useAppStore.setState({ error: zhCN.app.oauthInvalid, pendingOAuthBaseUrl: undefined, pendingOAuthLoginMethod: undefined, busyAction: undefined })
-          return
-        }
-        void completeOAuth(token).then(ok => {
-          if (ok) {
-            autoRestored.current = false
-            reset({ name: 'chat' })
-            // Keep the setup screen in its loading state until navigation is
-            // scheduled, then release the one-shot OAuth state.
-            useAppStore.setState({ pendingOAuthBaseUrl: undefined, pendingOAuthLoginMethod: undefined })
-          }
-        })
-      } catch {
-        // not a dshremote link; ignore
-      }
-    }
-    const subscription = Linking.addEventListener('url', event => handleOAuthUrl(event.url))
-    void Linking.getInitialURL().then(url => { if (url !== null) handleOAuthUrl(url) })
-    return () => subscription.remove()
-  }, [])
-
   useEffect(() => {
     if (bootPhase !== 'ready' || didChooseInitialRoute.current) return
     didChooseInitialRoute.current = true
@@ -794,8 +749,6 @@ function AppNavigator() {
       case 'server':
         return (
           <ServerSetupScreen
-            serverExpanded={serverEditorOpen}
-            setServerExpanded={setServerEditorOpen}
             onMore={openHomeMenu}
             onBack={index > 0 ? pop : undefined}
             onComplete={() => {
@@ -972,10 +925,6 @@ function AppNavigator() {
       />
       <HomeActionsMenu
         visible={homeMenuVisible}
-        onSwitchServer={route.name === 'server' ? () => {
-          setHomeMenuOpen(false)
-          setServerEditorOpen(true)
-        } : undefined}
         onClose={() => setHomeMenuOpen(false)}
         onSettings={() => {
           setHomeMenuOpen(false)

@@ -170,7 +170,6 @@ const ruRU = {
   },
   app: {
     credit: 'При поддержке GitHub/liguobao',
-    oauthCancelled: 'Авторизация не завершена. Повторите попытку.', oauthInvalid: 'Данные для входа больше недействительны. Войдите снова.',
       bootFailed: 'Не удалось запустить DSH Remote', secureStorageUnavailable: 'Защищённые данные на этом телефоне временно недоступны. Повторите попытку.',
     deviceUnavailable: 'Устройство не найдено', deviceNoLongerTrusted: 'Возможно, оно удалено или вышло из текущего аккаунта.', backToDevices: 'К устройствам',
   },
@@ -178,14 +177,9 @@ const ruRU = {
   setup: {
     twoFactorCode: "Код подтверждения или восстановления",
     twoFactorRestart: "Ввести пароль заново",
-    or: 'или',  emailSignIn: 'Войти по email', emailSignInCollapse: 'Скрыть вход по email',
-    title: 'Вход', signIn: 'Войдите в аккаунт',  lead: 'Выберите тот же способ входа, что и на удалённом устройстве, чтобы продолжить работу.',
-    switchServer: "Сменить сервер", saveServer: "Сохранить сервер", switchServerHint: "Сохранение разорвёт текущее подключение, после этого потребуется войти на новом сервере.",
-    google: "Продолжить с Google",
-    qq: "Продолжить с QQ",
-    qqReturnHint: "Подтвердите вход через QQ в браузере и вернитесь в приложение.",
-    oauth: 'Zhihu', githubOAuth: 'GitHub', passwordMethod: 'Email', zhihu: 'Продолжить с Zhihu', github: 'Продолжить с GitHub', oauthHint: 'Для завершения авторизации откроется браузер, затем вы автоматически вернётесь сюда.',
-    qr: 'Войти по QR-коду', qrEntryHint: 'Нажмите, чтобы показать код, затем отсканируйте его телефоном', qrScanTitle: 'Вход с помощью телефона', qrScanHint: 'Отсканируйте этот код телефоном и подтвердите вход на странице авторизации. После этого устройство войдёт автоматически.', qrWaiting: 'Ожидание телефона…', qrExpired: 'Срок действия QR-кода истёк. Обновите его и повторите попытку.', qrRefresh: 'Обновить код', qrUnsupported: 'Этот сервер не поддерживает вход по QR-коду. Используйте другой способ входа.', qrFailed: 'Вход по QR-коду не завершён. Повторите попытку.',
+    title: 'Вход', lead: 'Введите адрес сервера, учётную запись и пароль.',
+    switchServer: "Сменить сервер", 
+    passwordMethod: 'Email', 
     email: 'Email', emailPlaceholder: 'Введите email', password: 'Пароль', passwordPlaceholder: 'Введите пароль', passwordHint: 'Только для аккаунтов по приглашению или на собственном сервере; это не официальный сервис DeepSeek.',
     server: 'Адрес сервера',
   },
@@ -526,9 +520,8 @@ const ruRU = {
   },
   validation: { serverRequired: 'Введите адрес сервера.', serverInvalid: 'Некорректный адрес сервера. Пример: https://remote.example.com', httpsRequired: 'Используйте адрес HTTPS. HTTP разрешён для локальной разработки.', serverPartsForbidden: 'Введите только адрес сервера, без данных аккаунта, параметров запроса и фрагмента страницы.' },
   runtime: {
-    googleUnsupported: "Этот сервер не поддерживает авторизацию через Google. Попробуйте другой способ входа.",
-    qqUnsupported: "Этот сервер не поддерживает авторизацию через QQ. Попробуйте другой способ входа.",
-    identityNotReady: 'Телефон ещё не готов. Повторите попытку чуть позже.', zhihuUnsupported: 'Этот сервер не поддерживает авторизацию через Zhihu. Попробуйте другой способ входа.', githubUnsupported: 'Этот сервер не поддерживает авторизацию через GitHub. Попробуйте другой способ входа.', hostClosed: 'Подключение к этому устройству потеряно.', openSessionFirst: 'Откройте диалог, прежде чем отвечать на этот запрос.', networkUnavailable: 'Сеть недоступна. Приложение переподключится, когда сеть появится.', connectHostFirst: 'Сначала подключитесь к компьютеру.', codexUnavailable: 'Codex Remote не включён на этом устройстве, или Codex сейчас недоступен.', codexInvalidResponse: 'Codex Remote вернул данные, которые приложение не распознало.', codexTurnUnavailable: 'Этот ход Codex принадлежит другому подключению, его нельзя остановить с телефона.', codexWorkspaceReadOnly: 'Рабочие области Codex можно добавлять здесь, но переименованием, порядком и удалением управляет Codex на компьютере.', cursorUnavailable: 'Cursor Remote не включён на этом устройстве, или Cursor ACP сейчас недоступен.', piUnavailable: 'Pi Remote не включён на этом устройстве, или Pi ACP сейчас недоступен.', antigravityUnavailable: 'Antigravity Remote не включён на этом устройстве, или Antigravity ACP сейчас недоступен.', opencodeUnavailable: 'OpenCode Remote не включён на этом устройстве, или OpenCode ACP сейчас недоступен.', claudeUnavailable: 'Claude Remote не включён на этом устройстве, или Claude ACP сейчас недоступен.',
+    
+    identityNotReady: 'Телефон ещё не готов. Повторите попытку чуть позже.', hostClosed: 'Подключение к этому устройству потеряно.', openSessionFirst: 'Откройте диалог, прежде чем отвечать на этот запрос.', networkUnavailable: 'Сеть недоступна. Приложение переподключится, когда сеть появится.', connectHostFirst: 'Сначала подключитесь к компьютеру.', codexUnavailable: 'Codex Remote не включён на этом устройстве, или Codex сейчас недоступен.', codexInvalidResponse: 'Codex Remote вернул данные, которые приложение не распознало.', codexTurnUnavailable: 'Этот ход Codex принадлежит другому подключению, его нельзя остановить с телефона.', codexWorkspaceReadOnly: 'Рабочие области Codex можно добавлять здесь, но переименованием, порядком и удалением управляет Codex на компьютере.', cursorUnavailable: 'Cursor Remote не включён на этом устройстве, или Cursor ACP сейчас недоступен.', piUnavailable: 'Pi Remote не включён на этом устройстве, или Pi ACP сейчас недоступен.', antigravityUnavailable: 'Antigravity Remote не включён на этом устройстве, или Antigravity ACP сейчас недоступен.', opencodeUnavailable: 'OpenCode Remote не включён на этом устройстве, или OpenCode ACP сейчас недоступен.', claudeUnavailable: 'Claude Remote не включён на этом устройстве, или Claude ACP сейчас недоступен.',
     hermesUnavailable: 'Hermes Remote не включён на этом устройстве, или Hermes ACP сейчас недоступен.', kimiUnavailable: 'Kimi Remote не включён на этом устройстве, или Kimi ACP сейчас недоступен.', cursorTextOnly: 'Cursor Remote пока поддерживает только текстовые сообщения, без изображений.', piTextOnly: 'Pi Remote пока поддерживает только текстовые сообщения, без изображений.', hostMissingKey: 'У этого устройства нет ключа безопасности. Проверьте его и снова отметьте как доверенное.', unexpectedRelayDevice: 'Защищённое подключение не соответствует выбранному устройству.', secureChannelNotConnected: 'Защищённое подключение не установлено.', secureHandshakeTimedOut: 'Истекло время ожидания защищённого подключения. Повторите попытку.', secureHandshakeOrder: 'Нарушен порядок рукопожатия защищённого подключения.', secureHandshakeIncomplete: 'Рукопожатие защищённого подключения не завершено.', secureHandshakeFailed: 'Ошибка рукопожатия защищённого подключения.',
   },
   messageActions: {

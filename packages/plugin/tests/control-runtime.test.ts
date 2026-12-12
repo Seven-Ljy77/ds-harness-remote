@@ -440,7 +440,6 @@ describe('PluginControlRuntime settings setup', () => {
       clearHostAuthorization: vi.fn(),
       authorizeHostAsOwned: vi.fn(),
       authorizeHostWithAccount: vi.fn(),
-      authorizeHostWithCode: vi.fn(),
     } satisfies HostAuthorizationControl
     const handler = register(new PluginControlRuntime(
       resolveConfig({ serverUrl: 'https://dsh.r2049.cn' }), '/unused', undefined, undefined, host,
@@ -581,51 +580,6 @@ describe('PluginControlRuntime settings setup', () => {
     expect(stored).not.toContain('web-account-token-value')
   })
 
-  it('authorizes a Host with a website-generated one-time registration code', async () => {
-    const directory = await temporaryDirectory()
-    const settings = settingsBinding({})
-    const calls: Array<{ url: string; init?: RequestInit }> = []
-    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      calls.push({ url: String(input), init })
-      return json(tokens())
-    }))
-    const handler = register(new PluginControlRuntime(
-      resolveConfig(settings.get()), directory, settings, undefined, undefined,
-    ))
-
-    const configured = await handler('settings.configure', {
-      role: 'host',
-      serverUrl: 'https://dsh.r2049.cn',
-      registrationCode: 'ABCD-EFGH',
-    }, signal())
-
-    expect(configured).toMatchObject({
-      ok: true,
-      value: {
-        status: 'authorized',
-        role: 'host',
-        settings: { association: { method: 'host_registration_code' } },
-      },
-    })
-    expect(calls[0]?.url).toBe('https://dsh.r2049.cn/api/v1/devices/register-with-code')
-    expect(JSON.parse(String(calls[0]?.init?.body))).toMatchObject({
-      code: 'ABCD-EFGH',
-      device: { name: hostname(), role: 'host' },
-    })
-
-    await expect(handler('settings.role.set', { role: 'client' }, signal())).resolves.toMatchObject({
-      ok: true,
-      value: {
-        config: { role: 'client' },
-        association: { method: 'owned_device' },
-      },
-    })
-    expect(calls[1]?.url).toBe('https://dsh.r2049.cn/api/v1/devices/register-owned-role')
-    expect(calls[1]?.init?.headers).toMatchObject({ Authorization: 'Bearer access-token-value' })
-    expect(JSON.parse(String(calls[1]?.init?.body))).toMatchObject({
-      device: { name: hostname(), role: 'client' },
-    })
-  })
   it('surfaces startup failure in status and settings without disabling control plane', async () => {
     const root = await temporaryDirectory()
     const settings = settingsBinding({ serverUrl: 'https://dsh.r2049.cn' })
@@ -740,8 +694,7 @@ describe('PluginControlRuntime settings setup', () => {
           clearHostAuthorization: vi.fn(),
           authorizeHostAsOwned: vi.fn(),
           authorizeHostWithAccount: vi.fn(),
-          authorizeHostWithCode: vi.fn(),
-        } satisfies HostAuthorizationControl,
+            } satisfies HostAuthorizationControl,
       }
     })
 
@@ -931,8 +884,7 @@ describe('PluginControlRuntime local log endpoints', () => {
         clearHostAuthorization: vi.fn(),
         authorizeHostAsOwned: vi.fn(),
         authorizeHostWithAccount: vi.fn(),
-        authorizeHostWithCode: vi.fn(),
-      } satisfies HostAuthorizationControl,
+        } satisfies HostAuthorizationControl,
       client: undefined,
     }))
     const retryControl = new PluginControlRuntime(resolveConfig({}), directory, validRetrySettings, undefined, undefined, switchServer)
@@ -963,10 +915,6 @@ describe('PluginControlRuntime local log endpoints', () => {
       { name: 'host.account.login with client skips write when already enabled', kind: 'login-with-client-already-enabled' },
       { name: 'host.account.login without client success restores hostControl', kind: 'login-no-client-ok' },
       { name: 'host.account.login without client failure keeps hostControl disabled', kind: 'login-no-client-fail' },
-      { name: 'host.registration-code.submit with client success restores hostControl', kind: 'code-with-client-ok' },
-      { name: 'host.registration-code.submit with client failure preserves retryable and disabled hostControl', kind: 'code-with-client-fail' },
-      { name: 'host.registration-code.submit without client success restores hostControl', kind: 'code-no-client-ok' },
-      { name: 'host.registration-code.submit without client failure keeps hostControl disabled', kind: 'code-no-client-fail' },
       { name: 'settings.configure role=host restores hostControl', kind: 'configure-host' },
       { name: 'settings.configure role=client preserves disabled hostControl', kind: 'configure-client' },
       { name: 'host.authorization.set toggles persisted and in-memory hostControl', kind: 'authorization-set' },
@@ -1018,32 +966,26 @@ describe('PluginControlRuntime local log endpoints', () => {
           return
         }
 
-        if (scenario.kind.startsWith('login-') || scenario.kind.startsWith('code-')) {
-          const isCode = scenario.kind.startsWith('code-')
+        if (scenario.kind.startsWith('login-')) {
           const withClient = scenario.kind.includes('with-client')
           const shouldFail = scenario.kind.endsWith('-fail')
           const retryableError = Object.assign(new Error('transient upstream error'), { code: 'SERVER_UNAVAILABLE', retryable: true })
           const clientHandleControl = vi.fn(async () => shouldFail
             ? { ok: false as const, error: { code: 'internal' as const, message: 'transient upstream error', details: { remoteCode: 'SERVER_UNAVAILABLE', retryable: true } } }
-            : { ok: true as const, value: { method: isCode ? 'host_registration_code' : 'account' } })
+            : { ok: true as const, value: { method: 'account' } })
           const authorizeHostWithAccount = vi.fn(async () => {
             if (shouldFail) throw retryableError
             return { method: 'account' }
-          })
-          const authorizeHostWithCode = vi.fn(async () => {
-            if (shouldFail) throw retryableError
-            return { method: 'host_registration_code' }
           })
           const client = withClient
             ? { handleControl: clientHandleControl, setHostControlEnabled } as unknown as ClientModeRuntime
             : undefined
           const host = {
             authorizeHostWithAccount,
-            authorizeHostWithCode,
           } as unknown as HostAuthorizationControl
           const handler = register(new PluginControlRuntime(resolveConfig(settings.get()), directory, settings, client, host))
-          const endpoint = isCode ? 'host.registration-code.submit' : 'host.account.login'
-          const payload = isCode ? { code: 'ABCD-EFGH' } : { email: 'host@example.com', password: 'secret' }
+          const endpoint = 'host.account.login'
+          const payload = { email: 'host@example.com', password: 'secret' }
           const res = await handler(endpoint, payload, signal())
           if (shouldFail) {
             expect(res).toMatchObject({ ok: false, error: { details: { remoteCode: 'SERVER_UNAVAILABLE' } } })
@@ -1058,7 +1000,7 @@ describe('PluginControlRuntime local log endpoints', () => {
               expect(clientHandleControl).toHaveBeenCalledWith(endpoint, payload, expect.any(AbortSignal))
               expect(setHostControlEnabled).toHaveBeenCalledWith(true)
             } else {
-              expect(isCode ? authorizeHostWithCode : authorizeHostWithAccount).toHaveBeenCalledOnce()
+              expect(authorizeHostWithAccount).toHaveBeenCalledOnce()
             }
             if (scenario.kind === 'login-with-client-already-enabled') expect(replaceSpy).not.toHaveBeenCalled()
             else expect(replaceSpy).toHaveBeenCalledOnce()
@@ -1116,90 +1058,6 @@ describe('PluginControlRuntime local log endpoints', () => {
         expect(setHostControlEnabled).toHaveBeenLastCalledWith(true)
       },
     })))
-  })
-
-  it('allows OAuth QR sign-in in the same session after logging out from a DSH Go paired Host', async () => {
-    const directory = await temporaryDirectory()
-    const serverUrl = 'https://dsh.r2049.cn'
-    const settings = settingsBinding({
-      serverUrl,
-      codex: { enabled: false },
-      acp: { enabled: false, backends: [] },
-    })
-    const hostDir = serverStorageDirectory(directory, serverUrl, 'host')
-    const clientDir = serverStorageDirectory(directory, serverUrl, 'client')
-    const hostIdentities = new IdentityStore({ directory: hostDir, role: 'host' })
-    const hostIdentity = await hostIdentities.loadOrCreate('Paired Host')
-    const hostStore = new ServerCredentialStore(hostDir)
-    await hostStore.restrictPairingHostOnly()
-    await hostStore.save({
-      serverUrl,
-      deviceId: hostIdentity.deviceId,
-      authorizationMethod: 'device_pairing',
-      account: 'device:paired',
-      pairingRestricted: true,
-      inboundOnly: true,
-      ...tokens(),
-    })
-
-    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
-      const url = String(input)
-      if (url.endsWith('/api/v1/devices/self')) return json({ ok: true })
-      if (url.endsWith('/api/v1/auth/oauth/providers')) {
-        return json({ items: [{ id: 'github', displayName: 'GitHub', startUrl: '/api/v1/auth/oauth/github/start', qrStartUrl: '/api/v1/auth/oauth/qr/start?provider=github' }] })
-      }
-      if (url.endsWith('/api/v1/auth/oauth/qr/start?provider=github')) {
-        return json({ qrId: 'qr-session-after-logout-1234', scanUrl: `${serverUrl}/oauth/qr/1`, expiresIn: 120, provider: 'github' })
-      }
-      if (url.endsWith('/api/v1/auth/oauth/qr/qr-session-after-logout-1234')) {
-        return json({ status: 'complete', token: 'oauth-account-token-value' })
-      }
-      if (url.endsWith('/api/v1/auth/me')) {
-        return json({ account: 'oauth@example.com', isAdmin: false })
-      }
-      if (url.endsWith('/api/v1/devices/register') || url.endsWith('/api/v1/devices/register-owned-role')) {
-        return json(tokens())
-      }
-      throw new Error(`unexpected request: ${url}`)
-    }))
-
-    const config = resolveConfig(settings.get())
-    const testLogger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as SafeLogger
-    const host = new HostPluginRuntime(config, hostIdentities, testLogger)
-    const clientIdentities = new IdentityStore({ directory: clientDir, role: 'client' })
-    const client = new ClientModeRuntime(
-      config,
-      clientIdentities,
-      new ClientServerApi(serverUrl, new ServerCredentialStore(clientDir), fetch, config.httpServerAllowlist),
-      { invoke: vi.fn(async () => undefined) } as unknown as TypertGatewayLike,
-      testLogger,
-      host,
-    )
-    const handler = register(new PluginControlRuntime(config, directory, settings, client, host))
-
-    await host.start()
-    await client.start()
-    try {
-      expect(host.hostStatus().pairingHostOnly).toBe(true)
-      expect(client.status().identityReady).toBe(false)
-
-      await expect(handler('settings.logout', {}, signal())).resolves.toMatchObject({ ok: true })
-      expect(host.hostStatus().pairingHostOnly).toBe(false)
-      expect(client.status().identityReady).toBe(true)
-      await expect(stat(join(hostDir, 'pairing-host-only.json'))).rejects.toMatchObject({ code: 'ENOENT' })
-
-      await expect(handler('client.account.qr.start', { provider: 'github' }, signal())).resolves.toMatchObject({
-        ok: true,
-        value: { qrId: 'qr-session-after-logout-1234' },
-      })
-      await expect(handler('client.account.qr.poll', { qrId: 'qr-session-after-logout-1234' }, signal())).resolves.toMatchObject({
-        ok: true,
-        value: { status: 'complete', authorization: { method: 'account', account: 'oauth@example.com' } },
-      })
-    } finally {
-      await client.close()
-      await host.close()
-    }
   })
 
   it('clears pairing artifacts during settings.logout when Host runtime is unavailable', async () => {
@@ -1374,8 +1232,7 @@ describe('PluginControlRuntime local log endpoints', () => {
             clearHostAuthorization: vi.fn(),
             authorizeHostAsOwned: vi.fn(),
             authorizeHostWithAccount: vi.fn(),
-            authorizeHostWithCode: vi.fn(),
-          } satisfies HostAuthorizationControl,
+                } satisfies HostAuthorizationControl,
           client: undefined,
         }
       })

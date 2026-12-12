@@ -21,9 +21,7 @@ export type ConnectionStage =
 
 export type ConnectionProbeTransport = 'lan' | 'p2p' | 'turn' | 'relay'
 
-export type LoginMethod = 'oauth' | 'github-oauth' | 'google-oauth' | 'qq-oauth' | 'password'
-
-export type RedirectLoginMethod = Exclude<LoginMethod, 'password'>
+export type LoginMethod = 'password'
 
 export interface ServerConfig {
   baseUrl: string

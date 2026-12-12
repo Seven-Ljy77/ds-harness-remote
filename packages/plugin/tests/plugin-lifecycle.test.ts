@@ -113,15 +113,14 @@ describe('Cordis plugin lifecycle', () => {
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input, init) => {
       const url = String(input)
       requests.push(url)
-      if (url === 'https://old.example.com/api/v1/auth/oauth/providers') {
+      if (url.startsWith('https://old.example.com') && url.endsWith('/auth/login')) {
         oldRequestSignal = init?.signal
         return new Promise<Response>((_resolve, reject) => {
           oldRequestSignal!.addEventListener('abort', () => reject(oldRequestSignal!.reason), { once: true })
         })
       }
-      if (url === 'https://new.example.com/api/v1/auth/oauth/providers') {
-        return Response.json({ items: [{ id: 'github', displayName: 'GitHub',
-          startUrl: '/api/v1/auth/oauth/github/start', qrStartUrl: '/api/v1/auth/oauth/qr/start?provider=github' }] })
+      if (url.startsWith('https://new.example.com') && url.endsWith('/auth/login')) {
+        return Response.json({ error: { code: 'AUTH_INVALID', message: 'Invalid credentials' } }, { status: 401 })
       }
       return Response.json({ error: { code: 'AUTHORIZATION_REQUIRED', message: 'Sign in required' } }, { status: 401 })
     }))
@@ -144,7 +143,8 @@ describe('Cordis plugin lifecycle', () => {
       }, LIFECYCLE_WAIT_OPTIONS)
       const oldHost = ctx.dsHarnessRemote, oldClient = ctx.dsHarnessRemoteClient
       const hostClose = vi.spyOn(oldHost, 'close'), clientClose = vi.spyOn(oldClient, 'close')
-      const pending = call('client.account.providers')
+      const login = { email: 'user@example.com', password: 'secret-password' }
+      const pending = call('client.account.login', login)
       await vi.waitFor(() => { expect(oldRequestSignal).toBeDefined() }, LIFECYCLE_WAIT_OPTIONS)
       await expect(call('settings.server.set', { serverUrl: 'https://new.example.com/' })).resolves.toMatchObject({
         ok: true, value: { config: { serverUrl: 'https://new.example.com' }, applies: 'live', associations: {} },
@@ -157,11 +157,11 @@ describe('Cordis plugin lifecycle', () => {
       expect(ctx.dsHarnessRemoteClient).not.toBe(oldClient)
       expect(ctx.dsHarnessRemote.currentIdentity().deviceId).not.toBe(oldHost.currentIdentity().deviceId)
       await expect(call('status')).resolves.toMatchObject({ ok: true, value: { serverUrl: 'https://new.example.com' } })
-      await expect(call('client.account.providers')).resolves.toMatchObject({ ok: true, value: [{ id: 'github' }] })
+      await expect(call('client.account.login', login)).resolves.toMatchObject({ ok: false })
       const newHost = ctx.dsHarnessRemote
       await call('settings.server.set', { serverUrl: 'https://new.example.com' })
       expect(ctx.dsHarnessRemote).toBe(newHost)
-      expect(requests.filter(url => url === 'https://new.example.com/api/v1/auth/oauth/providers')).toHaveLength(1)
+      expect(requests.filter(url => url.startsWith('https://new.example.com') && url.endsWith('/auth/login'))).toHaveLength(1)
     } finally {
       await fiber.dispose()
       await ctx.fiber.dispose()

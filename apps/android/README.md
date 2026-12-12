@@ -12,15 +12,10 @@ Harness `0.1.1-rc.2` ApiProxy-only Hosts are no longer supported; capability dis
   `https://dsh.r2049.cn`; override at build time with `EXPO_PUBLIC_DSH_REMOTE_SERVER`); sign in
   with the Server account once to register the Android device and rotate its access/refresh
   tokens in SecureStore.
-- Open “Switch server” from the sign-in page’s three-dot menu to edit the server
-  address in a modal, then save to validate and persist the server used by all login methods.
-  Saving refreshes the available login methods from that server; only configured
-  OAuth providers are shown, and QR entry points follow their advertised support.
-  Switching servers disconnects the old host and clears its credentials and trust.
-- Available sign-in methods follow server discovery and can include QQ, Zhihu, GitHub, Google, and email. Supported OAuth providers can switch
-  between direct authorization and its own QR code when supported by the Server;
-  email uses the password form. Zhihu direct authorization opens the installed
-  Zhihu app first and falls back to the browser if it cannot be launched.
+- The sign-in page has one form: Server address, account (email) and password. Editing the
+  address and signing in validates and persists the new Server; switching servers disconnects the
+  old host and clears its credentials and trust. Accounts with two-factor authentication get a
+  follow-up code field. OAuth, QR-code and other sign-in methods were removed from this fork.
 - Generate a random Android client identity and keep its private key in Keystore-backed
   `expo-secure-store`.
 - List same-account Harness hosts, fetch each host's authorized peer descriptor, verify its
@@ -52,11 +47,6 @@ Harness `0.1.1-rc.2` ApiProxy-only Hosts are no longer supported; capability dis
   reuse the same route/connection state; chat content and the composer stay in a readable centred
   column on wide windows, bottom sheets and workspace dialogs are capped by the live window height
   and scroll their bodies on short landscape windows, and the IME inset is re-synced after rotation.
-- Sign in by scanning a Server QR code on phones, tablets and other large screens. A **Scan**
-  entry on the sign-in screen requests the Server-owned provider list and shows the QR code only
-  after it is tapped; the app renders the same-origin `scanUrl` locally, polls the one-time QR
-  session and then registers this Android device with the returned account token. Large screens
-  use a larger code; browser OAuth and email/password sign-in remain available.
 - Show the interface in English, Simplified Chinese, Traditional Chinese, Japanese, Spanish, German, French, Russian, or Ukrainian. Follow Android's current locale by default and persist an explicit in-app language choice across launches. Language settings initially show System default, 简体中文, and English; tap “More ...” to expand all languages. A selected additional language keeps the full list visible.
 - Show the installed app/build version and the complete open-source repository and latest-release
   addresses in Settings; both addresses open in the system browser.

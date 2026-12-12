@@ -24,15 +24,3 @@ export interface ImmediateLoginChannel<TInput> {
   readonly busyAction: string
   signIn(context: LoginChannelContext, input: TInput): Promise<LoginOutcome>
 }
-
-/**
- * Two-step login: the UI opens an external redirect, then resumes with the
- * delivered account token.
- */
-export interface RedirectLoginChannel {
-  readonly method: LoginMethod
-  readonly prepareBusyAction: string
-  readonly completeBusyAction: string
-  prepareRedirect(context: LoginChannelContext): Promise<string>
-  completeSignIn(context: LoginChannelContext, accountToken: string): Promise<LoginOutcome>
-}

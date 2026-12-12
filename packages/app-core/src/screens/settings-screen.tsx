@@ -28,10 +28,6 @@ import { useThemedStyles } from '../ui/use-themed-styles'
 import { strings as zhCN, type LanguagePreference } from '../locales/i18n'
 
 function loginMethodLabel(method?: LoginMethod): string {
-  if (method === 'oauth') return zhCN.setup.oauth
-  if (method === 'github-oauth') return zhCN.setup.githubOAuth
-  if (method === 'google-oauth') return 'Google'
-  if (method === 'qq-oauth') return 'QQ'
   if (method === 'password') return zhCN.setup.passwordMethod
   return zhCN.common.unknown
 }

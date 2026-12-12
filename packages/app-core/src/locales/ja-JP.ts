@@ -162,7 +162,6 @@ const jaJP = {
   },
   app: {
     credit: "提供：GitHub/liguobao",
-    oauthCancelled: "認可が完了していませんでした。もう一度試してください。", oauthInvalid: "サインイン情報は有効ではなくなりました。再度サインインしてください。",
       bootFailed: "DSH リモートを開始できませんでした", secureStorageUnavailable: "この電話上の安全なデータは一時的に利用できません。もう一度試してください。",
     deviceUnavailable: "このデバイスは見つかりませんでした", deviceNoLongerTrusted: "現在のアカウントから削除されているか、サインアウトされている可能性があります。", backToDevices: "デバイスに戻る",
   },
@@ -170,14 +169,9 @@ const jaJP = {
   setup: {
     twoFactorCode: "確認コードまたはリカバリーコード",
     twoFactorRestart: "パスワードを再入力",
-    or: 'または',  emailSignIn: 'メールでサインイン', emailSignInCollapse: 'メールログインを閉じる',
-    title: "サインイン", signIn: "アカウントにサインインする",  lead: "リモートデバイスと同じログイン方法を選択して、作業を続けてください。",
-    switchServer: "サーバーを切り替える", saveServer: "サーバーを保存", switchServerHint: "保存すると現在の接続が切断され、新しいサーバーへのログインが必要になります。",
-    google: "Google でログイン",
-    qq: "QQ でログイン",
-    qqReturnHint: "ブラウザーで QQ の認証を完了してから、このアプリに戻ってください。",
-    oauth: "Zhihu", githubOAuth: "GitHub", passwordMethod: "電子メール", zhihu: "志胡を続ける", github: "GitHub を続ける", oauthHint: "ブラウザが開いて認証が完了し、自動的にここに戻ります。",
-    qr: "QRコードでサインイン", qrEntryHint: "タップしてコードを表示し、携帯電話でスキャンします", qrScanTitle: "携帯電話でサインインする", qrScanHint: "このコードを携帯電話でスキャンし、認証ページで確認してください。このデバイスはその後自動的にサインインします。", qrWaiting: "電話を待っています…", qrExpired: "このQRコードは有効期限が切れています。更新して再試行してください。", qrRefresh: "リフレッシュコード", qrUnsupported: "このサーバーは QR サインインを提供しません。別のサインイン方法を使用してください。", qrFailed: "QRサインインが完了しませんでした。もう一度やり直してください。",
+    title: "サインイン", lead: 'サーバーアドレス、アカウント、パスワードを入力してください。',
+    switchServer: "サーバーを切り替える", 
+    passwordMethod: "電子メール", 
     email: "電子メール", emailPlaceholder: "メールアドレスを入力してください", password: "パスワード", passwordPlaceholder: "パスワードを入力してください", passwordHint: "招待コードまたは自作サーバー専用、公式非対応。",
     server: "サーバーアドレス",
   },
@@ -509,9 +503,8 @@ const jaJP = {
   },
   validation: { serverRequired: "サーバーアドレスを入力します。", serverInvalid: "サーバーアドレスが無効です。例: https://remote.example.com", httpsRequired: "HTTPS アドレスを使用します。 HTTP はローカル開発に許可されています。", serverPartsForbidden: "サーバー アドレスのみを入力し、アカウント情報、クエリ パラメーター、ページ フラグメントは入力しません。" },
   runtime: {
-    googleUnsupported: "このサーバーは Google 認証に対応していません。別のログイン方法をお試しください。",
-    qqUnsupported: "このサーバーは QQ 認証に対応していません。別のログイン方法をお試しください。",
-    identityNotReady: "この電話はまだ準備ができていません。しばらくしてからもう一度お試しください。", zhihuUnsupported: "このサーバーは Zhihu 認証をサポートしていません。別のサインイン方法を試してください。", githubUnsupported: "このサーバーは GitHub 認証をサポートしていません。別のサインイン方法を試してください。", hostClosed: "このデバイスへの接続が失われました。", openSessionFirst: "このリクエストに応答する前に、会話を開いてください。", networkUnavailable: "利用可能なネットワークがありません。ネットワークが復旧すると、アプリは再接続を試みます。", connectHostFirst: "まずコンピュータに接続します。", codexUnavailable: "このデバイスでは Codex Remote が有効になっていないか、Codex は現在利用できません。", codexInvalidResponse: "Codex Remote は、アプリが認識できないデータを返しました。", codexTurnUnavailable: "この Codex ターンは別の接続に属しているため、電話から停止することはできません。", codexWorkspaceReadOnly: "Codex ワークスペースはここに追加できますが、名前変更、並べ替え、削除はコンピューター上の Codex によって管理されたままになります。", cursorUnavailable: "このデバイスでは Cursor Remote が有効になっていないか、Cursor ACP が現在使用できません。", piUnavailable: "このデバイスでは Pi Remote が有効になっていないか、Pi ACP が現在利用できません。", antigravityUnavailable: "このデバイスでは Antigravity Remote が有効になっていないか、Antigravity ACP が現在利用できません。", opencodeUnavailable: "このデバイスでは OpenCode Remote が有効になっていないか、OpenCode ACP が現在利用できません。", claudeUnavailable: "このデバイスでは Claude Remote が有効になっていないか、Claude ACP が現在利用できません。", hermesUnavailable: "このデバイスでは Hermes Remote が有効になっていないか、Hermes ACP が現在利用できません。", kimiUnavailable: "このデバイスでは Kimi Remote が有効になっていないか、Kimi ACP が現在利用できません。", cursorTextOnly: "Cursor Remote は現在、テキスト メッセージのみをサポートしており、画像はサポートしていません。", piTextOnly: "Pi Remote は現在、テキスト メッセージのみをサポートしており、画像はサポートしていません。", hostMissingKey: "このデバイスにはセキュリティ キーがありません。もう一度確認して信頼してください。", unexpectedRelayDevice: "安全な接続が選択したデバイスと一致しません。", secureChannelNotConnected: "安全な接続が確立されていません。", secureHandshakeTimedOut: "安全な接続がタイムアウトしました。もう一度やり直してください。", secureHandshakeOrder: "安全な接続ハンドシェイクが正常ではありませんでした。", secureHandshakeIncomplete: "安全な接続ハンドシェイクが完了しませんでした。", secureHandshakeFailed: "安全な接続ハンドシェイクが失敗しました。",
+    
+    identityNotReady: "この電話はまだ準備ができていません。しばらくしてからもう一度お試しください。", hostClosed: "このデバイスへの接続が失われました。", openSessionFirst: "このリクエストに応答する前に、会話を開いてください。", networkUnavailable: "利用可能なネットワークがありません。ネットワークが復旧すると、アプリは再接続を試みます。", connectHostFirst: "まずコンピュータに接続します。", codexUnavailable: "このデバイスでは Codex Remote が有効になっていないか、Codex は現在利用できません。", codexInvalidResponse: "Codex Remote は、アプリが認識できないデータを返しました。", codexTurnUnavailable: "この Codex ターンは別の接続に属しているため、電話から停止することはできません。", codexWorkspaceReadOnly: "Codex ワークスペースはここに追加できますが、名前変更、並べ替え、削除はコンピューター上の Codex によって管理されたままになります。", cursorUnavailable: "このデバイスでは Cursor Remote が有効になっていないか、Cursor ACP が現在使用できません。", piUnavailable: "このデバイスでは Pi Remote が有効になっていないか、Pi ACP が現在利用できません。", antigravityUnavailable: "このデバイスでは Antigravity Remote が有効になっていないか、Antigravity ACP が現在利用できません。", opencodeUnavailable: "このデバイスでは OpenCode Remote が有効になっていないか、OpenCode ACP が現在利用できません。", claudeUnavailable: "このデバイスでは Claude Remote が有効になっていないか、Claude ACP が現在利用できません。", hermesUnavailable: "このデバイスでは Hermes Remote が有効になっていないか、Hermes ACP が現在利用できません。", kimiUnavailable: "このデバイスでは Kimi Remote が有効になっていないか、Kimi ACP が現在利用できません。", cursorTextOnly: "Cursor Remote は現在、テキスト メッセージのみをサポートしており、画像はサポートしていません。", piTextOnly: "Pi Remote は現在、テキスト メッセージのみをサポートしており、画像はサポートしていません。", hostMissingKey: "このデバイスにはセキュリティ キーがありません。もう一度確認して信頼してください。", unexpectedRelayDevice: "安全な接続が選択したデバイスと一致しません。", secureChannelNotConnected: "安全な接続が確立されていません。", secureHandshakeTimedOut: "安全な接続がタイムアウトしました。もう一度やり直してください。", secureHandshakeOrder: "安全な接続ハンドシェイクが正常ではありませんでした。", secureHandshakeIncomplete: "安全な接続ハンドシェイクが完了しませんでした。", secureHandshakeFailed: "安全な接続ハンドシェイクが失敗しました。",
   },
   messageActions: {
     selectText: 'テキストを選択',

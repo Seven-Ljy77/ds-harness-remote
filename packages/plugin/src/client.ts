@@ -129,7 +129,6 @@ window.__ModuleLoader__.load({
       const [open, setOpen] = React.useState(false)
       const [status, setStatus] = React.useState<RemoteStatus | undefined>(undefined)
       const [devices, setDevices] = React.useState<RemoteDevice[]>([])
-      const [hostRegistrationCode, setHostRegistrationCode] = React.useState('')
       const [email, setEmail] = React.useState('')
       const [password, setPassword] = React.useState('')
       const hostVerification = useAccountVerification(React, status?.serverUrl)
@@ -209,21 +208,6 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const registerHostWithCode = async (): Promise<void> => {
-        if (hostRegistrationCode.trim() === '') return
-        setBusy(true)
-        setError(undefined)
-        try {
-          await props.control('host.registration-code.submit', { code: hostRegistrationCode.trim() })
-          setHostRegistrationCode('')
-          await refreshStatus()
-        } catch (reason) {
-          setError(messageOf(reason, t))
-        } finally {
-          setBusy(false)
-        }
-      }
-
       const label = status?.mode === 'remote'
         ? t('remoteTarget', { name: status.target?.name ?? t('host') })
         : t('local')
@@ -295,20 +279,7 @@ window.__ModuleLoader__.load({
                   type: 'button',
                   disabled: busy || (hostVerification.pending ? !hostVerification.ready : email.trim() === '' || password === ''),
                   onClick: () => void loginHost(),
-                }, t(busy ? 'signingIn' : 'signInRegisterHost')),
-                React.createElement('input', {
-                  value: hostRegistrationCode,
-                  disabled: busy,
-                  autoComplete: 'one-time-code',
-                  placeholder: t('hostRegistrationCode'),
-                  'aria-label': t('hostRegistrationCode'),
-                  onChange: (event: Event) => setHostRegistrationCode((event.target as HTMLInputElement).value),
-                }),
-                React.createElement('button', {
-                  type: 'button',
-                  disabled: busy || hostRegistrationCode.trim() === '',
-                  onClick: () => void registerHostWithCode(),
-                }, t(busy ? 'registering' : 'useRegistrationCode'))) : null)
+                }, t(busy ? 'signingIn' : 'signInRegisterHost'))) : null)
             : null,
           error === undefined ? null : React.createElement('p', { className: 'dshRemoteError', role: 'alert' }, error))))
           : null)
@@ -594,7 +565,6 @@ window.__ModuleLoader__.load({
           statusFeed,
           subscribeOpen,
           openSettings: undefined,
-          preferredQrProvider: ctx.locale.getLocale().active === 'zh' ? 'zhihu' : 'github',
           sidebarEntry,
           portal,
         }),
@@ -614,7 +584,6 @@ window.__ModuleLoader__.load({
           control,
           statusFeed,
           onSignIn: openRemote,
-          preferredQrProvider: ctx.locale.getLocale().active === 'zh' ? 'zhihu' : 'github',
           sidebarEntry,
           remoteTools,
         }),
@@ -629,7 +598,6 @@ window.__ModuleLoader__.load({
           control,
           statusFeed,
           onSignIn: openRemote,
-          preferredQrProvider: ctx.locale.getLocale().active === 'zh' ? 'zhihu' : 'github',
           sidebarEntry,
           remoteTools,
         }),

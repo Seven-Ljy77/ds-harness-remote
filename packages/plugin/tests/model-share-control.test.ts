@@ -421,7 +421,6 @@ describe('model share peers', () => {
       clearHostAuthorization: vi.fn(async () => undefined),
       authorizeHostAsOwned: vi.fn(async () => undefined),
       authorizeHostWithAccount: vi.fn(async () => undefined),
-      authorizeHostWithCode: vi.fn(async () => undefined),
     } satisfies HostAuthorizationControl
     const client = {
       devices: vi.fn(async () => [{
@@ -468,7 +467,6 @@ describe('model share peers', () => {
       clearHostAuthorization: vi.fn(async () => undefined),
       authorizeHostAsOwned: vi.fn(async () => undefined),
       authorizeHostWithAccount: vi.fn(async () => undefined),
-      authorizeHostWithCode: vi.fn(async () => undefined),
     } satisfies HostAuthorizationControl
     const client = {
       // The directory agrees with the connection here; the cached policy below

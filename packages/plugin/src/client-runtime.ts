@@ -56,7 +56,7 @@ import {
 } from './session-history-cache.js'
 import { safeErrorCode } from './safe-error.js'
 import { RemoteSessionTools, type SessionToolOperation } from './remote-session-tools.js'
-import type { AccountVerification, OAuthProvider } from './server-api.js'
+import type { AccountVerification } from './server-api.js'
 import { ClientServerApi } from './server-api.js'
 import type { TypertGatewayLike } from './typert-gateway-contract.js'
 import { TypertGatewaySwitch } from './typert-gateway-switch.js'
@@ -500,8 +500,6 @@ export class ClientModeRuntime {
       devices: (...args) => owner.devices(...args),
       get server() { return owner.server },
       authorizeClientWithAccount: (...args) => owner.authorizeClientWithAccount(...args),
-      startClientOAuthQrLogin: (...args) => owner.startClientOAuthQrLogin(...args),
-      pollClientOAuthQrLogin: (...args) => owner.pollClientOAuthQrLogin(...args),
       activeRemote: (...args) => owner.activeRemote(...args),
       get preview() { return owner.preview },
       set preview(value) { owner.preview = value },
@@ -735,32 +733,6 @@ export class ClientModeRuntime {
     this.clientAuthRequired = false
     this.logger.info('Client account authorized')
     return authorization
-  }
-
-  async startClientOAuthQrLogin(provider: OAuthProvider): Promise<unknown> {
-    return this.server.startOAuthQrLogin(provider)
-  }
-
-  async pollClientOAuthQrLogin(qrId: string): Promise<unknown> {
-    let result: Awaited<ReturnType<ClientServerApi['pollOAuthQrLogin']>>
-    try {
-      result = await this.server.pollOAuthQrLogin(await this.ensureIdentity(), qrId, async authorizationReset => {
-        this.identity = await this.identities.reset(this.config.deviceName, { authorizationReset })
-        this.server.bindIdentity(this.identity)
-        this.logger.info('Rotated revoked Client identity before QR authorization retry')
-        return this.identity
-      })
-    } catch (error) {
-      this.logger.warn('Client QR login failed', { code: safeErrorCode(error) })
-      throw error
-    }
-    if (result.status === 'complete') this.logger.info('Client account authorized with QR login')
-    if (result.status === 'complete') {
-      this.invalidateHostEnrollment()
-      this.clientAuthRequired = false
-      await this.authorizeHostByDefault()
-    }
-    return result
   }
 
   async clearClientAuthorization(): Promise<void> {
