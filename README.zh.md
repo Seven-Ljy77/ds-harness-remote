@@ -10,6 +10,8 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
+> **关于本仓库**：这是 [liguobao/ds-harness-remote](https://github.com/liguobao/ds-harness-remote) 的个人精简 fork，仅供自用与自部署。相对上游，移除了 iOS、鸿蒙、DS-Bot、OAuth/二维码登录和会员相关功能，登录只保留“服务器地址 + 账号密码”，并调整了 Android 终端显示。功能说明与文档以上游为准，仍沿用上游的 MIT 许可证。
+
 <p align="center">
   <a href="docs/README.md"><img src="https://img.shields.io/badge/%E6%96%87%E6%A1%A3-blue?logo=googledocs&amp;logoColor=white" alt="文档"></a>
   <a href="https://dsh.r2049.cn/app"><img src="https://img.shields.io/badge/Web-4D6BFE?logo=googlechrome&amp;logoColor=white" alt="Web"></a>

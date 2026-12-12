@@ -10,6 +10,8 @@
   <a href="README.ja.md">日本語</a>
 </p>
 
+> **About this repository**: a personal, slimmed-down fork of [liguobao/ds-harness-remote](https://github.com/liguobao/ds-harness-remote), for self-hosted personal use. Compared with upstream it removes the iOS and HarmonyOS clients, DS-Bot, OAuth/QR sign-in and membership features, keeps only server address + account/password sign-in, and adjusts the Android terminal display. Refer to upstream for features and documentation. It keeps the upstream MIT license.
+
 <p align="center">
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-blue?logo=googledocs&amp;logoColor=white" alt="Documentation"></a>
   <a href="https://dsh.r2049.cn/app"><img src="https://img.shields.io/badge/Web-4D6BFE?logo=googlechrome&amp;logoColor=white" alt="Web"></a>
