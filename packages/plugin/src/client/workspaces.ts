@@ -1394,17 +1394,6 @@ export function createRemoteWorkspaceAction(React: ClientReact, portal?: PortalR
                       'aria-label': t('settings'), title: t('settings'),
                     }, t('settings')),
                     React.createElement('div', { className: 'dshRemoteAccountActions' },
-                      status?.serverUrl === hostedServerUrl && !status.host?.pairingHostOnly
-                        ? React.createElement('span', { className: 'dshRemoteAccountPlanHint' },
-                          React.createElement('span', { className: 'dshRemoteAccountPlanCopy' }, t('membershipPlansIntro')),
-                          React.createElement('a', {
-                            className: 'dshRemoteAccountPlan',
-                            href: `${hostedServerUrl}/pricing`,
-                            target: '_blank',
-                            rel: 'noreferrer',
-                          }, t('membershipPlans')),
-                          React.createElement('span', { className: 'dshRemoteAccountPlanCopy' }, t('membershipPlansOutro')))
-                        : null,
                       React.createElement('button', {
                         type: 'button', className: 'dshRemoteAccountExit', disabled: busy,
                         onClick: () => void logoutRemote(),

@@ -14,7 +14,6 @@ import { useThemedStyles } from '../ui/use-themed-styles'
 import { strings as zhCN } from '../locales/i18n'
 
 export { HomeActionsMenu, type HomeActionsMenuAnchor } from './home-actions-menu'
-export { openMembershipPlan } from '../services/membership'
 
 /** Server address plus account/password sign-in; the only sign-in path. */
 export function ServerSetupScreen({ onComplete, onBack, onMore }: { onComplete: () => void; onBack?: () => void; onMore: () => void }) {

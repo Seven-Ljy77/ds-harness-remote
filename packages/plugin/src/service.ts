@@ -1,4 +1,4 @@
-import { ACP_SESSION_TOOLS_CAPABILITY, MEMBER_RELAY_UPLOAD_CAPABILITY, REMOTE_SESSION_LIST_ARCHIVE_FILTER_CAPABILITY } from '@dsh-remote/protocol'
+import { ACP_SESSION_TOOLS_CAPABILITY, REMOTE_SESSION_LIST_ARCHIVE_FILTER_CAPABILITY } from '@dsh-remote/protocol'
 import { DshWebLanPeer } from './dsh-web-lan.js'
 import { DshWebPeer, type DshWebRuntime } from './dsh-web-host.js'
 import { HostAttentionTracker } from './attention-tracker.js'
@@ -268,7 +268,7 @@ export class HostPluginRuntime {
             this.attention.createHarnessBridgeObserver(),
             this.sessionListCache,
             this.turnDiff,
-            { mode: context.transportMode, member: context.memberRelayUpload },
+            { mode: context.transportMode },
             fullAccessPresetEnabled,
             this.readArchivedSessionIds,
           )
@@ -296,7 +296,7 @@ export class HostPluginRuntime {
           threadId => this.codex.resolveThreadWorkspace(context.connectionId, threadId),
           (sessionId, signal) => this.acp.resolveUploadWorkspace(context.connectionId, sessionId, signal),
           lookupHarnessSessionRoot,
-        ), undefined, context.transportMode, Date.now, this.uploadBudget, context.memberRelayUpload)
+        ), undefined, context.transportMode, Date.now, this.uploadBudget)
       const workspaceGit = new WorkspaceGitHost(resolveSessionWorkspaceRoot(
         peerGateway,
         () => harnessSessionGeneration(this.harnessVersion) === 'v3',
@@ -314,7 +314,7 @@ export class HostPluginRuntime {
         this.logger,
         undefined,
         harnessRemote,
-        () => this.transportCapabilities(peerGateway, context.memberRelayUpload?.()),
+        () => this.transportCapabilities(peerGateway),
         codex,
         cursor,
         // Handles and their lifetime belong to this connection; only policy is shared.
@@ -755,9 +755,8 @@ export class HostPluginRuntime {
     return capabilities
   }
 
-  private async transportCapabilities(gateway?: LocalTypertGateway, memberRelayUpload = false): Promise<string[]> {
+  private async transportCapabilities(gateway?: LocalTypertGateway): Promise<string[]> {
     const capabilities = this.hostCapabilities()
-    if (memberRelayUpload) capabilities.push(MEMBER_RELAY_UPLOAD_CAPABILITY)
     if (gateway?.supportsCarrier !== true) return capabilities
     let result: Awaited<ReturnType<LocalTypertGateway['dispatch']>>
     try {

@@ -1215,24 +1215,6 @@ describe('HarnessRemoteBridge', () => {
     } })))
   })
 
-  it('revokes oversized binary previews when the connection loses its higher transfer limit', async () => {
-    const data = new Uint8Array(20 * 1024 * 1024 + 1)
-    let member = true
-    const bridge = new HarnessRemoteBridge(
-      gateway({ dispatch: vi.fn(async () => ({ ok: true as const, value: { data } })) }),
-      vi.fn(), undefined, '0.2.2-rc.5', undefined, undefined, undefined,
-      undefined, undefined, undefined, undefined, undefined, undefined,
-      { mode: () => 'Relay', member: () => member },
-    )
-    const opened = await bridge.openBinaryWorkspaceRead({ payload: { args: { path: 'preview.png', options: {} } } })
-    if (opened.kind !== 'chunked') throw new Error('Expected a binary transfer')
-    const { transferId } = opened
-    expect(bridge.readBinaryWorkspaceChunk({ transferId, index: 0 }).data.byteLength).toBe(HARNESS_API_TRANSFER_CHUNK_BYTES)
-    member = false
-    expect(() => bridge.readBinaryWorkspaceChunk({ transferId, index: 1 })).toThrow(expect.objectContaining({ code: 'WORKSPACE_TOO_LARGE' }))
-    expect(() => bridge.readBinaryWorkspaceChunk({ transferId, index: 1 })).toThrow(expect.objectContaining({ code: 'TRANSFER_NOT_FOUND' }))
-  })
-
   it('materializes official Gateway binary attachments before crossing the JSON carrier', async () => {
     await runScenarios([
       { endpoint: 'workspaceFiles/readBytes', args: { path: '/tmp/a.png', range: { offset: 0, length: 3 } }, bytes: new Uint8Array([0, 255, 16]), expectedData: 'AP8Q' },
@@ -2303,11 +2285,10 @@ describe('HarnessRemoteBridge', () => {
           },
         },
         ...[
-          { name: 'ordinary Relay', mode: 'Relay', member: false, limit: 20 },
-          { name: 'member TURN', mode: 'TURN', member: true, limit: 32 },
-          { name: 'direct LAN', mode: 'LAN', member: false, limit: 32 },
-          { name: 'unknown transport', mode: undefined, member: true, limit: 20 },
-        ].map(({ name, mode, member, limit }) => ({
+          { name: 'ordinary Relay', mode: 'Relay', limit: 20 },
+          { name: 'direct LAN', mode: 'LAN', limit: 32 },
+          { name: 'unknown transport', mode: undefined, limit: 20 },
+        ].map(({ name, mode, limit }) => ({
           name: `preserves complete binary reads and enforces the ${name} limit`,
           run: async () => {
             const currentBridge = new HarnessRemoteBridge(
@@ -2319,7 +2300,7 @@ describe('HarnessRemoteBridge', () => {
               undefined,
               async () => root,
               undefined, undefined, undefined, undefined, undefined, undefined,
-              { mode: () => mode, member: () => member },
+              { mode: () => mode },
             )
             const preview = await open(join(root, 'preview.png'), 'w')
             try {
@@ -3170,7 +3151,7 @@ describe('HarnessRemoteBridge strict Typert envelope validation', () => {
       undefined,
       undefined,
       undefined,
-      { mode: () => 'Relay', member: () => false },
+      { mode: () => 'Relay' },
     )
     const shadowedPayloads = [
       { name: 'nested request.range', transferId: '00000000-0000-4000-8000-000000000001', payload: { args: { path: 'big.bin', request: { range: { offset: 0, length: 16 } } } } },

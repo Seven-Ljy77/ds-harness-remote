@@ -61051,11 +61051,10 @@ function acceptNegotiatedCapabilities(offered, negotiated) {
   }
   return [...accepted];
 }
-var MEMBER_RELAY_UPLOAD_CAPABILITY = "workspace.upload.relay.100m.v1";
-function workspaceUploadMaxBytes(mode2, member = false) {
+function workspaceUploadMaxBytes(mode2) {
   if (mode2 === "LAN" || mode2 === "P2P")
     return 1024 ** 3;
-  return (member && (mode2 === "TURN" || mode2 === "Relay") ? 100 : 20) * 1024 ** 2;
+  return 20 * 1024 ** 2;
 }
 var REMOTE_COMPACTION_CAPABILITY = "remote.compaction.async.v1";
 var REMOTE_SESSION_EVENTS_CAPABILITY = "remote.session.events.v1";
@@ -61241,7 +61240,6 @@ var connectRequestPayloadSchema = external_exports.object({
   preferredTransports: external_exports.array(external_exports.unknown()).min(1).max(MAX_PREFERRED_TRANSPORT_ENTRIES).pipe(external_exports.array(transportEnum))
 });
 var connectIncomingPayloadSchema = external_exports.object({
-  memberUploadExpiresAt: external_exports.number().int().positive().optional(),
   relayRecoveryTicket: external_exports.string().min(1).max(4096).optional(),
   recoveryTicket: external_exports.string().min(1).max(4096).optional(),
   connectionId: external_exports.string().min(1),
@@ -75355,7 +75353,7 @@ async function uploadWorkspaceSource(client, sessionId, name2, totalBytes, signa
   const check2 = () => {
     signal.throwIfAborted();
     assertCurrent();
-    if (totalBytes > workspaceUploadMaxBytes(client.getStats?.().mode, features.memberRelayUpload)) throw new Error("UPLOAD_TRANSPORT_LIMIT");
+    if (totalBytes > workspaceUploadMaxBytes(client.getStats?.().mode)) throw new Error("UPLOAD_TRANSPORT_LIMIT");
   };
   const call = async (method, params) => {
     check2();
@@ -81779,7 +81777,6 @@ async function probeRemoteHostFeatures(client, clientVersion) {
   }
   return {
     ...capabilities.has(DSH_WEB_SERVICE_CAPABILITY) ? { dshWebService: true } : {},
-    ...capabilities.has(MEMBER_RELAY_UPLOAD_CAPABILITY) ? { memberRelayUpload: true } : {},
     ...capabilities.has(WORKSPACE_DOWNLOAD_CAPABILITY) ? { binaryWorkspaceDownload: true } : {},
     ...capabilities.has(WORKSPACE_DOWNLOAD_LARGE_CHUNK_CAPABILITY) ? { largeWorkspaceDownloadChunks: true } : {},
     ...capabilities.has("workspace.upload.v1") && capabilities.has("workspace.upload.binary.v1") ? { binaryUpload: true } : {},
@@ -98439,15 +98436,14 @@ var ClientModeRuntime = class {
       const session2 = parseCodexSessionId(payload.sessionId);
       const data2 = typeof payload.data === "string" ? payload.data : void 0;
       const mode2 = remote.client.getStats().mode;
-      const limit = workspaceUploadMaxBytes(mode2, remote.features.memberRelayUpload);
+      const limit = workspaceUploadMaxBytes(mode2);
       if (session2 === void 0 || data2 === void 0 || request2.endpoint !== "file" && request2.endpoint !== "image") {
         throw new ClientModeError("INVALID_MESSAGE", "The CodeX upload is invalid.");
       }
       const checkSize = (oversized) => {
         if (!oversized) return;
         const size2 = limit === 1024 ** 3 ? "1 GiB" : `${limit / 1024 ** 2} MiB`;
-        const tiers = mode2 === "Relay" || mode2 === "TURN" ? " Relay and TURN allow 20 MiB per file, or 100 MiB on connections with member upload support." : "";
-        throw new UploadSizeError(limit, mode2 === "Relay" || mode2 === "TURN", `The file exceeds the current upload limit of ${size2}.${tiers}`);
+        throw new UploadSizeError(limit, mode2 === "Relay" || mode2 === "TURN", `The file exceeds the current upload limit of ${size2}.`);
       };
       checkSize(data2.length > Math.ceil(limit / 3) * 4);
       const assertCurrent = () => {
@@ -120702,13 +120698,12 @@ var openParams = scope2.extend({ name: external_exports.string().min(1), totalBy
 var chunkParams = scope2.extend({ offset: external_exports.number().int().min(0), data: external_exports.string().min(1).max(Math.ceil(WORKSPACE_UPLOAD_CHUNK / 3) * 4) }).strict();
 var binaryChunkParams = scope2.extend({ offset: external_exports.number().int().min(0), data: external_exports.instanceof(Uint8Array).refine((data2) => data2.byteLength > 0 && data2.byteLength <= BINARY_UPLOAD_CHUNK_BYTES) }).strict();
 var WorkspaceUploadHost = class {
-  constructor(resolveRoot, ttlMs = 12e4, transportMode = () => void 0, now = Date.now, budget = new WorkspaceUploadBudget(), memberRelayUpload = () => false) {
+  constructor(resolveRoot, ttlMs = 12e4, transportMode = () => void 0, now = Date.now, budget = new WorkspaceUploadBudget()) {
     this.resolveRoot = resolveRoot;
     this.ttlMs = ttlMs;
     this.transportMode = transportMode;
     this.now = now;
     this.budget = budget;
-    this.memberRelayUpload = memberRelayUpload;
     this.timer = setInterval(() => {
       void this.serialize(() => this.expire()).catch(() => void 0);
     }, Math.min(ttlMs, 3e4));
@@ -120769,7 +120764,7 @@ var WorkspaceUploadHost = class {
   }
   async begin(input4) {
     const p = openParams.parse(input4);
-    if (p.totalBytes > workspaceUploadMaxBytes(this.transportMode(), this.memberRelayUpload())) throw failure3("UPLOAD_LIMIT");
+    if (p.totalBytes > workspaceUploadMaxBytes(this.transportMode())) throw failure3("UPLOAD_LIMIT");
     if (!validName(p.name)) throw failure3("UPLOAD_INVALID_NAME");
     if (this.uploads.has(p.uploadId) || this.completed.has(p.uploadId)) throw failure3("UPLOAD_ID_IN_USE");
     if (this.uploads.size >= 2) throw failure3("UPLOAD_LIMIT");
@@ -120898,7 +120893,7 @@ var WorkspaceUploadHost = class {
     return this.now() - upload.authorityCheckedAt >= WORKSPACE_UPLOAD_AUTHORITY_TTL_MS || upload.received - upload.authorityBytes >= WORKSPACE_UPLOAD_AUTHORITY_BYTES;
   }
   async validateRoot(upload, recheckAuthority = true) {
-    if (upload.totalBytes > workspaceUploadMaxBytes(this.transportMode(), this.memberRelayUpload())) throw failure3("UPLOAD_LIMIT");
+    if (upload.totalBytes > workspaceUploadMaxBytes(this.transportMode())) throw failure3("UPLOAD_LIMIT");
     if (recheckAuthority) {
       const current = await this.sessionRoot(upload.sessionId);
       this.assertLive();
@@ -121016,7 +121011,7 @@ var ConnectionController = class {
     }
     await Promise.all(replaced.map((connection2) => this.disconnect(connection2, "CONNECTION_REPLACED")));
     const router = this.createRouter(
-      { connectionId, peerDeviceId: channel.peerDeviceId, peerIdentityKey: channel.peerIdentityKey, memberRelayUpload: () => channel.memberRelayUpload === true, transportMode: () => channel.mode, enableLargeSecureMessages: channel.enableLargeSecureMessages?.bind(channel), maxSecureMessageBytes: () => channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES, sameLinkIpv6Endpoints: channel.sameLinkIpv6Endpoints?.bind(channel), lanWebAddress: channel.lanWebAddress?.bind(channel), createTransportUpgradeHost: channel.createTransportUpgradeHost?.bind(channel) },
+      { connectionId, peerDeviceId: channel.peerDeviceId, peerIdentityKey: channel.peerIdentityKey, transportMode: () => channel.mode, enableLargeSecureMessages: channel.enableLargeSecureMessages?.bind(channel), maxSecureMessageBytes: () => channel.maxSecureMessageBytes ?? MAX_SECURE_MESSAGE_BYTES, sameLinkIpv6Endpoints: channel.sameLinkIpv6Endpoints?.bind(channel), lanWebAddress: channel.lanWebAddress?.bind(channel), createTransportUpgradeHost: channel.createTransportUpgradeHost?.bind(channel) },
       (message) => this.sendTo(connectionId, channel, message)
     );
     const connection = {
@@ -122596,7 +122591,6 @@ var HostServerConnection = class {
       prologue: createNoisePrologue(payload.connectionId, this.identity.deviceId, peer.deviceId)
     });
     const tunnel = {
-      memberUploadExpiresAt: payload.memberUploadExpiresAt,
       recoveryTicket: this.negotiatedCapabilities.includes(WEBRTC_RESUME_CAPABILITY) ? payload.recoveryTicket : void 0,
       relayRecoveryTicket: this.negotiatedCapabilities.includes(RELAY_RESUME_CAPABILITY) ? payload.relayRecoveryTicket : void 0,
       connectionId: payload.connectionId,
@@ -123358,9 +123352,6 @@ var ServerNoiseChannel = class {
     };
     this.peerDeviceId = tunnel.peer.deviceId;
     this.peerIdentityKey = tunnel.peer.publicKey;
-  }
-  get memberRelayUpload() {
-    return (this.tunnel.memberUploadExpiresAt ?? 0) > Date.now();
   }
   sends = new SerialSend(() => 2 * this.outgoing.maxMessageBytes);
   security;
@@ -124702,7 +124693,7 @@ var HarnessRemoteBridge = class {
   lifetime = new AbortController();
   workspaceDownloads = new WorkspaceDownloadPeer(
     (endpoint, args) => this.call({ endpoint: `workspaceFiles/${endpoint}`, payload: { args } }, true),
-    () => workspaceUploadMaxBytes(this.workspaceReadTransport?.mode?.(), this.workspaceReadTransport?.member?.())
+    () => workspaceUploadMaxBytes(this.workspaceReadTransport?.mode?.())
   );
   streams = /* @__PURE__ */ new Map();
   transfers = new PeerTransferStore({
@@ -125023,8 +125014,7 @@ var HarnessRemoteBridge = class {
   }
   assertCompleteWorkspaceReadSize(bytes) {
     const mode2 = this.workspaceReadTransport?.mode?.();
-    const member = this.workspaceReadTransport?.member?.();
-    const limit = Math.min(MAX_COMPLETE_WORKSPACE_READ_BYTES, workspaceUploadMaxBytes(mode2, member));
+    const limit = Math.min(MAX_COMPLETE_WORKSPACE_READ_BYTES, workspaceUploadMaxBytes(mode2));
     if (bytes > limit) {
       throw workspaceFileFailure("WORKSPACE_TOO_LARGE", "The requested workspace file is too large.", "too-large");
     }
@@ -126577,7 +126567,7 @@ var HostPluginRuntime = class {
         this.attention.createHarnessBridgeObserver(),
         this.sessionListCache,
         this.turnDiff,
-        { mode: context.transportMode, member: context.memberRelayUpload },
+        { mode: context.transportMode },
         fullAccessPresetEnabled,
         this.readArchivedSessionIds
       ) : void 0;
@@ -126601,7 +126591,7 @@ var HostPluginRuntime = class {
         (threadId) => this.codex.resolveThreadWorkspace(context.connectionId, threadId),
         (sessionId, signal) => this.acp.resolveUploadWorkspace(context.connectionId, sessionId, signal),
         lookupHarnessSessionRoot
-      ), void 0, context.transportMode, Date.now, this.uploadBudget, context.memberRelayUpload);
+      ), void 0, context.transportMode, Date.now, this.uploadBudget);
       const workspaceGit = new WorkspaceGitHost(resolveSessionWorkspaceRoot(
         peerGateway,
         () => harnessSessionGeneration(this.harnessVersion) === "v3",
@@ -126621,7 +126611,7 @@ var HostPluginRuntime = class {
         this.logger,
         void 0,
         harnessRemote,
-        () => this.transportCapabilities(peerGateway, context.memberRelayUpload?.()),
+        () => this.transportCapabilities(peerGateway),
         codex,
         cursor3,
         // Handles and their lifetime belong to this connection; only policy is shared.
@@ -127057,9 +127047,8 @@ var HostPluginRuntime = class {
     }
     return capabilities;
   }
-  async transportCapabilities(gateway, memberRelayUpload = false) {
+  async transportCapabilities(gateway) {
     const capabilities = this.hostCapabilities();
-    if (memberRelayUpload) capabilities.push(MEMBER_RELAY_UPLOAD_CAPABILITY);
     if (gateway?.supportsCarrier !== true) return capabilities;
     let result;
     try {

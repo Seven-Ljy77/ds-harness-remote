@@ -94,8 +94,8 @@ export function WorkspaceFilesPanel({
         copyToCacheDirectory: true,
       })
       if (controller.signal.aborted || picked.canceled || !picked.assets || picked.assets.length === 0) return
-      const { mode: transportMode, memberRelayUpload } = useAppStore.getState().connection.stats
-      const maxUploadBytes = workspaceUploadMaxBytes(transportMode, memberRelayUpload)
+      const { mode: transportMode } = useAppStore.getState().connection.stats
+      const maxUploadBytes = workspaceUploadMaxBytes(transportMode)
       const direct = isDirectTransportMode(transportMode)
       const files: StagedFile[] = []
       for (const asset of picked.assets) {

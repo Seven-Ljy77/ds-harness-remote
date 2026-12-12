@@ -46,7 +46,7 @@ import {
 } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppStore } from '../state/store'
-import { selectCustomAcpBackends, selectKnownMember } from '../state/store-state'
+import { selectCustomAcpBackends } from '../state/store-state'
 import { dispatchSessionCatalogCommand } from '../state/session-catalog-commands'
 import type { AgentBackend, RemoteSession, WorkspaceView } from '../types'
 import { strings } from '../locales/i18n'
@@ -88,7 +88,7 @@ import {
 import { clampDrawerTranslate, shouldConfirmSwipeLeftClose, shouldStartSwipeLeftToClose } from '../lib/gesture-swipe-rules'
 import { createStoreGate, shouldAllowDrawerClose, useStoreGateSelector, type StoreGate } from '../lib/gated-store'
 import { buildTreeSections, applyManualOrder, reorderSessionIds } from '../lib/workspace-tree'
-import { HomeActionsMenu, openMembershipPlan } from './setup-screens'
+import { HomeActionsMenu } from './setup-screens'
 import { createModalActionQueue } from './chat/modal-action-queue'
 import { usePickerListMaxHeight } from './chat/modal'
 import { SessionContextMenuModal } from './session-context-menu-modal'
@@ -565,7 +565,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
 }: HostSessionsDrawerBodyProps) {
   const language = useStoreGateSelector(useAppStore, state => state.language, gate)
   const deviceId = useStoreGateSelector(useAppStore, state => state.selectedDevice?.deviceId, gate)
-  const membershipLinkHidden = useStoreGateSelector(useAppStore, state => !!state.membershipLinkHiddenUntil || selectKnownMember(state), gate)
   const deviceName = useStoreGateSelector(useAppStore, state => state.selectedDevice?.name, gate)
   const platform = useStoreGateSelector(useAppStore, state => state.selectedDevice?.platform, gate)
   const connectionPhase = useStoreGateSelector(useAppStore, state => state.connection.phase, gate)
@@ -1786,27 +1785,6 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
       ? strings.status.waiting
       : strings.status.offline
   const FooterHostIcon = platform === 'win32' ? Monitor : platform === 'linux' ? Server : Laptop
-  const membershipActions = (
-    <View style={styles.membershipChip}>
-      <Pressable
-        accessibilityRole="link"
-        hitSlop={{ top: 4, bottom: 8, left: 6 }}
-        onPress={() => void openMembershipPlan()}
-        style={({ pressed }) => [styles.membershipLink, pressed && styles.pressedFade]}
-      >
-        <Text numberOfLines={1} style={styles.membershipText}>{strings.settings.membership.plan}</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={strings.settings.membership.hideLink}
-        hitSlop={{ top: 4, bottom: 8, right: 6 }}
-        onPress={() => void useAppStore.getState().hideMembershipLink().catch(() => setGroupStorageError(strings.comfort.cacheSaveFailed))}
-        style={({ pressed }) => [styles.dismissMembership, pressed && styles.pressedFade]}
-      >
-        <X size={11} color={colors.muted} strokeWidth={2} />
-      </Pressable>
-    </View>
-  )
   const inboxPill = (connected || hasTrustedHost) && onOpenAttentionInbox !== undefined && (
     <AttentionInboxPill
       onPress={() => {
@@ -1887,9 +1865,8 @@ const HostSessionsDrawerBody = memo(function HostSessionsDrawerBody({
           if (nextHeight > 0) setBrandHeaderHeight(prev => (prev === nextHeight ? prev : nextHeight))
         }}
       >
-        <View style={[styles.brandTitleSlot, !membershipLinkHidden && styles.brandTitleSlotStacked]}>
-          <Text style={[styles.brandTitle, !membershipLinkHidden && styles.brandTitleCompact]} numberOfLines={1}>{brandName}</Text>
-          {!membershipLinkHidden && membershipActions}
+        <View style={styles.brandTitleSlot}>
+          <Text style={styles.brandTitle} numberOfLines={1}>{brandName}</Text>
         </View>
         <View style={styles.brandActions}>
           {!inline && onOpenSettings !== undefined && (
@@ -2895,46 +2872,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     brandActions: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
     brandTitleSlot: { flex: 1, minWidth: 0, minHeight: 40, alignItems: 'flex-start', justifyContent: 'center' },
-    brandTitleSlotStacked: { minHeight: 40, justifyContent: 'center', gap: 2 },
     brandTitle: { ...type.heading, fontSize: 20, lineHeight: 25, fontWeight: '700', letterSpacing: -0.2, color: colors.ink, textAlign: 'left' },
-    brandTitleCompact: { fontSize: 16, lineHeight: 19 },
-    // Reuses the drawer's existing pill chip styling (`platformChip`) sized so
-    // title (19) + gap (2) + pill (19) matches the 40dp side header controls at 1x font scale.
-    membershipChip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      maxWidth: '100%',
-      minHeight: 19,
-      borderRadius: radius.pill,
-      backgroundColor: colors.surfaceStrong,
-      overflow: 'hidden',
-    },
-    membershipLink: {
-      flexShrink: 1,
-      minWidth: 0,
-      alignSelf: 'stretch',
-      justifyContent: 'center',
-      paddingVertical: 2,
-      paddingLeft: 8,
-      paddingRight: 3,
-    },
-    dismissMembership: {
-      alignSelf: 'stretch',
-      paddingVertical: 2,
-      paddingLeft: 2,
-      paddingRight: 7,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    membershipText: {
-      ...type.caption,
-      fontSize: 11,
-      lineHeight: 14,
-      fontWeight: '600',
-      color: colors.muted,
-      flexShrink: 1,
-      minWidth: 0,
-    },
     drawerErrorBanner: { marginHorizontal: spacing.md, marginBottom: spacing.xs },
     iconBtn: { width: 34, height: 34, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
     favoritesWrap: {

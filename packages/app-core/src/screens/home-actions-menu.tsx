@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { ActivityIndicator, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Clock, Download, Info, Laptop, Puzzle, RotateCcw, Settings, ShieldCheck, SlidersHorizontal, type LucideIcon } from 'lucide-react-native'
+import { Clock, Download, Info, Laptop, Puzzle, RotateCcw, Settings, SlidersHorizontal, type LucideIcon } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useUpdateCheck } from '../services/app-update'
-import { openMembershipPlan } from '../services/membership'
 import { useAppStore } from '../state/store'
 import { easingCurve, resolveMotion } from '../ui/motion'
 import { resolveTopInset, useResponsiveLayout } from '../ui/responsive'
@@ -117,10 +116,6 @@ export function HomeActionsMenu({ visible, anchor, onClose, onSettings, onAbout,
             <HomeMenuRow icon={SlidersHorizontal} label={zhCN.remoteHosts.title} onPress={onRemoteHosts} />
           )}
           {onSwitchServer !== undefined && <HomeMenuRow icon={RotateCcw} label={zhCN.setup.switchServer} onPress={onSwitchServer} />}
-          <HomeMenuRow icon={ShieldCheck} label={zhCN.settings.membership.plan} onPress={() => {
-            onClose()
-            void openMembershipPlan()
-          }} />
           {onSettings !== undefined && (
             <HomeMenuRow icon={Settings} label={zhCN.settings.title} onPress={onSettings} />
           )}

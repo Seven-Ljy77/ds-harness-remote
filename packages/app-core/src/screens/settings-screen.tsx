@@ -12,8 +12,7 @@ import { useUpdateCheck } from '../services/app-update'
 import { browsePreference, useBrowseMemory } from '../services/browse-memory'
 import { connectionLogEntries, subscribeConnectionLog } from '../services/connection-log'
 import { foregroundService } from '../services/foreground-service'
-import { openMembershipPlan, openSettingsUrl } from '../services/membership'
-import type { AccountMembership } from '../services/api'
+import { openSettingsUrl } from '../services/membership'
 import type { BusySendMode, QuickPromptActionMode } from '../services/storage'
 import { useAppStore } from '../state/store'
 import { transportPreferenceOptions, type DefaultPermissionPreset, type DeviceIdentity, type LoginMethod } from '../types'
@@ -37,35 +36,6 @@ function copySettingsValue(value: string, onCopied?: () => void) {
     onCopied,
     () => Alert.alert(zhCN.settings.identityCopyFailed),
   )
-}
-
-function AccountMembershipRows({ active, baseUrl, identity }: { active: boolean; baseUrl: string; identity: DeviceIdentity }) {
-  const language = useAppStore(state => state.language)
-  const [membership, setMembership] = useState<AccountMembership | null>()
-  useEffect(() => {
-    if (!active) return
-    let current = true
-    setMembership(undefined)
-    void useAppStore.getState().refreshAccountMembership()
-      .then(result => { if (current && result !== undefined) setMembership(result) })
-      .catch(() => { if (current) setMembership(null) })
-    return () => { current = false }
-  }, [active, baseUrl, identity])
-
-  const labels = zhCN.settings.membership
-  const value = membership === undefined ? labels.loading : membership === null ? zhCN.common.unavailable : labels[membership.status]
-  return <>
-    <GroupRow
-      icon={ShieldCheck}
-      label={labels.title}
-      value={value}
-      accessibilityLabel={`${labels.title} · ${value}`}
-      onPress={() => void openMembershipPlan()}
-    />
-    {membership?.expiresAt !== undefined && (
-      <GroupRow icon={Clock} label={labels.expiresAt} value={new Date(membership.expiresAt).toLocaleDateString(language)} />
-    )}
-  </>
 }
 
 type SettingsSection = 'general' | 'chat' | 'permissions' | 'connection' | 'logs' | 'account' | 'about'
@@ -562,9 +532,6 @@ export function SettingsScreen({
         accessory={account === undefined ? undefined : <Copy size={18} color={colors.muted} />}
         onPress={account === undefined ? undefined : () => copySettingsValue(account)}
       />
-      {account !== undefined && config !== undefined && identity !== undefined && (
-        <AccountMembershipRows key={JSON.stringify([config.baseUrl, account, identity.deviceId])} active={active} baseUrl={config.baseUrl} identity={identity} />
-      )}
       <GroupRow icon={KeyRound} label={zhCN.settings.loginMethod} value={loginMethodLabel(config?.loginMethod)} />
       <GroupRow icon={Cable} label={zhCN.settings.protocol} value="DSH Remote v1" />
     </GroupCard>
@@ -678,7 +645,6 @@ export function SettingsScreen({
               </Screen>
             </BlurHeaderFrame>
           )}
-          {/* Keep the membership request mounted when switching settings sections. */}
           <View style={section === 'account' ? styles.flex : styles.settingsHidden}>
             <BlurHeaderFrame inset header={<TopBar title={sections.account.label} />}>
               <Screen>

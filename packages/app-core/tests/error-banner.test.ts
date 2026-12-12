@@ -277,8 +277,6 @@ const mocks = vi.hoisted(() => {
     refreshing: false,
     busyAction: undefined,
     error: undefined,
-    membershipLinkHiddenUntil: 0,
-    memberShortcutScopes: [],
     account: 'alice',
     clearError: vi.fn(),
     refreshDevices: vi.fn(async () => undefined),
@@ -300,7 +298,7 @@ const mocks = vi.hoisted(() => {
 
   const storage = Object.fromEntries([
     'loadTrustedHosts', 'forgetHost', 'clearCodexPermissionPresets', 'clearDeviceCredentials',
-    'saveServerConfig', 'saveMemberShortcutScopes', 'clearLocalData', 'loadOrCreateIdentity', 'createDeviceIdentity',
+    'saveServerConfig', 'clearLocalData', 'loadOrCreateIdentity', 'createDeviceIdentity',
     'saveLanguagePreference', 'saveCompactHistory', 'saveThemePreference', 'saveChatAppearance', 'loadChatAppearance',
     'saveActivityDockMode', 'loadActivityDockMode', 'saveQuickPromptActionMode', 'loadQuickPromptActionMode',
     'saveBusySendMode', 'loadBusySendMode', 'saveStatusBarVisible', 'saveDefaultPermissionPreset',
@@ -579,7 +577,6 @@ vi.mock('../src/screens/attention-inbox-sheet', () => ({
 }))
 vi.mock('../src/screens/setup-screens', () => ({
   HomeActionsMenu: 'HomeActionsMenu',
-  openMembershipPlan: vi.fn(async () => undefined),
 }))
 vi.mock('../src/screens/session-context-menu-modal', () => ({
   SessionContextMenuModal: 'SessionContextMenuModal',

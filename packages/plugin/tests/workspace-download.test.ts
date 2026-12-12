@@ -14,10 +14,9 @@ describe('streamed workspace downloads', () => {
   it('bounds downloads and stops on quota loss or file replacement', async () => {
     await runScenarios([
       { name: 'ordinary Relay', limit: 20 * mib, size: 20 * mib + 1, rejectOpen: true },
-      { name: 'membership expires after first chunk', limit: 100 * mib, size: 100 * mib, reduced: 20 * mib },
       { name: 'direct LAN rejects one byte above 1 GiB', limit: workspaceUploadMaxBytes('LAN'), size: 1024 * mib + 1, rejectOpen: true },
       { name: 'direct P2P starts at exactly 1 GiB and stops if the file changes', limit: workspaceUploadMaxBytes('P2P'), size: 1024 * mib, changeFile: true },
-    ].map(({ name, limit, size, rejectOpen, reduced, changeFile }) => ({ name, run: async () => {
+    ].map(({ name, limit, size, rejectOpen, changeFile }) => ({ name, run: async () => {
       let currentLimit = limit
       let version = 'v1'
       const peer = new WorkspaceDownloadPeer(async (endpoint, args) => {
@@ -33,10 +32,9 @@ describe('streamed workspace downloads', () => {
       const { transferId } = await peer.open(file)
       const first = await peer.chunk({ transferId, index: 0 })
       expect(first.data.byteLength).toBe(HARNESS_API_TRANSFER_CHUNK_BYTES)
-      if (reduced) currentLimit = reduced
       if (changeFile) version = 'v2'
       await expect(peer.chunk({ transferId, index: 1 })).rejects.toMatchObject({
-        code: reduced ? 'WORKSPACE_TOO_LARGE' : 'WORKSPACE_CHANGED',
+        code: 'WORKSPACE_CHANGED',
       })
       await expect(peer.chunk({ transferId, index: 1 })).rejects.toMatchObject({ code: 'TRANSFER_NOT_FOUND' })
     } })))

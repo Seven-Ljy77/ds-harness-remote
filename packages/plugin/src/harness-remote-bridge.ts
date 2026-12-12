@@ -375,7 +375,7 @@ export class HarnessRemoteBridge {
   private readonly lifetime = new AbortController()
   readonly workspaceDownloads = new WorkspaceDownloadPeer(
     (endpoint, args) => this.call({ endpoint: `workspaceFiles/${endpoint}`, payload: { args } }, true),
-    () => workspaceUploadMaxBytes(this.workspaceReadTransport?.mode?.(), this.workspaceReadTransport?.member?.()),
+    () => workspaceUploadMaxBytes(this.workspaceReadTransport?.mode?.()),
   )
   private readonly streams = new Map<string, ActiveRemoteStream>()
   private readonly transfers = new PeerTransferStore({
@@ -405,7 +405,7 @@ export class HarnessRemoteBridge {
     private readonly forwardedEventsObserver?: HarnessForwardedEventsObserver,
     private readonly sessionListCache?: HostSessionListCache,
     private readonly turnDiff?: TurnDiffLifecycleObserver,
-    private readonly workspaceReadTransport?: { mode?: () => string | undefined; member?: () => boolean },
+    private readonly workspaceReadTransport?: { mode?: () => string | undefined },
     private readonly fullAccessPresetEnabled?: () => boolean,
     private readonly readArchivedSessionIds?: ReadArchivedSessionIds,
   ) {
@@ -764,8 +764,7 @@ export class HarnessRemoteBridge {
 
   private assertCompleteWorkspaceReadSize(bytes: number): void {
     const mode = this.workspaceReadTransport?.mode?.()
-    const member = this.workspaceReadTransport?.member?.()
-    const limit = Math.min(MAX_COMPLETE_WORKSPACE_READ_BYTES, workspaceUploadMaxBytes(mode, member))
+    const limit = Math.min(MAX_COMPLETE_WORKSPACE_READ_BYTES, workspaceUploadMaxBytes(mode))
     if (bytes > limit) {
       throw workspaceFileFailure('WORKSPACE_TOO_LARGE', 'The requested workspace file is too large.', 'too-large')
     }
