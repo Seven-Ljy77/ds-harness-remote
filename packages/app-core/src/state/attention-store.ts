@@ -1,18 +1,11 @@
 import { create } from 'zustand'
 import {
-  MAX_ATTENTION_COUNT,
-  MAX_ATTENTION_ITEMS,
-  MAX_ATTENTION_SUMMARY_CHARS,
-  MAX_ATTENTION_TITLE_CHARS,
   attentionTokenSchema,
-  compareAttentionItems,
-  type AttentionBackend,
   type AttentionDigest,
+  type AttentionFollowEvent,
   type AttentionItem,
   type AttentionStatus,
   type AttentionTarget,
-  type AttentionUrgency,
-  type AttentionUrgentKind,
 } from '@dsh-remote/protocol'
 import {
   applyAttentionFollowEvent,
@@ -20,80 +13,39 @@ import {
   type AttentionFollowSubscription,
   type RemoteAttentionClient,
 } from '@dsh-remote/client-core'
-import { harnessDisplayName, parseHandoffPreview, sanitizeHandoffDisplayTitle, type SessionHandoffOrigin } from '../lib/handoff-preview'
-import { isAcpManagedBackend } from '../lib/workspace-key'
-import { strings } from '../locales/i18n'
-import { resolveSessionDisplayTitle } from '../screens/session-title'
-import type { ChatItem, RemoteDevice, RemoteSession, WorkspaceView } from '../types'
+import { deriveLegacyAttentionItems, type LegacyAttentionSources } from './attention-legacy'
+import {
+  deriveAttentionDigest,
+  resolveHostAttentionOverview,
+  selectAttentionCounts,
+  selectAttentionGroups,
+  selectCrossHostAttentionCounts,
+  totalAttentionDigestCount,
+  type AttentionCounts,
+  type AttentionGroups,
+  type CrossHostAttentionCounts,
+  type HostAttentionFreshness,
+  type HostAttentionOverview,
+  type HostAttentionSnapshot,
+} from './attention-selectors'
+import { normalizeAttentionTitle, sanitizeAttentionItems } from './attention-text'
 
-export interface AttentionGroups {
-  /** `waiting_question`, `waiting_approval`, `failed_unread` */
-  attention: AttentionItem[]
-  /** `completed_unread` */
-  finished: AttentionItem[]
-  /** `running` */
-  running: AttentionItem[]
-}
-
-export interface AttentionCounts {
-  pendingApprovals: number
-  pendingQuestions: number
-  runningSessions: number
-  completedUnread: number
-  failedUnread: number
-  totalUrgent: number
-  totalActive: number
-}
-
-export interface LegacyAttentionSources {
-  sessions?: readonly RemoteSession[]
-  sessionLifecycles?: Readonly<Record<string, { seq?: number; running?: boolean; turn?: string; finished?: 'completed' | 'failed' }>>
-  messages?: Readonly<Record<string, readonly ChatItem[]>>
-  workspaces?: readonly WorkspaceView[]
-  ackedIds?: ReadonlySet<string> | readonly string[]
-  /** Optional locally observed `completed_unread` session IDs from running -> idle transitions. */
-  completedSessionIds?: ReadonlySet<string>
-  handoffOrigins?: Readonly<Record<string, SessionHandoffOrigin>>
-  now?: number
-}
-
-export interface HostAttentionSnapshot {
-  hostId: string
-  items: AttentionItem[]
-  digest: AttentionDigest | null
-  revision: number
-  supported: boolean
-  syncedAt: number
-}
-
-export type HostAttentionFreshness =
-  | 'live'
-  | 'digest-match'
-  | 'digest-stale'
-  | 'digest-cleared'
-  | 'digest-only'
-  | 'offline-cache'
-  | 'none'
-
-export interface HostAttentionOverview {
-  deviceId: string
-  isConnectedHost: boolean
-  pendingApprovals: number
-  pendingQuestions: number
-  runningSessions: number
-  completedUnread: number
-  failedUnread: number
-  totalUrgent: number
-  totalActive: number
-  hasFailedSignal: boolean
-  freshness: HostAttentionFreshness
-  syncedAt?: number
-  items: readonly AttentionItem[]
-}
-
-export interface CrossHostAttentionCounts extends AttentionCounts {
-  otherHostsUrgent: number
-  otherHostsActive: number
+export {
+  deriveAttentionDigest,
+  deriveLegacyAttentionItems,
+  normalizeAttentionTitle,
+  resolveHostAttentionOverview,
+  selectAttentionCounts,
+  selectAttentionGroups,
+  selectCrossHostAttentionCounts,
+  totalAttentionDigestCount,
+  type AttentionCounts,
+  type AttentionGroups,
+  type CrossHostAttentionCounts,
+  type HostAttentionFreshness,
+  type HostAttentionOverview,
+  type HostAttentionSnapshot,
+  type LegacyAttentionSources,
 }
 
 export interface AttachAttentionConnectionParams {
@@ -131,6 +83,12 @@ export interface AttentionStoreState {
   reset: () => void
 }
 
+type AttentionStoreSetter = (
+  partial:
+    | Partial<AttentionStoreState>
+    | ((state: AttentionStoreState) => AttentionStoreState | Partial<AttentionStoreState>),
+) => void
+
 const PROBE_FOLLOW_TIMEOUT_MS = 5_000
 const MAX_CACHED_HOSTS = 16
 const UNREAD_STATUSES: ReadonlySet<AttentionStatus> = new Set(['completed_unread', 'failed_unread'])
@@ -141,562 +99,23 @@ let activeSubscription: AttentionFollowSubscription | undefined
 let activeAbort: AbortController | undefined
 let activeAttachPromise: Promise<void> | undefined
 
-/** A raw session id is never a title: fall back to the local default label. */
-function attentionFallbackTitle(): string {
-  return strings.comfort.liveTaskDefaultTitle
-}
-
-function matchesBareId(trimmed: string, id: string): boolean {
-  return trimmed === id || (id.length > MAX_ATTENTION_TITLE_CHARS && trimmed === id.slice(0, MAX_ATTENTION_TITLE_CHARS))
-}
-
-function isBareSessionId(title: string | undefined, sessionId: string): boolean {
-  if (title === undefined) return false
-  const trimmed = title.trim()
-  const id = sessionId.trim()
-  if (trimmed.length === 0 || id.length === 0) return false
-  if (matchesBareId(trimmed, id)) return true
-  const colonIndex = id.indexOf(':')
-  if (colonIndex <= 0) return false
-  const afterFirst = id.slice(colonIndex + 1)
-  if (afterFirst.length > 0 && matchesBareId(trimmed, afterFirst)) return true
-  if (id.startsWith('acp:')) {
-    const secondColon = afterFirst.indexOf(':')
-    if (secondColon > 0) {
-      const nativeId = afterFirst.slice(secondColon + 1)
-      if (nativeId.length > 0 && matchesBareId(trimmed, nativeId)) return true
-    }
-  }
-  return false
-}
-
-/** Normalizes any AttentionItem title: rejects bare session ids, sanitizes handoff markers, and caps length. */
-export function normalizeAttentionTitle(
-  item: Pick<AttentionItem, 'backend' | 'mode' | 'sessionId' | 'sessionTitle'>,
-): string {
-  const raw = item.sessionTitle.trim()
-  if (raw.length === 0 || isBareSessionId(raw, item.sessionId)) {
-    return attentionFallbackTitle().slice(0, MAX_ATTENTION_TITLE_CHARS)
-  }
-  const preview = parseHandoffPreview(raw)
-  const fallback = preview?.sourceBackend && preview?.targetBackend
-    ? `${harnessDisplayName(preview.sourceBackend)} → ${harnessDisplayName(preview.targetBackend)}`
-    : strings.handoff.title
-  return (sanitizeHandoffDisplayTitle(raw, fallback) ?? raw).slice(0, MAX_ATTENTION_TITLE_CHARS)
-}
-
-function sanitizeAttentionItem(item: AttentionItem): AttentionItem {
-  const nextTitle = normalizeAttentionTitle(item)
-  return nextTitle === item.sessionTitle ? item : { ...item, sessionTitle: nextTitle }
-}
-
-function sanitizeAttentionItems(items: readonly AttentionItem[]): AttentionItem[] {
-  let changed = false
-  const next = items.map(item => {
-    const clean = sanitizeAttentionItem(item)
-    if (clean !== item) changed = true
-    return clean
-  })
-  return changed ? next : (items as AttentionItem[])
-}
-
-function capCount(value: number): number {
-  return Math.max(0, Math.min(MAX_ATTENTION_COUNT, Math.floor(value)))
-}
-
-function trimSnippet(value: unknown, maxChars: number): string | undefined {
-  if (typeof value !== 'string') return undefined
-  const collapsed = value
-    .replace(/```[\s\S]*?```/gu, ' ')
-    .replace(/^\s{0,3}#{1,6}\s+/gmu, '')
-    .replace(/[`*_>#|]+/gu, ' ')
-    .replace(/\s+/gu, ' ')
-    .trim()
-  if (collapsed.length === 0) return undefined
-  return collapsed.slice(0, maxChars)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function mapSessionBackend(backend?: string): { backend: AttentionBackend; acpAdapter?: string } {
-  const normalized = (backend ?? 'harness').trim().toLowerCase()
-  if (normalized === 'codex') return { backend: 'codex' }
-  if (normalized === 'harness' || normalized === '') return { backend: 'harness' }
-  if (isAcpManagedBackend(normalized)) {
-    return { backend: 'acp', acpAdapter: normalized }
-  }
-  return { backend: 'acp', acpAdapter: normalized }
-}
-
-function isPendingChatApproval(
-  session: RemoteSession,
-  item: ChatItem,
-): item is Extract<ChatItem, { kind: 'approval' }> {
-  if (item.kind !== 'approval' || item.outcome !== undefined) return false
-  return session.backend === 'codex'
-    || isAcpManagedBackend(session.backend)
-    || item.frameRpcId !== undefined
-}
-
-function isPendingChatQuestion(
-  item: ChatItem,
-): item is Extract<ChatItem, { kind: 'question' }> {
-  return item.kind === 'question' && item.outcome === undefined && item.questionState !== 'continued'
-}
-
-function latestAssistantSnippet(items: readonly ChatItem[]): string | undefined {
-  for (let index = items.length - 1; index >= 0; index -= 1) {
-    const item = items[index]
-    if (item?.kind === 'message' && item.role === 'assistant') {
-      const snippet = trimSnippet(item.text, MAX_ATTENTION_SUMMARY_CHARS)
-      if (snippet !== undefined) return snippet
-    }
-  }
-  return undefined
-}
-
-/**
- * Splits items into the three exclusive Attention Inbox buckets while preserving
- * deterministic `compareAttentionItems` priority ordering within each bucket.
- */
-export function selectAttentionGroups(items: readonly AttentionItem[]): AttentionGroups {
-  const sorted = [...items].sort(compareAttentionItems)
-  const attention: AttentionItem[] = []
-  const finished: AttentionItem[] = []
-  const running: AttentionItem[] = []
-  for (const item of sorted) {
-    if (
-      item.status === 'waiting_question'
-      || item.status === 'waiting_approval'
-      || item.status === 'failed_unread'
-    ) {
-      attention.push(item)
-    } else if (item.status === 'completed_unread') {
-      finished.push(item)
-    } else if (item.status === 'running') {
-      running.push(item)
-    }
-  }
-  return { attention, finished, running }
-}
-
-/** Computes aggregate counts used by header pills, badges, and live surfaces. */
-export function selectAttentionCounts(items: readonly AttentionItem[]): AttentionCounts {
-  let pendingApprovals = 0
-  let pendingQuestions = 0
-  let runningSessions = 0
-  let completedUnread = 0
-  let failedUnread = 0
-  for (const item of items) {
-    switch (item.status) {
-      case 'waiting_approval':
-        pendingApprovals += 1
-        break
-      case 'waiting_question':
-        pendingQuestions += 1
-        break
-      case 'running':
-        runningSessions += 1
-        break
-      case 'completed_unread':
-        completedUnread += 1
-        break
-      case 'failed_unread':
-        failedUnread += 1
-        break
-    }
-  }
-  const totalUrgent = pendingApprovals + pendingQuestions
-  return {
-    pendingApprovals,
-    pendingQuestions,
-    runningSessions,
-    completedUnread,
-    failedUnread,
-    totalUrgent,
-    totalActive: items.length,
-  }
-}
-
-/** Total non-negative count reported by a blind Server AttentionDigest. */
-export function totalAttentionDigestCount(digest?: AttentionDigest | null): number {
-  if (digest === undefined || digest === null) return 0
-  return Math.max(0, digest.pendingApprovals)
-    + Math.max(0, digest.pendingQuestions)
-    + Math.max(0, digest.runningSessions)
-    + Math.max(0, digest.completedUnread)
-}
-
-/**
- * Resolves display counts, freshness, and previewable E2EE items (live or
- * cached) for a given Host inside the multi-host Attention Inbox.
- */
-export function resolveHostAttentionOverview(params: {
-  device: Pick<RemoteDevice, 'deviceId' | 'online' | 'trusted' | 'attentionDigest'>
-  connectedHostId?: string
-  activeItems: readonly AttentionItem[]
-  cachedSnapshot?: HostAttentionSnapshot
-}): HostAttentionOverview {
-  const { device, connectedHostId, activeItems, cachedSnapshot } = params
-  const isConnectedHost = connectedHostId === device.deviceId
-  if (isConnectedHost) {
-    const counts = selectAttentionCounts(activeItems)
-    return {
-      deviceId: device.deviceId,
-      isConnectedHost: true,
-      ...counts,
-      hasFailedSignal: counts.failedUnread > 0,
-      freshness: 'live',
-      syncedAt: cachedSnapshot?.syncedAt,
-      items: activeItems,
-    }
-  }
-
-  const cachedItems = cachedSnapshot?.items ?? []
-  const digest = device.online ? device.attentionDigest : undefined
-  if (device.online && digest !== undefined) {
-    const pendingApprovals = Math.max(0, digest.pendingApprovals)
-    const pendingQuestions = Math.max(0, digest.pendingQuestions)
-    const runningSessions = Math.max(0, digest.runningSessions)
-    const completedUnread = Math.max(0, digest.completedUnread)
-    const totalUrgent = pendingApprovals + pendingQuestions
-    const totalActive = totalAttentionDigestCount(digest)
-
-    let freshness: HostAttentionFreshness = 'digest-only'
-    let previewItems: readonly AttentionItem[] = []
-    if (totalActive === 0) {
-      freshness = 'digest-cleared'
-      previewItems = []
-    } else if (cachedItems.length > 0 && cachedSnapshot?.digest?.revision === digest.revision) {
-      freshness = 'digest-match'
-      previewItems = cachedItems
-    } else if (cachedItems.length > 0) {
-      freshness = 'digest-stale'
-      previewItems = cachedItems
-    }
-
-    return {
-      deviceId: device.deviceId,
-      isConnectedHost: false,
-      pendingApprovals,
-      pendingQuestions,
-      runningSessions,
-      completedUnread,
-      failedUnread: 0,
-      totalUrgent,
-      totalActive,
-      hasFailedSignal: digest.urgentKind === 'turn_failed',
-      freshness,
-      syncedAt: cachedSnapshot?.syncedAt,
-      items: previewItems,
-    }
-  }
-
-  if (cachedItems.length > 0) {
-    const cachedCounts = selectAttentionCounts(cachedItems)
-    return {
-      deviceId: device.deviceId,
-      isConnectedHost: false,
-      ...cachedCounts,
-      hasFailedSignal: cachedCounts.failedUnread > 0,
-      freshness: device.online ? 'digest-stale' : 'offline-cache',
-      syncedAt: cachedSnapshot?.syncedAt,
-      items: cachedItems,
-    }
-  }
-
-  return {
-    deviceId: device.deviceId,
-    isConnectedHost: false,
-    pendingApprovals: 0,
-    pendingQuestions: 0,
-    runningSessions: 0,
-    completedUnread: 0,
-    failedUnread: 0,
-    totalUrgent: 0,
-    totalActive: 0,
-    hasFailedSignal: false,
-    freshness: 'none',
-    syncedAt: cachedSnapshot?.syncedAt,
-    items: [],
-  }
-}
-
-/**
- * Aggregates connected-host live counts with other online trusted hosts'
- * blind `attentionDigest` counts (avoiding double-counting the connected host).
- */
-export function selectCrossHostAttentionCounts(params: {
-  devices: readonly Pick<RemoteDevice, 'deviceId' | 'online' | 'trusted' | 'attentionDigest'>[]
-  connectedHostId?: string
-  activeItems: readonly AttentionItem[]
-}): CrossHostAttentionCounts {
-  const base = selectAttentionCounts(params.activeItems)
-  let otherApprovals = 0
-  let otherQuestions = 0
-  let otherRunning = 0
-  let otherCompleted = 0
-
-  for (const device of params.devices) {
-    if (device.deviceId === params.connectedHostId || !device.trusted || !device.online) continue
-    const digest = device.attentionDigest
-    if (digest === undefined) continue
-    otherApprovals += Math.max(0, digest.pendingApprovals)
-    otherQuestions += Math.max(0, digest.pendingQuestions)
-    otherRunning += Math.max(0, digest.runningSessions)
-    otherCompleted += Math.max(0, digest.completedUnread)
-  }
-
-  const otherHostsUrgent = otherApprovals + otherQuestions
-  const otherHostsActive = otherHostsUrgent + otherRunning + otherCompleted
-  return {
-    pendingApprovals: base.pendingApprovals + otherApprovals,
-    pendingQuestions: base.pendingQuestions + otherQuestions,
-    runningSessions: base.runningSessions + otherRunning,
-    completedUnread: base.completedUnread + otherCompleted,
-    failedUnread: base.failedUnread,
-    totalUrgent: base.totalUrgent + otherHostsUrgent,
-    totalActive: base.totalActive + otherHostsActive,
-    otherHostsUrgent,
-    otherHostsActive,
-  }
-}
-
-/** Derives a zero-plaintext `AttentionDigest` from an item list (used for legacy fallback & local ack updates). */
-export function deriveAttentionDigest(
-  items: readonly AttentionItem[],
-  revision: number,
-  now = Date.now(),
-): AttentionDigest {
-  const counts = selectAttentionCounts(items)
-  let urgentKind: AttentionUrgentKind | null = null
-  let urgency: AttentionUrgency = 'silent'
-
-  if (counts.pendingApprovals > 0) {
-    urgentKind = 'approval_needed'
-    urgency = 'critical'
-  } else if (counts.pendingQuestions > 0) {
-    urgentKind = 'question_needed'
-    urgency = 'critical'
-  } else if (counts.failedUnread > 0) {
-    urgentKind = 'turn_failed'
-    urgency = 'normal'
-  } else if (counts.completedUnread > 0) {
-    urgentKind = 'turn_completed'
-    urgency = 'normal'
-  } else if (counts.runningSessions === 0) {
-    urgentKind = 'clear'
-    urgency = 'silent'
-  }
-
-  return {
-    revision: Math.max(0, Math.floor(revision)),
-    pendingApprovals: capCount(counts.pendingApprovals),
-    pendingQuestions: capCount(counts.pendingQuestions),
-    runningSessions: capCount(counts.runningSessions),
-    completedUnread: capCount(counts.completedUnread + counts.failedUnread),
-    urgentKind,
-    urgency,
-    updatedAt: Math.max(0, Math.floor(now)),
-  }
-}
-
-type LegacySessionLifecycle = NonNullable<LegacyAttentionSources['sessionLifecycles']>[string]
-
-interface ResolvedSessionAttentionStatus {
-  itemId: string
-  status: AttentionStatus
-  summary?: string
-}
-
-function resolveSessionAttentionStatus(params: {
-  session: RemoteSession
-  lifecycle?: LegacySessionLifecycle
-  sessionMessages: readonly ChatItem[]
-  acked: ReadonlySet<string>
-  completedSessionIds: ReadonlySet<string>
-}): ResolvedSessionAttentionStatus | undefined {
-  const { session, lifecycle, sessionMessages, acked, completedSessionIds } = params
-  let pendingQuestion: Extract<ChatItem, { kind: 'question' }> | undefined
-  let pendingApproval: Extract<ChatItem, { kind: 'approval' }> | undefined
-
-  for (const item of sessionMessages) {
-    if (pendingQuestion === undefined && isPendingChatQuestion(item)) {
-      pendingQuestion = item
-    }
-    if (pendingApproval === undefined && isPendingChatApproval(session, item)) {
-      pendingApproval = item
-    }
-    if (pendingQuestion !== undefined && pendingApproval !== undefined) break
-  }
-
-  if (pendingQuestion !== undefined) {
-    return {
-      itemId: `legacy:question:${session.sessionId}:${pendingQuestion.id}`,
-      status: 'waiting_question',
-      summary: trimSnippet(pendingQuestion.questions?.[0]?.question, MAX_ATTENTION_SUMMARY_CHARS),
-    }
-  }
-  if (pendingApproval !== undefined) {
-    return {
-      itemId: `legacy:approval:${session.sessionId}:${pendingApproval.id}`,
-      status: 'waiting_approval',
-      summary: trimSnippet(pendingApproval.reason ?? pendingApproval.toolName, MAX_ATTENTION_SUMMARY_CHARS),
-    }
-  }
-  if (Boolean(lifecycle?.running ?? session.running)) {
-    return {
-      itemId: `legacy:running:${session.sessionId}`,
-      status: 'running',
-      summary: latestAssistantSnippet(sessionMessages),
-    }
-  }
-  if (lifecycle?.finished === 'failed') {
-    const itemId = `legacy:failed:${session.sessionId}`
-    if (acked.has(itemId)) return undefined
-    return {
-      itemId,
-      status: 'failed_unread',
-      summary: latestAssistantSnippet(sessionMessages),
-    }
-  }
-  if (lifecycle?.finished === 'completed' || completedSessionIds.has(session.sessionId)) {
-    const itemId = `legacy:completed:${session.sessionId}`
-    if (acked.has(itemId)) return undefined
-    return {
-      itemId,
-      status: 'completed_unread',
-      summary: latestAssistantSnippet(sessionMessages),
-    }
-  }
-  return undefined
-}
-
-function deriveAgentSessionItem(params: {
-  session: RemoteSession
-  lifecycle?: LegacySessionLifecycle
-  sessionMessages: readonly ChatItem[]
-  workspace?: WorkspaceView
-  handoffOrigin?: SessionHandoffOrigin
-  acked: ReadonlySet<string>
-  completedSessionIds: ReadonlySet<string>
-  now: number
-}): AttentionItem | undefined {
-  const {
-    session,
-    lifecycle,
-    sessionMessages,
-    workspace,
-    handoffOrigin,
-    acked,
-    completedSessionIds,
-    now,
-  } = params
-  const mapped = mapSessionBackend(session.backend)
-
-  const resolvedStatus = resolveSessionAttentionStatus({
-    session,
-    lifecycle,
-    sessionMessages,
-    acked,
-    completedSessionIds,
-  })
-  if (resolvedStatus === undefined) return undefined
-
-  const resolvedTitle = resolveSessionDisplayTitle(session, handoffOrigin, sessionMessages)
-  const title = (
-    resolvedTitle !== undefined && resolvedTitle.trim().length > 0 && !isBareSessionId(resolvedTitle, session.sessionId)
-      ? resolvedTitle.trim()
-      : attentionFallbackTitle()
-  ).slice(0, MAX_ATTENTION_TITLE_CHARS)
-  const updatedAt = typeof session.updatedAt === 'number' && Number.isSafeInteger(session.updatedAt) && session.updatedAt > 0
-    ? session.updatedAt
-    : now
-
-  return {
-    id: resolvedStatus.itemId,
-    backend: mapped.backend,
-    ...(mapped.acpAdapter !== undefined ? { acpAdapter: mapped.acpAdapter } : {}),
-    mode: 'agent',
-    ...(workspace?.workspaceId ? { workspaceId: workspace.workspaceId } : {}),
-    ...(workspace?.title ? { workspaceLabel: workspace.title.slice(0, MAX_ATTENTION_TITLE_CHARS) } : {}),
-    sessionId: session.sessionId,
-    sessionTitle: title,
-    status: resolvedStatus.status,
-    ...(resolvedStatus.summary !== undefined ? { summary: resolvedStatus.summary } : {}),
-    updatedAt,
-  }
-}
-
-/**
- * Graceful legacy Host fallback: derives `AttentionItem[]` locally from `useAppStore`
- * sessions/messages/lifecycles when
- * connected to an older Host without `attention.inbox.v1`.
- */
-export function deriveLegacyAttentionItems(sources: LegacyAttentionSources): AttentionItem[] {
-  const now = sources.now ?? Date.now()
-  const acked = sources.ackedIds instanceof Set
-    ? sources.ackedIds
-    : new Set<string>(sources.ackedIds ?? [])
-  const completedSessionIds = sources.completedSessionIds ?? new Set<string>()
-  const sessions = sources.sessions ?? []
-  const lifecycles = sources.sessionLifecycles ?? {}
-  const messagesMap = sources.messages ?? {}
-  const workspaces = sources.workspaces ?? []
-
-  const workspaceBySession = new Map<string, WorkspaceView>()
-  for (const ws of workspaces) {
-    for (const sid of ws.sessionIds ?? []) {
-      workspaceBySession.set(sid, ws)
-    }
-  }
-
-  const itemsById = new Map<string, AttentionItem>()
-
-  // Harness / Codex / ACP sessions from useAppStore
-  for (const session of sessions) {
-    if (!session || typeof session.sessionId !== 'string' || session.sessionId.length === 0) continue
-
-    const item = deriveAgentSessionItem({
-      session,
-      lifecycle: lifecycles[session.sessionId],
-      sessionMessages: messagesMap[session.sessionId] ?? [],
-      workspace: workspaceBySession.get(session.sessionId),
-      handoffOrigin: sources.handoffOrigins?.[session.sessionId],
-      acked,
-      completedSessionIds,
-      now,
-    })
-    if (item !== undefined) {
-      itemsById.set(item.id, item)
-    }
-  }
-
-  const items = [...itemsById.values()].sort(compareAttentionItems)
-  return items.length > MAX_ATTENTION_ITEMS ? items.slice(0, MAX_ATTENTION_ITEMS) : items
+function itemEqual(left: AttentionItem, right: AttentionItem): boolean {
+  return left.id === right.id
+    && left.status === right.status
+    && left.sessionId === right.sessionId
+    && left.sessionTitle === right.sessionTitle
+    && left.summary === right.summary
+    && left.updatedAt === right.updatedAt
+    && left.detachedExpiresAt === right.detachedExpiresAt
+    && left.backend === right.backend
+    && left.acpAdapter === right.acpAdapter
+    && left.mode === right.mode
 }
 
 function itemsEqual(a: readonly AttentionItem[], b: readonly AttentionItem[]): boolean {
   if (a.length !== b.length) return false
   for (let i = 0; i < a.length; i += 1) {
-    const left = a[i]!
-    const right = b[i]!
-    if (
-      left.id !== right.id
-      || left.status !== right.status
-      || left.sessionId !== right.sessionId
-      || left.sessionTitle !== right.sessionTitle
-      || left.summary !== right.summary
-      || left.updatedAt !== right.updatedAt
-      || left.detachedExpiresAt !== right.detachedExpiresAt
-      || left.backend !== right.backend
-      || left.acpAdapter !== right.acpAdapter
-      || left.mode !== right.mode
-    ) {
-      return false
-    }
+    if (!itemEqual(a[i]!, b[i]!)) return false
   }
   return true
 }
@@ -723,6 +142,152 @@ function withHostCache(
   if (entries.length <= MAX_CACHED_HOSTS) return next
   entries.sort((a, b) => b[1].syncedAt - a[1].syncedAt)
   return Object.fromEntries(entries.slice(0, MAX_CACHED_HOSTS))
+}
+
+function applyLiveFollowEvent(
+  current: AttentionStoreState,
+  hostId: string,
+  generation: number,
+  event: AttentionFollowEvent,
+): AttentionStoreState | Partial<AttentionStoreState> {
+  if (current.connectionGeneration !== generation) return current
+  const next = applyAttentionFollowEvent(
+    {
+      revision: current.revision,
+      digest: current.digest,
+      items: current.items,
+    },
+    event,
+  )
+  const cleanItems = sanitizeAttentionItems(next.items)
+  return {
+    revision: next.revision,
+    digest: next.digest,
+    items: cleanItems,
+    supported: true,
+    loading: false,
+    cachedByHost: withHostCache(current.cachedByHost, {
+      hostId,
+      items: cleanItems,
+      digest: next.digest,
+      revision: next.revision,
+      supported: true,
+      syncedAt: Date.now(),
+    }),
+  }
+}
+
+function commitInitialSnapshot(
+  set: AttentionStoreSetter,
+  hostId: string,
+  generation: number,
+  subscription: AttentionFollowSubscription,
+): void {
+  const initialState = applyAttentionFollowEvent(createEmptyAttentionInboxState(), {
+    type: 'snapshot',
+    revision: subscription.initial.revision,
+    digest: subscription.initial.digest,
+    items: subscription.initial.items,
+  })
+  const cleanInitialItems = sanitizeAttentionItems(initialState.items)
+
+  set(current => ({
+    hostId,
+    connectionGeneration: generation,
+    revision: initialState.revision,
+    digest: initialState.digest,
+    items: cleanInitialItems,
+    supported: true,
+    loading: false,
+    cachedByHost: withHostCache(current.cachedByHost, {
+      hostId,
+      items: cleanInitialItems,
+      digest: initialState.digest,
+      revision: initialState.revision,
+      supported: true,
+      syncedAt: Date.now(),
+    }),
+  }))
+}
+
+async function runAttachFollowTask(params: {
+  hostId: string
+  generation: number
+  advertisedSupported: boolean
+  client: RemoteAttentionClient
+  abort: AbortController
+  set: AttentionStoreSetter
+}): Promise<void> {
+  const { hostId, generation, advertisedSupported, client, abort, set } = params
+  try {
+    const subscription = await client.follow(
+      {
+        onEvent: event => {
+          if (generation !== activeGeneration) return
+          set(current => applyLiveFollowEvent(current, hostId, generation, event))
+        },
+        onError: () => {
+          // Keep last validated snapshot; never throw into transport receive path.
+        },
+      },
+      {
+        signal: abort.signal,
+        ...(advertisedSupported ? {} : { timeoutMs: PROBE_FOLLOW_TIMEOUT_MS }),
+      },
+    )
+
+    if (generation !== activeGeneration || abort.signal.aborted) {
+      await subscription.stop().catch(() => undefined)
+      return
+    }
+
+    activeSubscription = subscription
+    commitInitialSnapshot(set, hostId, generation, subscription)
+  } catch {
+    if (generation !== activeGeneration) return
+    if (activeAbort === abort) activeAbort = undefined
+    set({
+      supported: false,
+      loading: false,
+    })
+  }
+}
+
+function buildOptimisticAckUpdate(
+  current: AttentionStoreState,
+  ids: readonly string[],
+  idSet: ReadonlySet<string>,
+): Partial<AttentionStoreState> {
+  const nextAcked = [...new Set([...current.localAckedIds, ...ids])]
+  const nextItems = current.items.filter(
+    item => !(idSet.has(item.id) && UNREAD_STATUSES.has(item.status)),
+  )
+  const nextRevision = current.revision
+  const nextDigest = current.digest === null
+    ? null
+    : {
+        ...deriveAttentionDigest(nextItems, nextRevision),
+        ...(current.digest.attentionToken !== undefined && nextItems.length > 0
+          ? { attentionToken: current.digest.attentionToken }
+          : {}),
+      }
+  return {
+    localAckedIds: nextAcked,
+    items: nextItems,
+    digest: nextDigest,
+    ...(current.hostId !== undefined
+      ? {
+          cachedByHost: withHostCache(current.cachedByHost, {
+            hostId: current.hostId,
+            items: nextItems,
+            digest: nextDigest,
+            revision: nextRevision,
+            supported: current.supported,
+            syncedAt: Date.now(),
+          }),
+        }
+      : {}),
+  }
 }
 
 export const useAttentionStore = create<AttentionStoreState>((set, get) => ({
@@ -774,90 +339,14 @@ export const useAttentionStore = create<AttentionStoreState>((set, get) => ({
     const abort = new AbortController()
     activeAbort = abort
 
-    const attachTask = (async () => {
-      try {
-        const subscription = await client.follow(
-          {
-            onEvent: event => {
-              if (generation !== activeGeneration) return
-              set(current => {
-                if (current.connectionGeneration !== generation) return current
-                const next = applyAttentionFollowEvent(
-                  {
-                    revision: current.revision,
-                    digest: current.digest,
-                    items: current.items,
-                  },
-                  event,
-                )
-                const cleanItems = sanitizeAttentionItems(next.items)
-                return {
-                  revision: next.revision,
-                  digest: next.digest,
-                  items: cleanItems,
-                  supported: true,
-                  loading: false,
-                  cachedByHost: withHostCache(current.cachedByHost, {
-                    hostId,
-                    items: cleanItems,
-                    digest: next.digest,
-                    revision: next.revision,
-                    supported: true,
-                    syncedAt: Date.now(),
-                  }),
-                }
-              })
-            },
-            onError: () => {
-              // Keep last validated snapshot; never throw into transport receive path.
-            },
-          },
-          {
-            signal: abort.signal,
-            ...(advertisedSupported ? {} : { timeoutMs: PROBE_FOLLOW_TIMEOUT_MS }),
-          },
-        )
-
-        if (generation !== activeGeneration || abort.signal.aborted) {
-          await subscription.stop().catch(() => undefined)
-          return
-        }
-
-        activeSubscription = subscription
-        const initialState = applyAttentionFollowEvent(createEmptyAttentionInboxState(), {
-          type: 'snapshot',
-          revision: subscription.initial.revision,
-          digest: subscription.initial.digest,
-          items: subscription.initial.items,
-        })
-        const cleanInitialItems = sanitizeAttentionItems(initialState.items)
-
-        set(current => ({
-          hostId,
-          connectionGeneration: generation,
-          revision: initialState.revision,
-          digest: initialState.digest,
-          items: cleanInitialItems,
-          supported: true,
-          loading: false,
-          cachedByHost: withHostCache(current.cachedByHost, {
-            hostId,
-            items: cleanInitialItems,
-            digest: initialState.digest,
-            revision: initialState.revision,
-            supported: true,
-            syncedAt: Date.now(),
-          }),
-        }))
-      } catch {
-        if (generation !== activeGeneration) return
-        if (activeAbort === abort) activeAbort = undefined
-        set({
-          supported: false,
-          loading: false,
-        })
-      }
-    })()
+    const attachTask = runAttachFollowTask({
+      hostId,
+      generation,
+      advertisedSupported,
+      client,
+      abort,
+      set,
+    })
 
     activeAttachPromise = attachTask
     try {
@@ -927,38 +416,7 @@ export const useAttentionStore = create<AttentionStoreState>((set, get) => ({
     const client = activeClient
     const supported = get().supported
 
-    set(current => {
-      const nextAcked = [...new Set([...current.localAckedIds, ...ids])]
-      const nextItems = current.items.filter(
-        item => !(idSet.has(item.id) && UNREAD_STATUSES.has(item.status)),
-      )
-      const nextRevision = current.revision
-      const nextDigest = current.digest === null
-        ? null
-        : {
-            ...deriveAttentionDigest(nextItems, nextRevision),
-            ...(current.digest.attentionToken !== undefined && nextItems.length > 0
-              ? { attentionToken: current.digest.attentionToken }
-              : {}),
-          }
-      return {
-        localAckedIds: nextAcked,
-        items: nextItems,
-        digest: nextDigest,
-        ...(current.hostId !== undefined
-          ? {
-              cachedByHost: withHostCache(current.cachedByHost, {
-                hostId: current.hostId,
-                items: nextItems,
-                digest: nextDigest,
-                revision: nextRevision,
-                supported: current.supported,
-                syncedAt: Date.now(),
-              }),
-            }
-          : {}),
-      }
-    })
+    set(current => buildOptimisticAckUpdate(current, ids, idSet))
 
     if (supported && client !== undefined) {
       try {

@@ -430,7 +430,13 @@ export function ChatScreen({
     confirmInboundShareSession(sessionId, deviceId)
   }, [])
 
-  const handleDrawerSelect = useCallback(async (next: RemoteSession) => {
+  const [bodySearchTarget, setBodySearchTarget] = useState<BodySearchTarget>()
+  const clearBodySearchTarget = useCallback(() => setBodySearchTarget(undefined), [])
+  const handleDrawerSelect = useCallback(async (next: RemoteSession, bodyMatch?: { query: string; snippet: string }) => {
+    clearBodySearchTarget()
+    const selection = useAppStore.getState()
+    const selectedHost = selection.selectedDevice?.deviceId
+    const scope = browseScope(selection)
     const seq = ++selectRequestSeqRef.current
     if (splitNavRef.current) markConversationChosen()
     if (getInboundSharePickState().phase === 'pick-session') {
@@ -441,10 +447,15 @@ export function ChatScreen({
     if (!splitNavRef.current && visible) {
       scheduleOverlayDrawerClose(seq)
     }
-    if (await pending && !splitNavRef.current && !visible) {
-      scheduleOverlayDrawerClose(seq)
+    const opened = await pending
+    if (opened && !splitNavRef.current && !visible) scheduleOverlayDrawerClose(seq)
+    const current = useAppStore.getState()
+    if (opened && bodyMatch !== undefined && seq === selectRequestSeqRef.current && selectedHost !== undefined
+      && current.selectedDevice?.deviceId === selectedHost && browseScope(current) === scope
+      && current.selectedSession?.sessionId === next.sessionId && (current.selectedSession.backend ?? 'harness') === 'harness') {
+      setBodySearchTarget({ scope, hostId: selectedHost, sessionId: next.sessionId, ...bodyMatch })
     }
-  }, [confirmShareSessionTarget, markConversationChosen, scheduleOverlayDrawerClose])
+  }, [clearBodySearchTarget, confirmShareSessionTarget, markConversationChosen, scheduleOverlayDrawerClose])
 
   const handleInboundShareApplied = useCallback(() => {
     markConversationChosen()
@@ -563,6 +574,8 @@ export function ChatScreen({
             >
               {splitNav && <View style={[styles.splitSidebar, width >= 1000 && styles.splitSidebarWide]}>{renderDrawer(true)}</View>}
               <ChatConversationPane
+                bodySearchTarget={bodySearchTarget}
+                clearBodySearchTarget={clearBodySearchTarget}
                 active={active}
                 suppressAutoSelect={suppressAutoSelect}
                 splitNav={splitNav}
@@ -612,7 +625,17 @@ export function ChatScreen({
   )
 }
 
+interface BodySearchTarget {
+  scope: string
+  hostId: string
+  sessionId: string
+  query: string
+  snippet: string
+}
+
 interface ChatConversationPaneProps {
+  bodySearchTarget?: BodySearchTarget
+  clearBodySearchTarget: () => void
   active: boolean
   suppressAutoSelect: boolean
   splitNav: boolean
@@ -635,6 +658,8 @@ interface ChatConversationPaneProps {
 }
 
 const ChatConversationPane = memo(function ChatConversationPane({
+  bodySearchTarget,
+  clearBodySearchTarget,
   active,
   suppressAutoSelect,
   splitNav,
@@ -680,6 +705,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
   const historyTurnIncomplete = useAppStore(state => state.historyTurnIncomplete)
   const historyHasMore = useAppStore(state => state.historyHasMore)
   const historyLoadingOlder = useAppStore(state => state.historyLoadingOlder)
+  const oldestLoadedSeq = useAppStore(state => state.oldestLoadedSeq)
   const sessionModels = useAppStore(state => state.sessionModels)
   const modelSelecting = useAppStore(state => state.modelSelecting)
   const permissionSelecting = useAppStore(state => state.permissionSelecting)
@@ -1134,6 +1160,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
     }
     if (prevSearchQueryRef.current !== normalizedSearchQuery) {
       prevSearchQueryRef.current = normalizedSearchQuery
+      if (bodySearchTarget !== undefined) return
       const initialIdx = resolveInitialSearchIndex(searchIndex.matches.length)
       setActiveMatchIndex(initialIdx)
       const initialMatch = initialIdx >= 0 ? searchIndex.matches[initialIdx] : undefined
@@ -1143,7 +1170,58 @@ const ChatConversationPane = memo(function ChatConversationPane({
       return
     }
     setActiveMatchIndex(prev => clampSearchIndex(prev, searchIndex.matches.length))
-  }, [searchActive, normalizedSearchQuery, searchIndex, scrollToSectionKey])
+  }, [bodySearchTarget, searchActive, normalizedSearchQuery, searchIndex, scrollToSectionKey])
+
+  const searchedHistory = useRef<{ target: typeof bodySearchTarget; cursor?: number }>({ target: undefined })
+  useEffect(() => {
+    if (bodySearchTarget === undefined || (!splitNav && sessionsOpen)) return
+    if (bodySearchTarget.scope !== memoryScope || bodySearchTarget.hostId !== hostId || bodySearchTarget.sessionId !== session?.sessionId) {
+      clearBodySearchTarget()
+      return
+    }
+    if (searchedHistory.current.target !== bodySearchTarget) {
+      searchedHistory.current = { target: bodySearchTarget }
+      setTrajectory(false)
+      setSearchOpen(true)
+      setSearchQuery(bodySearchTarget.query)
+      setDebouncedSearchQuery(bodySearchTarget.query)
+      return
+    }
+    if (!searchActive || normalizedSearchQuery !== bodySearchTarget.query) return
+    const matches = searchIndex?.matches ?? []
+    const context = bodySearchTarget.snippet.replace(/^[…\s]+|[…\s]+$/gu, '')
+    const contextKeys = context && context !== bodySearchTarget.query
+      ? buildChatSearchIndex(chunkedSections, context, parseMarkdownBlocks).countBySectionKey
+      : undefined
+    const canPage = historyHasMore && oldestLoadedSeq !== undefined && connection.phase === 'connected'
+      && searchedHistory.current.cursor !== oldestLoadedSeq
+    let contextualIndex = -1
+    if (contextKeys) {
+      for (let index = matches.length - 1; index >= 0; index--) {
+        if (contextKeys.has(matches[index]!.sectionKey)) {
+          contextualIndex = index
+          break
+        }
+      }
+    }
+    const matchIndex = contextualIndex >= 0 ? contextualIndex
+      : contextKeys === undefined || (!canPage && !historyLoadingOlder) ? resolveInitialSearchIndex(matches.length) : -1
+    const match = matches[matchIndex]
+    if (match !== undefined) {
+      setActiveMatchIndex(matchIndex)
+      scrollToSectionKey(match.sectionKey)
+      clearBodySearchTarget()
+    } else if (!historyLoadingOlder) {
+      if (!canPage) {
+        clearBodySearchTarget()
+        return
+      }
+      searchedHistory.current.cursor = oldestLoadedSeq
+      void loadOlderHistory()
+    }
+  }, [bodySearchTarget, chunkedSections, clearBodySearchTarget, connection.phase, historyHasMore, historyLoadingOlder,
+    hostId, loadOlderHistory, memoryScope, normalizedSearchQuery, oldestLoadedSeq, scrollToSectionKey, searchActive,
+    searchIndex, session?.sessionId, sessionsOpen, splitNav])
 
   const activeMatch = searchIndex !== undefined && activeMatchIndex >= 0 && activeMatchIndex < searchIndex.matches.length
     ? searchIndex.matches[activeMatchIndex]
@@ -1160,6 +1238,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
   }
 
   const closeSearchInChat = () => {
+    clearBodySearchTarget()
     if (searchFocusTimerRef.current !== undefined) {
       clearTimeout(searchFocusTimerRef.current)
       searchFocusTimerRef.current = undefined
@@ -1605,7 +1684,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
                 <View style={[styles.list, readableColumn, styles.emptyList, { paddingTop: headerHeight + spacing.xl }]}>
                   {busy !== undefined ? (
                     <View style={{ padding: spacing.xl, alignItems: 'center' }}>
-                      <ActivityIndicator size="large" color={colors.primary} />
+                      <ActivityIndicator size="large" color={colors.muted} />
                     </View>
                   ) : (
                     <WelcomeMessage />
@@ -2179,7 +2258,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
               onPress={() => setPendingHandoffPreviewOpen(true)}
               style={styles.handoffDraftChipTrigger}
             >
-              <ArrowRightLeft size={14} color={colors.primary} />
+              <ArrowRightLeft size={14} color={colors.muted} />
               <Text numberOfLines={1} style={styles.handoffDraftChipText}>
                 {strings.handoff.pendingChipTitle(
                   harnessDisplayName(pendingHandoff.meta.sourceBackend),
@@ -2194,7 +2273,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
               onPress={() => setPendingHandoff(undefined)}
               style={styles.handoffDraftChipRemove}
             >
-              <X size={13} color={colors.primary} />
+              <X size={13} color={colors.muted} />
             </Pressable>
           </View>
         </View>
@@ -2225,7 +2304,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
               : formatFileBytes(file.size)
             return (
               <View key={`${file.id}:${index}`} style={styles.fileCard}>
-                {video ? <Film size={16} color={colors.primary} /> : <FileText size={16} color={colors.primary} />}
+                {video ? <Film size={16} color={colors.muted} /> : <FileText size={16} color={colors.muted} />}
                 <View style={styles.fileCardMeta}>
                   <Text style={styles.fileCardName} numberOfLines={1}>{file.name}</Text>
                   <Text style={styles.fileCardSize}>{sizeLine}</Text>
@@ -2265,7 +2344,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
               uploadControllerRef.current?.abort()
             }}
           >
-            <Text style={[styles.fileCardSize, { color: colors.primary, fontWeight: '600' }]}>{strings.chat.cancelUpload}</Text>
+            <Text style={[styles.fileCardSize, { color: colors.ink, fontWeight: '600' }]}>{strings.chat.cancelUpload}</Text>
           </Pressable>
         </View>
       )}
@@ -2283,8 +2362,12 @@ const ChatConversationPane = memo(function ChatConversationPane({
           query={searchQuery}
           hasActiveQuery={normalizedSearchQuery.length > 0}
           matchCount={searchMatchCount}
+          locating={bodySearchTarget !== undefined}
           activeIndex={clampSearchIndex(activeMatchIndex, searchMatchCount)}
-          onChangeQuery={setSearchQuery}
+          onChangeQuery={query => {
+            clearBodySearchTarget()
+            setSearchQuery(query)
+          }}
           onPrev={() => stepSearch('prev')}
           onNext={() => stepSearch('next')}
           onSubmit={() => Keyboard.dismiss()}
@@ -2317,7 +2400,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
                   label={strings.trajectory.close}
                   icon={MessageSquare}
                   dense
-                  tint={colors.primary}
+                  tint={colors.ink}
                   onPress={() => { Keyboard.dismiss(); setMentionType(null); setTrajectory(false) }}
                 />
               )
@@ -2379,7 +2462,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
         <>
         {showSyncBanner && (
           <View pointerEvents="none" style={[styles.syncBanner, { position: 'absolute', top: headerHeight, left: 0, right: 0, zIndex: 5 }]} accessibilityRole="summary">
-            <ActivityIndicator size="small" color={colors.primary} style={{ transform: [{ scale: 0.7 }] }} />
+            <ActivityIndicator size="small" color={colors.muted} style={{ transform: [{ scale: 0.7 }] }} />
             <Text style={styles.connectionBannerText} numberOfLines={1}>
               {strings.chat.syncingHistory}
             </Text>
@@ -2411,7 +2494,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
           onMomentumScrollBegin={onMomentumScrollBegin}
           onMomentumScrollEnd={onListMomentumEnd}
           ListEmptyComponent={busy === `session:${session.sessionId}`
-            ? <View style={{ padding: spacing.xl }}><ActivityIndicator size="large" color={colors.primary} /></View>
+            ? <View style={{ padding: spacing.xl }}><ActivityIndicator size="large" color={colors.muted} /></View>
             : <WelcomeMessage policyHint={strings.chat[(BACKEND_CHAT_TEXT_KEYS[session.backend ?? 'harness'] ?? BACKEND_CHAT_TEXT_KEYS.harness).policyHint]} />}
           ListFooterComponent={replyActive ? (
             <ReplyStatusBanner
@@ -2424,7 +2507,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
           ListHeaderComponent={historyHasMore ? (
             <View>
               {historyLoadingOlder ? (
-                <ActivityIndicator accessibilityLabel={strings.chat.loadingHistory} size="small" color={colors.primary} />
+                <ActivityIndicator accessibilityLabel={strings.chat.loadingHistory} size="small" color={colors.muted} />
               ) : <>
                 {historyTurnIncomplete && (
                   <Pressable accessibilityRole="button" onPress={() => void loadOlderHistory('turn')} style={styles.olderButton}>
@@ -2455,7 +2538,7 @@ const ChatConversationPane = memo(function ChatConversationPane({
                     a real BlurView here would record on every scroll frame
                     on top of the header's own recording. */}
                 <View style={styles.latestTurnGlass} collapsable={false} pointerEvents="none" />
-                <ArrowDown size={20} color={colors.primary} strokeWidth={2.4} />
+                <ArrowDown size={20} color={colors.ink} strokeWidth={2.4} />
               </Pressable>
             </View>
           </View>

@@ -17,6 +17,7 @@ import {
   codexGoalFrame,
   codexThreadId,
   isCodexPermissionPreset,
+  normalizeCachedCodexItems,
   readCodexHistoryPage,
   readCodexSession,
   withCodexPermission,
@@ -64,6 +65,7 @@ export function resolveAcpHistoryPage(
   sessionId: string,
   merged: import('../types').ChatItem[],
   details: { hasMore?: boolean; oldestSeq?: number },
+  visibleCount = ACP_PAGE_SIZE,
 ): { tail: import('../types').ChatItem[]; historyHasMore: boolean; oldestLoadedSeq?: number } {
   if (details.hasMore !== undefined) {
     acpOlderHistory.delete(sessionId)
@@ -74,14 +76,15 @@ export function resolveAcpHistoryPage(
       ...(hasMore ? { oldestLoadedSeq: details.oldestSeq } : {}),
     }
   }
-  return storeAcpPagedMessages(sessionId, merged)
+  return storeAcpPagedMessages(sessionId, merged, visibleCount)
 }
 
 export function storeAcpPagedMessages(
   sessionId: string,
   merged: import('../types').ChatItem[],
+  visibleCount = ACP_PAGE_SIZE,
 ): { tail: import('../types').ChatItem[]; historyHasMore: boolean; oldestLoadedSeq?: number } {
-  const splitAt = Math.max(0, merged.length - ACP_PAGE_SIZE)
+  const splitAt = Math.max(0, merged.length - Math.max(ACP_PAGE_SIZE, visibleCount))
   const older = merged.slice(0, splitAt)
   const tail = merged.slice(splitAt)
   if (older.length > 0) acpOlderHistory.set(sessionId, older)
@@ -495,6 +498,7 @@ export function createSessionActions({ get, set, runtime }: SessionAccess): Pick
       if (runtime.archivedSessionsFlight !== undefined) {
         return runtime.archivedSessionsFlight
       }
+      const metadataVersion = catalogMutationVersion(runtime.connection, 'harness')
       const deviceId = get().selectedDevice?.deviceId
       const { config, identity } = get()
       const isCurrent = () => generation === runtime.connectionGeneration
@@ -509,6 +513,8 @@ export function createSessionActions({ get, set, runtime }: SessionAccess): Pick
         try {
           const archivedRows = await proxy.sessionList({ archivedFilter: 'archived' })
           if (!isCurrent()) return
+          if (metadataVersion !== catalogMutationVersion(runtime.connection, 'harness')
+            || signature !== [...(get().archivedSessionIds ?? [])].sort().join('\0')) return
           runtime.archivedSessionsLoadedGeneration = generation
           runtime.archivedSessionsLoadedSignature = signature
           set(state => ({
@@ -521,6 +527,16 @@ export function createSessionActions({ get, set, runtime }: SessionAccess): Pick
         } finally {
           if (runtime.archivedSessionsFlight === flight) {
             runtime.archivedSessionsFlight = undefined
+            if (isCurrent()) {
+              set({ archivedSessionsLoading: false })
+              // Archive mutations may have joined this flight. Discard its stale
+              // snapshot and refresh once for the new catalog, never replay a write.
+              if (metadataVersion !== catalogMutationVersion(runtime.connection, 'harness')
+                || signature !== [...(get().archivedSessionIds ?? [])].sort().join('\0')) {
+                runtime.archivedSessionsLoadedSignature = undefined
+                await get().loadArchivedSessions()
+              }
+            }
           }
         }
       })()
@@ -549,9 +565,12 @@ export function createSessionActions({ get, set, runtime }: SessionAccess): Pick
       const memoryScope = browseScope(get())
       const cachedSnapshot = canPersistSnapshot() ? getCachedSessionMessages(memoryScope, session.sessionId) : undefined
       const inMemoryMessages = get().messages[session.sessionId]
-      const preservedMessages = (inMemoryMessages && inMemoryMessages.length > 0)
+      const savedMessages = (inMemoryMessages && inMemoryMessages.length > 0)
         ? inMemoryMessages
         : (cachedSnapshot && cachedSnapshot.length > 0 ? cachedSnapshot : undefined)
+      const preservedMessages = session.backend === 'codex' && savedMessages !== undefined
+        ? normalizeCachedCodexItems(savedMessages)
+        : savedMessages
       const syncHandoffOrigin = (items: readonly ChatItem[] | undefined) => {
         if (!canPersistSnapshot() || items === undefined || items.length === 0) return
         const detected = extractHandoffOriginFromItems(items)
@@ -599,7 +618,8 @@ export function createSessionActions({ get, set, runtime }: SessionAccess): Pick
         if (runtime.browsePages.size > 32) runtime.browsePages.delete(runtime.browsePages.keys().next().value!)
       }
       const cachedPage = runtime.browsePages.get(pageKey(session.sessionId))
-      const cachedIds = new Set((get().messages[session.sessionId] ?? []).map(item => item.id))
+      const cachedItems = inMemoryMessages?.length ? preservedMessages ?? [] : []
+      const cachedIds = new Set(cachedItems.map(item => item.id))
       let contiguousCache = false
       const browseLive = (items: import('../types').ChatItem[], existing: import('../types').ChatItem[]) => {
         contiguousCache = items.some(item => cachedIds.has(item.id))
@@ -1862,6 +1882,7 @@ export function createSessionActions({ get, set, runtime }: SessionAccess): Pick
         const proxy = runtime.connection.requireProxy()
         const result = await proxy.sessionRename(sessionId, trimmed)
         if (generation !== runtime.connectionGeneration) return false
+        invalidateCatalogMetadata(runtime.connection, 'harness')
         const updatedTitle = result?.title ?? trimmed
         set(state => ({
           busyAction: undefined,

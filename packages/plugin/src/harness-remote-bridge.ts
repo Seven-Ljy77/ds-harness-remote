@@ -68,6 +68,11 @@ interface ActiveRemoteStream {
 
 const endpointSchema = z.string().min(1).max(128).regex(/^(?:\$events(?:\/result)?|[A-Za-z0-9_$.-]+\/[A-Za-z0-9_$.-]+)$/)
 const archivedFilterSchema = z.enum(sessionListArchivedFilters)
+const cardActionSchema = z.object({ args: z.object({
+  agentId: z.string().min(1).max(4096),
+  cardId: z.string().min(1).max(4096),
+  verb: z.enum(['enable', 'dismiss']),
+}).strict() }).strict()
 const callSchema = z.object({
   endpoint: endpointSchema,
   payload: z.unknown(),
@@ -121,6 +126,7 @@ const MAX_ACTIVE_STREAMS = 64
 const MAX_ACTIVE_TRANSFERS = MAX_ACTIVE_TRANSFERS_PER_DIRECTION
 const DEFAULT_CALL_TIMEOUT_MS = 60_000
 const SPEECH_TRANSCRIBE_TIMEOUT_MS = 3 * 60_000
+const COMMAND_EXECUTE_TIMEOUT_MS = 30 * 60_000
 const SESSION_LIST_INVALIDATING_ENDPOINTS = new Set([
   'session/create',
   'session/fork',
@@ -147,8 +153,23 @@ const SESSION_LIST_INVALIDATING_EVENTS = new Set([
   'api-session/updated',
 ])
 
+const core03Calls = [
+  'actionCards/act',
+  'goals/get',
+  'mcpManager/probe',
+  'mcpManager/restart',
+  'pluginRecommendations/describe',
+  'sessionAutoResume/decide',
+  'sessionStatus/mark',
+  'subagents/interruptByUser',
+  'subagents/selectModelByUser',
+]
+const core03Streams = ['mcpManager/watch', 'sessionAutoResume/watch', 'sessionStatus/follow']
+
 /** Fixed Typert Remote subset exposed to authenticated peers. */
 export const HARNESS_REMOTE_ALLOWLIST = [
+  ...core03Calls,
+  ...core03Streams,
   '$events',
   '$events/result',
   'agentPresets/list',
@@ -166,6 +187,9 @@ export const HARNESS_REMOTE_ALLOWLIST = [
   'directoryPicker/createDirectory',
   'desktopFiles/applications',
   'desktopFiles/canOpen',
+  'deviceHub/list',
+  'deviceHub/presence',
+  'deviceHub/requestLogout',
   'fileReferences/list',
   'goals/clear',
   'goals/complete',
@@ -231,6 +255,7 @@ export const HARNESS_REMOTE_ALLOWLIST = [
   'settings/update',
   'skills/list',
   'subagents/interruptByParent',
+  'subagents/interruptByUser',
   'subagents/list',
   'subagents/prompt',
   'userQuestions/answer',
@@ -422,8 +447,11 @@ export class HarnessRemoteBridge {
       return { ok: true, value: await this.uploadAttachment(payload.args) }
     }
     this.assertAllowed(params.endpoint)
+    if (core03Streams.includes(params.endpoint)) throw new RpcError('METHOD_NOT_ALLOWED', 'Use a stream for this endpoint.')
+    if (params.endpoint === 'actionCards/act') await this.checkCardAction(params.payload)
     if (TERMINAL_STREAMS.has(params.endpoint)) throw new RpcError('METHOD_NOT_ALLOWED', 'Use a stream for this terminal endpoint.')
     if (params.endpoint === 'speech/follow') throw new RpcError('METHOD_NOT_ALLOWED', 'Use a stream for this speech endpoint.')
+    if (params.endpoint === 'deviceHub/presence') throw new RpcError('METHOD_NOT_ALLOWED', 'Use a stream for this device endpoint.')
     if (['settings/update', 'settings/replace', 'settings/mutate'].includes(params.endpoint)) {
       const args = parseStrictArgsEnvelope(params.payload, 'Invalid settings mutation request.')
       if (Object.hasOwn(args, 'request') || Object.hasOwn(args, '_request')) {
@@ -488,7 +516,11 @@ export class HarnessRemoteBridge {
       }
     }
     const startedAt = performance.now()
-    const timeoutMs = params.endpoint === 'speech/transcribe' ? SPEECH_TRANSCRIBE_TIMEOUT_MS : DEFAULT_CALL_TIMEOUT_MS
+    const timeoutMs = params.endpoint === 'speech/transcribe'
+      ? SPEECH_TRANSCRIBE_TIMEOUT_MS
+      : params.endpoint === 'commands/execute'
+        ? COMMAND_EXECUTE_TIMEOUT_MS
+        : DEFAULT_CALL_TIMEOUT_MS
     const controller = new AbortController()
     const timer = setTimeout(() => {
       controller.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError'))
@@ -529,7 +561,7 @@ export class HarnessRemoteBridge {
         ? (params.archivedFilter ?? 'all')
         : undefined
       let sessionListLookup: SessionListLookupResult | undefined
-      const nativeResult = params.endpoint === 'commands/execute'
+      let nativeResult = params.endpoint === 'commands/execute'
         ? await dispatchCommandForHost(this.gateway, params.payload, signal, this.harnessVersion)
         : this.terminalCarrier !== undefined && (params.endpoint === 'terminal/write' || params.endpoint === 'terminal/resize')
           ? await this.terminalCarrier.call(params.endpoint, nativePayload, signal)
@@ -538,6 +570,9 @@ export class HarnessRemoteBridge {
             : await this.dispatchWithEndpointFallback(params.endpoint, nativePayload, signal)
       if (promptSessionId !== undefined && !nativeResult.ok) {
         this.turnDiff?.onTurnEnded(promptSessionId, 'failed')
+      }
+      if ((params.endpoint === 'models/catalog' || params.endpoint === 'session/modelCatalog') && nativeResult.ok) {
+        nativeResult = { ...nativeResult, value: filterHarnessModelCatalog(nativeResult.value) }
       }
       if (params.endpoint === 'session/page' && nativeResult.ok) {
         const sessionId = journalSessionId(nativePayload)
@@ -808,7 +843,7 @@ export class HarnessRemoteBridge {
   async openStream(input: unknown): Promise<{ opened: true; streamId: string }> {
     const params = streamOpenSchema.parse(input) as HarnessRemoteStreamOpenParams
     this.assertAllowed(params.endpoint)
-    if (MOVED_UNARY_ENDPOINTS.has(params.endpoint)) throw new RpcError('METHOD_NOT_ALLOWED', 'This endpoint is not a stream.')
+    if (core03Calls.includes(params.endpoint) || MOVED_UNARY_ENDPOINTS.has(params.endpoint)) throw new RpcError('METHOD_NOT_ALLOWED', 'This endpoint is not a stream.')
     if (params.endpoint === 'directoryPicker/createDirectory') throw new RpcError('METHOD_NOT_ALLOWED', 'Folder creation is not a stream.')
     if (params.endpoint === 'workspace/create' || params.endpoint === 'session/create' || params.endpoint === 'schedule/create') {
       throw new RpcError('METHOD_NOT_ALLOWED', 'Creation endpoints are not streams.')
@@ -821,6 +856,9 @@ export class HarnessRemoteBridge {
     if (TERMINAL_CALLS.has(params.endpoint)) throw new RpcError('METHOD_NOT_ALLOWED', 'This terminal endpoint is not a stream.')
     if (params.endpoint.startsWith('speech/') && params.endpoint !== 'speech/follow') {
       throw new RpcError('METHOD_NOT_ALLOWED', 'This speech endpoint is not a stream.')
+    }
+    if (params.endpoint.startsWith('deviceHub/') && params.endpoint !== 'deviceHub/presence') {
+      throw new RpcError('METHOD_NOT_ALLOWED', 'This device endpoint is not a stream.')
     }
     if (TERMINAL_STREAMS.has(params.endpoint)) this.terminal.check(params.endpoint, params.payload)
     if (this.streams.has(params.streamId)) throw new RpcError('REQUEST_CONFLICT', 'The Harness Remote stream is already open.')
@@ -933,6 +971,27 @@ export class HarnessRemoteBridge {
     await Promise.all([this.gateway.dispose?.(), this.codexWorkspace?.closeAll()])
   }
 
+  // Only the current Host proposal can identify the target. Never substitute
+  // a direct plugin mutation for Core's decision and durable receipt.
+  private async checkCardAction(payload: unknown): Promise<void> {
+    const parsed = cardActionSchema.safeParse(payload)
+    if (!parsed.success) throw new RpcError('INVALID_MESSAGE', 'Invalid official recommendation action.')
+    const { agentId, cardId, verb } = parsed.data.args
+    const snapshot = await this.gateway.dispatch('session/projections', {
+      args: { request: { sessionId: agentId } },
+    }, AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(60_000)]))
+    const view = snapshot.ok && isRecord(snapshot.value) ? snapshot.value : undefined
+    const cards = isRecord(view?.values) ? view.values.actionCards : undefined
+    const proposals = isRecord(cards) ? cards.proposals : undefined
+    const card = isRecord(proposals) && Object.hasOwn(proposals, cardId) ? proposals[cardId] : undefined
+    if ((view?.kind !== undefined && view.kind !== 'sequenced') || !Number.isSafeInteger(view?.asOfSeq)
+      || !isRecord(card) || card.cardId !== cardId || card.action !== 'enable_official_plugin'
+      || !isRecord(card.details) || typeof card.details.name !== 'string') {
+      throw new RpcError('PERMISSION_DENIED', 'Cannot verify this official recommendation on the Host.')
+    }
+    if (verb === 'enable') await this.checkBundleTarget('name', card.details.name, true)
+  }
+
   private async checkPluginManagement(endpoint: string, payload: unknown): Promise<void> {
     if (endpoint === 'pluginManager/updateBundle') {
       await this.checkRemoteBundleUpdate(payload)
@@ -948,11 +1007,26 @@ export class HarnessRemoteBridge {
       enabled: z.boolean(),
     }).strict() }).strict().safeParse(payload)
     if (!parsed.success) throw new RpcError('INVALID_MESSAGE', 'Invalid plugin enablement request.')
-    const args = parsed.data.args
+    await this.checkBundleTarget(key, parsed.data.args[key])
+  }
+
+  private async checkBundleTarget(key: 'id' | 'name', target: unknown, recommendation = false): Promise<void> {
+    const plugin = key === 'id'
     const result = await this.gateway.dispatch(plugin ? 'pluginManager/listPlugins' : 'pluginManager/listBundles', { args: {} }, AbortSignal.timeout(60_000))
     if (!result.ok || !Array.isArray(result.value)) throw new RpcError('PERMISSION_DENIED', 'Cannot verify the Host plugin inventory.')
-    const row = result.value.find(value => isRecord(value) && value[plugin ? 'entryId' : 'name'] === args[key])
+    const row = result.value.find(value => isRecord(value) && value[plugin ? 'entryId' : 'name'] === target)
     if (!isRecord(row) || row.readOnlyReason !== undefined) throw new RpcError('PERMISSION_DENIED', 'The Host plugin cannot be changed remotely.')
+    // Core may install an absent connector on enable. Installation and
+    // approval of build scripts stay on the Host.
+    if (recommendation) {
+      // installed describes the profile dependency, not the optional bundles
+      // shipped with Harness (e.g. Computer use).
+      const shipped = row.optional === true && row.availability === 'installation'
+      const installed = row.installed === true && (row.availability === 'profile' || row.availability === 'installation')
+      if (row.official !== true || row.error !== undefined || (!shipped && !installed)) {
+        throw new RpcError('PERMISSION_DENIED', 'Only available official plugins can be enabled here.')
+      }
+    }
     if (remoteOwnedBundleRow(row, plugin)) {
       throw new RpcError('PERMISSION_DENIED', 'The Remote plugin can only be enabled or disabled locally on the Host.')
     }
@@ -1758,10 +1832,35 @@ function needsDirectoryFallback(result: TypertRpcResult): boolean {
     || message.includes('directory-picker-unavailable')
 }
 
+// DS-Bot registers its CLI engines in the shared LLM service. Other providers
+// also use local-* IDs, so match only agent routes and their @profile variants.
+const botAgentRoutes = new Set([
+  'local-devin-cli', 'local-claude-code', 'local-codex-cli', 'local-cursor-cli', 'local-copilot-cli',
+  'local-gemini-cli', 'local-antigravity', 'local-opencode', 'local-cline', 'local-kilo', 'local-goose',
+  'local-grok-cli', 'local-kimi-cli', 'local-qwen-code', 'local-codebuddy', 'local-qoder', 'local-minimax-code',
+  'local-glm-cli', 'local-kiro-cli', 'local-factory-droid', 'local-auggie', 'local-mistral-vibe', 'local-junie', 'local-iflow',
+])
+
+function isBotAgentProvider(id: unknown): boolean {
+  return typeof id === 'string' && (id.startsWith('local-acp-') || botAgentRoutes.has(id.split('@', 1)[0]!))
+}
+
+function filterHarnessModelCatalog(value: unknown): unknown {
+  if (!isRecord(value) || !Array.isArray(value.groups)) return value
+  const keep = (entry: unknown) => !isRecord(entry) || !isBotAgentProvider(entry.id)
+  // Preserve the actual Host default even when it isn't a selectable option.
+  return {
+    ...value,
+    groups: value.groups.filter(keep),
+    ...(Array.isArray(value.routableProviders) && { routableProviders: value.routableProviders.filter(id => !isBotAgentProvider(id)) }),
+    ...(Array.isArray(value.failures) && { failures: value.failures.filter(keep) }),
+  }
+}
+
 function filterRemotePluginInventory(endpoint: string, result: TypertRpcResult): TypertRpcResult {
   if (!result.ok) return result
   const isRemote = (value: unknown): boolean => typeof value === 'string'
-    && /^(?:ds-harness-remote|dsh-remote)(?:\/|$)/.test(value)
+    && /^(?:ds-harness-remote|dsh-remote|ds-remote)(?:\/|$)/.test(value)
   const filterEntries = (entries: unknown[]): unknown[] => entries.filter(entry =>
     !isRecord(entry) || !isRemote(entry.moduleName))
   if (endpoint === 'pluginManager/listPlugins' && Array.isArray(result.value)) {
@@ -1838,7 +1937,7 @@ function isCompactSnapshot(value: unknown): boolean {
 /** Whether one official plugin-manager row belongs to this Remote plugin or its bundle. */
 function remoteOwnedBundleRow(row: Record<string, unknown>, plugin: boolean): boolean {
   const remoteModule = (value: unknown): boolean => typeof value === 'string'
-    && /^(?:ds-harness-remote|dsh-remote)(?:\/|$)/.test(value)
+    && /^(?:ds-harness-remote|dsh-remote|ds-remote)(?:\/|$)/.test(value)
   if (remoteModule(plugin ? row.moduleName : row.name)) return true
   return !plugin && (!Array.isArray(row.rows)
     || row.rows.some(value => !isRecord(value) || remoteModule(value.moduleName))

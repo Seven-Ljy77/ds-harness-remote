@@ -3,6 +3,7 @@ import { strings } from '../locales/i18n'
 import { resolveSessionDisplayTitle } from '../screens/session-title'
 import { AppState, Platform } from 'react-native'
 import { deriveLegacyAttentionItems, useAttentionStore } from '../state/attention-store'
+import { isBareSessionId } from '../state/attention-text'
 import { useAppStore } from '../state/store'
 import type { AgentBackend } from '../types'
 import { browseKey, browseScope, getHandoffOrigin, useBrowseMemory, updateBrowseEntry, saveBrowseCatalog, browsePreference, flushBrowseMemory } from './browse-memory'
@@ -330,7 +331,21 @@ export function startBrowseTracking(): () => void {
         const session = state.sessions.find(row => row.sessionId === item.sessionId)
         return session ? taskPhase(state, session) : undefined
       },
+      conversationTitle: item => {
+        if (item.mode !== 'agent') return undefined
+        const session = selected?.sessionId === item.sessionId
+          ? selected
+          : state.sessions.find(row => row.sessionId === item.sessionId)
+        if (session === undefined) return undefined
+        const title = resolveSessionDisplayTitle(
+          session,
+          memory.handoffOrigins?.[scope]?.[item.sessionId],
+          state.messages[item.sessionId],
+        )
+        return isBareSessionId(title, item.sessionId) ? undefined : title
+      },
       items: latestAttention.items,
+      workspaces: state.workspaces,
       digest: latestAttention.digest,
       shouldNotifyItem: latestAttention.supported
         ? undefined
